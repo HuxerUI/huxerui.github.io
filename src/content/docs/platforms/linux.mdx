@@ -28,7 +28,7 @@ Use `<huxerui/linux/platform_registry.h>` to [embed GTK widgets](/docs/guides/pl
 
 ## Distribute on Linux
 
-`huxerui package linux` builds an AppImage. Use `--format deb` or `--format rpm` for native packages. Check [format-specific prerequisites](/docs/tooling/cli/#package-artifacts) when preparing a distribution build host.
+`huxerui package linux` builds an AppImage. Use `--format deb` or `--format rpm` for native packages. For mcpp builds that should link the host distribution's shared GTK libraries rather than xlings payloads, pass `--sysroot path:/ --mode system` (see [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/#resources-and-packaging)). Check [format-specific prerequisites](/docs/tooling/cli/#package-artifacts) when preparing a distribution build host.
 
 ## Verification boundary
 

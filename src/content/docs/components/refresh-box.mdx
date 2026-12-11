@@ -45,7 +45,7 @@ Declared by `<huxerui/view.h>`: `RefreshBox(View content, bool refreshing)` and 
 
 `RefreshBoxStyle` controls the theme's indicator and geometry. The child remains responsible for its scrolling content and bounded layout. Use ordinary state to retain fetched data.
 
-See [Tasks](/docs/guides/tasks/) for cancellation and [the example source](https://github.com/HuxerUI/HuxerUI/tree/fcd2e01d5c9261b0efc99b02d5bd2eac329d1be6/examples/refresh_box).
+See [Tasks](/docs/guides/tasks/) for cancellation and [the example source](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/examples/refresh_box).
 
 ## Pull, refresh, and completion
 
@@ -59,7 +59,8 @@ When a request arrives, set `refreshing = true` before launching asynchronous wo
 | `container_color`, `container_size` | Indicator backing surface and diameter. |
 | `pull_resistance` | Fraction of unconsumed direct pull retained as displacement. |
 | `maximum_pull_distance`, `trigger_distance` | Pull limit and release threshold. |
-| `refresh_distance` | Displacement retained while refreshing. |
+| `refresh_distance` | Pull distance retained by the indicator while refreshing. |
 | `settle_motion` | TweenSpec for reveal/settlement. |
+| `move_content_on_pull` | Whether the child content shifts with the indicator during pull, refresh, and settle (defaults to `true`; set `false` for a stationary-content floating indicator). |
 
 Tune the threshold and maximum together. Changing these visuals does not alter request cancellation or the lifetime of the task that fetches the feed.

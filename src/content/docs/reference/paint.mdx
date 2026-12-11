@@ -22,7 +22,7 @@ Declared by `<huxerui/paint.h>` and `<huxerui/render_scene.h>`.
 - `DrawRectCommand` carrying a Brush, and `DrawLineCommand` carrying stroke geometry.
 - `DrawTextCommand`, `TextRun`, `DrawTextRunsCommand`.
 - `DrawImageCommand`, `DrawExternalTextureCommand`.
-- `DrawCircleCommand`, `DrawArcCommand`, `DrawBorderCommand`, `DrawShadowCommand`.
+- `DrawCircleCommand`, `DrawArcCommand`, `DrawBorderCommand`, `DrawShadowCommand`, `DrawBackdropCommand`.
 - `FillPathCommand`, `StrokePathCommand`, `DrawPathShadowCommand`.
 - `PushClipCommand`, `PopClipCommand`, `PushPathClipCommand`.
 - `PushTransformCommand`, `PopTransformCommand`.
@@ -30,9 +30,18 @@ Declared by `<huxerui/paint.h>` and `<huxerui/render_scene.h>`.
 
 Each command is immutable platform-neutral data with equality. Command fields correspond to the matching `PaintContext` parameters.
 
-## `PaintSequence` and `PaintContext`
+## Backdrop filters and shaders
 
-`PaintSequence` exposes `Commands`, conservative `Bounds`, `Revision`, and whether it contains external textures. `PaintContext(sequence, bounds)` records drawing through `DrawRect`, gradient, text/text-runs, image/image-rect, external texture, circle, arc, border, rect/path shadow, fill/stroke path, clip, and transform methods. `Bounds()` returns local recording bounds; `Finish()` validates balanced stacks and closes recording.
+- `BackdropFilter::GaussianBlur(float sigma)` blurs already-composited pixels behind the destination in logical pixels (`0` leaves pixels unchanged; negative or non-finite values throw `std::invalid_argument`).
+- `BackdropShader::FromSources(sources, parameter_count)` compiles backend-specific fragment functions on demand across `BackdropShader::Language` (`GlslEs100`, `GlslEs300`, `Glsl`, `Hlsl`, `Metal`). Each source defines `huxerui_backdrop(HuxerUIBackdropInput)` and reads premultiplied sRGB RGBA via `huxerui_sample_backdrop`, `huxerui_sample_blurred_backdrop`, and `huxerui_parameter`. Reuse one `BackdropShader` program when animating parameters.
+- `BackdropFilter::FromShader(shader, parameters = {}, sampling = {})` pairs a shader program with per-draw float parameters and `BackdropFilter::Sampling` (`outsets` and optional `blur_sigma`).
+- Apply filters declaratively with the `Backdrop` modifier (see [Modifier API](/docs/reference/modifier/)) or record them directly with `PaintContext::DrawBackdrop(rect, filter, corner_radii = {})`. Filters sample within the current drawing slice and opacity group; unreadable backdrops fall back safely without failing the frame.
+
+## `PaintSequence`, `PaintContext`, and offscreen replay
+
+`PaintSequence` exposes `Commands`, conservative `Bounds`, `Revision`, `HasExternalTextureCommands`, and `RenderBitmap(Size size, float scale = 1.0F) -> Result<Bitmap, SnapshotError>`. `RenderBitmap` replays a finished recording and any retained prepared `TextLayout`s into a transparent bitmap at the requested pixel scale (call on the creating thread of retained layouts; Android and Web require the application thread). `SnapshotError` distinguishes `Unavailable`, `UnsupportedContent`, and `BackendFailure`.
+
+`PaintContext(sequence, bounds)` records drawing through `DrawRect`, gradient, text/text-runs, image/image-rect, external texture, circle, arc, border, rect/path shadow, `DrawBackdrop`, fill/stroke path, clip, and transform methods. `Bounds()` returns local recording bounds; `Finish()` validates balanced stacks and closes recording.
 
 ## Render scene
 
@@ -82,6 +91,7 @@ ImageFill contains `source`, `fit`, `horizontal_alignment`, `vertical_alignment`
 | `DrawImageRect` | A source subrectangle into a destination; source coordinates are intrinsic logical units, not encoded pixel coordinates. |
 | `DrawCircle`, `DrawLine`, `DrawArc` | Color-based primitives; line/arc take StrokeStyle, arc angles are radians. |
 | `DrawBorder` / `DrawShadow` | Rectangular border or shadow geometry; shadow offset, blur, and spread are separate values. |
+| `DrawBackdrop` | Filters already-composited pixels behind a rounded rectangle in the active drawing slice and opacity group. |
 | `FillPath` / `StrokePath` | Path plus Brush and fill rule or stroke style; optional explicit brush bounds decouple gradient mapping from path bounds. |
 | `DrawPathShadow` | A path silhouette rather than a rectangular shadow. |
 | `PushClip` / `PushPathClip` | Intersect the recording clip with a rounded rectangle or path. |

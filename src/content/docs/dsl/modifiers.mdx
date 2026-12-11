@@ -44,15 +44,18 @@ Row {
 
 | Modifier | Purpose |
 |---|---|
+| `Backdrop` | Filters pixels already composited behind the node (`BackdropFilter::GaussianBlur` or `BackdropFilter::FromShader`) inside its corner shape. |
 | `Background` | Paints a color or `VisualFill` behind content. |
 | `Border` | Paints a border with color, width, and optional radii. |
 | `Shadow` | Paints a rectangular surface shadow. |
-| `Foreground` | Overrides compatible foreground content color. |
+| `Foreground` | Overrides compatible foreground content color and supplies a fallback for descendants using `InheritForeground`. |
+| `InheritForeground` | Opts text or a vector `Image` into the nearest ancestor `Foreground` or active `IndicationLayer::foreground`. |
 | `FontSize` | Overrides text size for compatible text content. |
 | `CornerRadius` | Sets one radius or complete `CornerRadii`. |
 | `ClipChildren` | Clips descendant painting and interaction to the node shape. |
 | `Opacity` | Applies static or animated opacity to the node and descendants. |
 | `Offset`, `Scale`, `Rotation` | Applies presentation transforms without changing measurement. |
+| `AvoidKeyboard` | Shifts a view above an overlapping software keyboard in `KeyboardAvoidance::Overlay` mode without changing layout. |
 
 Presentation transforms affect painting and pointer hit testing but not parent measurement.
 

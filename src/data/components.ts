@@ -42,7 +42,7 @@ export const componentGroups: ComponentGroup[] = [
   {
     name: "Feedback and presentation",
     description: "Window-level feedback, modal surfaces, anchored content, progress, and layered presentation.",
-    items: ["ProgressCircle", "ProgressBar", "Toast", "SnackBar", "Dialog", "BottomSheet", "Popup", "Menu"],
+    items: ["ProgressCircle", "ProgressBar", "Toast", "SnackBar", "Dialog", "BottomSheet", "Popup", "Menu", "MenuBar"],
     href: "/docs/guides/theme-and-styling/",
   },
   {

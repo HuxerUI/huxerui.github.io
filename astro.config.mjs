@@ -153,6 +153,7 @@ export default defineConfig({
                 { label: "Dialog", link: "/docs/components/dialog/" },
                 { label: "BottomSheet", link: "/docs/components/bottom-sheet/" },
                 { label: "Menu", link: "/docs/components/menu/" },
+                { label: "MenuBar", link: "/docs/components/menu-bar/" },
                 { label: "Popup", link: "/docs/components/popup/" },
               ],
             },

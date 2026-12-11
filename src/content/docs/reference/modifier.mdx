@@ -9,14 +9,23 @@ Declared by `<huxerui/modifier.h>` and `<huxerui/indication.h>`.
 
 ## Modifier model
 
-`ViewModifier` accepts built-in property modifiers and retained modifier values whose nested extension derives from `NodeExtension`. `View::With` applies modifiers left to right.
-Descriptor and erased storage types live in `huxerui::detail`; custom retained behavior uses the typed modifier and `NodeExtension` contract instead of depending on that storage.
+`ViewModifier` accepts built-in property modifiers, configurable modifiers implementing `void Configure(ModifierContext&) const`, and retained modifier values whose nested `Extension` derives from `NodeExtension` (a modifier can implement both `Configure` and `Extension`). `View::With` records modifiers and applies them left to right during view compilation.
+Descriptor and erased storage types live in `huxerui::detail`; custom behavior uses `ModifierContext` and the typed `NodeExtension` contract instead of depending on that storage.
+
+## Configurable modifiers (`ModifierContext`)
+
+A copyable struct providing `void Configure(ModifierContext& context) const` can compose existing modifiers and read inherited environment values when HuxerUI compiles the view for mount or reconciliation:
+
+- `context.Apply(modifiers...)` applies modifiers left to right at the calling modifier's position in `With(...)`. Any extensions produced by `Apply` run before the calling modifier's own optional `Extension`.
+- `context.GetEnvironment<Value>()` reads the effective inherited value for the view and subscribes its scope so changes recompile the modifier.
 
 ## Built-in property modifiers
 
 - `Enabled{value}` and `Focusable{value}`.
 - `Padding(float|EdgeInsets)`.
-- `Background{VisualFill}`, `Foreground{Color}`, `Border{color, width}`, `Shadow{color, offset, blur_radius, spread}`.
+- `Backdrop{BackdropFilter}` filters already-composited pixels inside the view's corner shape before its background fill and content.
+- `Background{VisualFill}`, `Foreground{Color}`, `InheritForeground`, `Border{color, width}`, `Shadow{color, offset, blur_radius, spread}`.
+- `Foreground` sets text color on the view and supplies a fallback color to descendants that opt in with `InheritForeground` (within an interaction boundary, an active ancestor `IndicationLayer::foreground` takes precedence).
 - `FontSize{value}`.
 - `Frame{width, height, min_width, max_width, min_height, max_height}`.
 - `CornerRadius{CornerRadii}` and marker `ClipChildren`.
@@ -35,12 +44,12 @@ Binding a handle does not make its view focusable. Built-in controls retain thei
 
 ## `NodeExtension`
 
-Retained per-node behavior. Override only needed hooks for update, mount/unmount, interaction, frame advance, paint phases, text input/selection clients, semantics, semantic actions, focus traversal, and cancel handling. `InvalidatePaint()` marks its node paint dirty. `FrameInfo` supplies time and delta; returned `FrameResult` controls further scheduling.
+Retained per-node behavior. Override only needed hooks for update, mount/unmount, interaction, frame advance, paint phases, text input/selection clients, semantics, semantic actions, focus traversal, and cancel handling. `InvalidatePaint()` marks its node paint dirty. `FrameInfo` supplies time and delta; returned `FrameResult` controls further scheduling (`needs_frame`, `wake_after`) and can supply a complete finite `presentation_transform` (`Transform2D`) composed after earlier modifiers and before layout offset, moving drawing, hit testing, and semantics together without re-recording clean paint sequences.
 
 ## Indication
 
 - `IndicationPlacement`: `BehindContent` or `AboveContent`.
-- `IndicationLayer`: optional fill, border, corner radii, placement, enter spec, and exit spec.
+- `IndicationLayer`: optional fill, border, corner radii, `foreground` color override (propagating immediately to opted-in `InheritForeground` descendants), placement, enter spec, and exit spec.
 - `RippleEffect`: color, placement, expansion, and fade-out specs.
 - `IndicationGeometry`: optional layer size and clip radii.
 - `Indication`: retained modifier with focus, hover, press, ripple, and geometry.
@@ -63,7 +72,7 @@ Moving or conditionally inserting retained modifiers can therefore replace an ex
 | Callback or operation | What its owner must do |
 | --- | --- |
 | Constructor / `Update(ViewNode&, const Modifier&)` | Retain owned configuration; preserve compatible transient state during Update. |
-| `OnFrame(ViewNode&, FrameInfo)` | Advance retained state; return `needs_frame` or an optional `wake_after` in seconds. |
+| `OnFrame(ViewNode&, FrameInfo)` | Advance retained state; return `needs_frame`, optional `wake_after` in seconds, and optional `presentation_transform` (keep returning the final transform after motion settles). |
 | `InvalidatePaint(PaintInvalidation)` | Mark recorded output dirty when a visual input changes; scheduling alone does not do this. |
 | `PrepareGeometry(ViewNode&, TextMeasurer&)` | Reconcile geometry-dependent inputs and return affected paint phases; borrow the measurer only during the call. |
 | `PaintBehindContent` / `PaintAboveContent` | Record output in node-local coordinates without changing the tree. |
@@ -81,4 +90,4 @@ See [the complete retained modifier](/docs/guides/extensions/#retain-node-local-
 
 Use a base Background/Border/CornerRadius for normal appearance. Indication's optional `focus`, `hover`, and `press` layers describe state-dependent visuals; `ripple` adds color-based expansion feedback. Omitting a layer means no visual for that state, not an inverted-state selector. Selected or checked appearance comes from the controlled component/style, not a hidden selection flag in Indication.
 
-Each IndicationLayer can override `fill`, `border`, and `corner_radii`, choose `placement`, and specify `enter` / `exit` AnimationSpecs. `geometry.layer_size` changes the visual footprint without changing measured layout; `clip_corner_radii` controls clipping of that footprint. `RippleEffect` uses a Color and separate `expansion` / `fade_out` specs, not an arbitrary image fill. Foreground remains a content Color; use a VisualFill in a surface layer for gradients or images.
+Each IndicationLayer can override `fill`, `border`, `corner_radii`, and `foreground`, choose `placement`, and specify `enter` / `exit` AnimationSpecs. `foreground` switches immediately as interaction state changes and applies to text and vector images opting in through `InheritForeground`. `geometry.layer_size` changes the visual footprint without changing measured layout; `clip_corner_radii` controls clipping of that footprint. `RippleEffect` uses a Color and separate `expansion` / `fade_out` specs, not an arbitrary image fill. Foreground remains a content Color; use a VisualFill in a surface layer for gradients or images.

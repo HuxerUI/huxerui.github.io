@@ -115,7 +115,7 @@ TextField(value)
     .OnChanged([value](const TextEditingValue& next) { value = next; })
 ```
 
-Call `UseWindow().ShowKeyboard()` or `HideKeyboard()` from an application action after focusing the editor. Hiding preserves focus and the editing session; clearing focus is a different operation. Requests remain subject to platform and hardware keyboard behavior. See [Keyboard visibility](/docs/guides/window-and-system-ui/#control-keyboard-visibility) for a complete component.
+Call `UseWindow().ShowKeyboard()` or `HideKeyboard()` from an application action after focusing the editor. Hiding preserves focus and the editing session; clearing focus is a different operation. On mobile hosts, `WindowOptions::keyboard_avoidance` selects `KeyboardAvoidance::Resize` or `Overlay` (paired with `AvoidKeyboard` and `WindowHandle::KeyboardBounds()`). Requests remain subject to platform and hardware keyboard behavior. See [Keyboard visibility](/docs/guides/window-and-system-ui/#control-keyboard-visibility) for a complete component.
 
 ## Style fields by responsibility
 

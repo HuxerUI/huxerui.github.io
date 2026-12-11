@@ -32,11 +32,11 @@ SoftwareKeyboardPolicy is Automatic or Manual in TextInputConfiguration::keyboar
 - `TextWrap`: `NoWrap` or `Word`.
 - `TextLayoutOptions` holds shaping, alignment, and wrapping options. Measurement and layout take width as a separate argument.
 - `FontMetrics`, `TextRunMetrics`, and `TextLayoutMetrics`: ascent/descent/leading, run geometry, overall size, baselines, and line data.
-- `TextMeasurer` platform interface and `UseTextMeasurer()` extension hook.
+- `TextMeasurer` platform interface, `TextMeasurer::Create()` for window-independent measurement, and `UseTextMeasurer()` during composition.
 
 ### Lay out a paragraph for interaction
 
-`TextMeasurer::CreateTextLayout(attributed_text, style, width, options)` returns an immutable, copyable `TextLayout`. Width must be finite and positive. Borrow the measurer during composition or geometry preparation, then retain the layout on its creating UI thread. Rebuild the layout when its content, width, style, shaping options, or effective font metrics change. Pass an explicit shaping locale when the layout should use the inherited locale.
+`TextMeasurer::CreateTextLayout(attributed_text, style, width, options)` returns an immutable, copyable `TextLayout`. Width must be finite and positive. Borrow the window's measurer during composition or geometry preparation, or call `TextMeasurer::Create()` for offscreen/worker measurement and paint replay. Retain and destroy a created measurer and its layouts on their creating thread (Android and Web require the application thread). Rebuild the layout when its content, width, style, shaping options, or effective font metrics change. Pass an explicit shaping locale when the layout should use the inherited locale.
 
 | Query | Result |
 | --- | --- |

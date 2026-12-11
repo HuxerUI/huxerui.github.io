@@ -28,8 +28,33 @@ Use an existing property modifier when reusable declarative data changes existin
 Use `LayoutValue<Key>` instead when the value is metadata interpreted specifically by a parent layout.
 Neither mechanism needs a wrapper component or context object.
 
-The pinned application API does not expose a stable custom property-modifier descriptor.
-Application-defined retained behavior should use the automatic `NodeExtension` modifier pattern below; adding a new property modifier is a framework/library change because its descriptor applies directly to internal view properties.
+When you need a reusable modifier bundle that composes existing modifiers or reads inherited `Environment` values (such as `ThemeSpec`) during view compilation, declare a copyable struct with `void Configure(ModifierContext&) const`:
+
+```cpp compile="configurable-modifier"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+struct SurfaceCard {
+  float radius = 12.0F;
+
+  void Configure(ModifierContext& context) const {
+    const auto& theme = context.GetEnvironment<ThemeSpec>();
+    context.Apply(
+        Padding(theme.spacing.medium),
+        Background(theme.colors.surface_container_low),
+        Border(theme.colors.outline, 1.0F),
+        CornerRadius(radius)
+    );
+  }
+};
+
+View CardSection() {
+  return Text("Summary").With(SurfaceCard{});
+}
+```
+
+`ModifierContext::Apply(...)` applies modifiers left to right at the calling modifier's position in `With(...)`, and `GetEnvironment<T>()` subscribes the compiling scope so theme or environment changes recompile the node automatically. A modifier can combine `Configure(ModifierContext&) const` with a nested `Extension` derived from `NodeExtension` when it also needs retained per-node state.
 
 ## Own a measurement policy with `Layout`
 
@@ -97,7 +122,7 @@ Try `VirtualList` or `VirtualGrid` first, and use stable semantic keys when data
 
 ## Virtualize two axes
 
-For a large table or map, derive from `VirtualLayout<Derived>` and call `EnableBothAxes()` in its constructor. Give the layout a finite width and height. The [virtual table example source](https://github.com/HuxerUI/HuxerUI/tree/fcd2e01d5c9261b0efc99b02d5bd2eac329d1be6/examples/virtual_table) represents 10,000 rows and 100 columns and realizes the visible row and column ranges.
+For a large table or map, derive from `VirtualLayout<Derived>` and call `EnableBothAxes()` in its constructor. Give the layout a finite width and height. The [virtual table example source](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/examples/virtual_table) represents 10,000 rows and 100 columns and realizes the visible row and column ranges.
 
 - Read `context.Viewport()` to find the visible rectangle in content coordinates. Derive the visible rows and columns and call `context.Item(index)` only for that range and any overscan.
 - Report the viewport size and full content size separately. Measure each realized cell and place it at its logical content position. Supply logical row and column indices for collection semantics.
@@ -136,7 +161,7 @@ struct ActivityPulse {
 ```
 
 Construction starts retained state, while `Update` applies new declarative configuration without resetting compatible state.
-`OnFrame` returns whether another frame is needed; when retained state changes visible output, call protected `InvalidatePaint(...)` before returning.
+`OnFrame` returns a `FrameResult` indicating whether another frame is needed (`needs_frame` / `wake_after`) and an optional `presentation_transform` (`Transform2D`) composed after earlier modifiers and before layout offset. Returning a changed `presentation_transform` moves drawing, hit testing, and semantics together without re-recording clean paint sequences; keep returning the final transform after motion settles. When retained state changes recorded drawing commands, call protected `InvalidatePaint(...)` before returning.
 Paint through `PaintBehindContent` or `PaintAboveContent` instead of mutating the component tree.
 
 Do not retain a raw `ViewNode*`, request frames through a platform callback, or add a concrete-extension branch to UiWindow.
@@ -185,7 +210,7 @@ Start with [TextField](/docs/components/text-field/) for an ordinary controlled 
 
 Prepare one paragraph snapshot with `CreateTextLayout` for the current text, typography, and width. Use it to draw through `PaintContext::DrawText` and to answer hit testing, caret, and selection queries in the same coordinate space. Keep document offsets separate from paragraph-local UTF-16 offsets. Rebuild layout snapshots when their inputs change.
 
-The [custom editor example source](https://github.com/HuxerUI/HuxerUI/tree/fcd2e01d5c9261b0efc99b02d5bd2eac329d1be6/examples/custom_editor) connects this geometry to a retained `TextInputClient`. The editor owns edits, selection, undo, and composition state. The platform text-input path delivers session-scoped IME commands through the client. Keep the paint callback read-only and retain layout values on the UI thread.
+The [custom editor example source](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/examples/custom_editor) connects this geometry to a retained `TextInputClient`. The editor owns edits, selection, undo, and composition state. The platform text-input path delivers session-scoped IME commands through the client. Keep the paint callback read-only and retain layout values on the UI thread.
 
 For app-defined clipboard behavior, see [TextInputClient editing actions](/docs/reference/text-and-input/#clipboard), including preserving user activation on Web.
 
@@ -297,6 +322,7 @@ Do not simulate an embedded control with `PlatformModule`, or use `PlatformView`
 | Reusable UI from existing components | Function returning `View` |
 | Local state or recomposition identity | Scoped function component |
 | Reusable node data already modeled by HuxerUI | Existing property modifier |
+| Reusable modifier bundle or theme-aware preset | Configurable modifier (`Configure(ModifierContext&) const`) |
 | Parent-specific child metadata | `LayoutValue<Key>` |
 | New measurement and placement policy | `Layout<Derived>` |
 | New visible-window data geometry | `VirtualLayout<Derived>` |
@@ -310,7 +336,7 @@ Do not simulate an embedded control with `PlatformModule`, or use `PlatformView`
 
 If two rows appear to fit, start with the earlier and narrower one.
 Move outward only when ownership, lifetime, or platform behavior cannot be expressed correctly there.
-`PaintCommand` variants and new property-modifier descriptors are framework extension work; the other rows have public application-facing authoring paths at the pinned revision.
+`PaintCommand` variants and new built-in low-level property descriptors are framework extension work; the other rows have public application-facing authoring paths at the pinned revision.
 
 ## Related documentation
 

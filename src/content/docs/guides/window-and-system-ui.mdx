@@ -44,7 +44,7 @@ Automatic brightness is a convenience, not an accessibility guarantee; verify co
 
 ## Use system or custom desktop chrome
 
-Desktop windows default to `WindowChromeMode::System`. `Custom` lets application UI occupy the title-bar surface; compose [WindowTitleBar](../../components/window-title-bar/) and use `UseWindow()` for window commands.
+Desktop windows default to `WindowChromeMode::System`. `Custom` lets application UI occupy the title-bar surface; compose [WindowTitleBar](../../components/window-title-bar/) and use `UseWindow()` for window commands. For desktop application menus, declare [MenuBar](../../components/menu-bar/) inside the window (and `AppOptions::menu_bar` for macOS application-wide menus).
 
 `WindowTitleBar` separates draggable and interactive regions while caption controls invoke the same `WindowHandle` commands as application controls.
 Custom caption height comes from `WindowOptions`; choose it to match the application's shell rather than assuming one system height.
@@ -65,9 +65,12 @@ Read complete metrics only when geometry such as an edge surface or custom title
 
 ## React to the software keyboard
 
-The platform may reduce the viewport when the input method appears.
-That is a window-metrics change, not a new safe-area edge and not a reason to permanently pad the root.
-Scrollable text-editing surfaces should let HuxerUI bring the active caret into view while preserving user-driven scroll behavior.
+On supported mobile hosts, `WindowOptions::keyboard_avoidance` selects how the software keyboard interacts with layout:
+
+- `KeyboardAvoidance::Resize` (default): the host reduces the layout viewport when the keyboard appears so scrollable forms and editors can reveal the caret naturally.
+- `KeyboardAvoidance::Overlay`: the underlying layout viewport stays full size, and individual controls (such as a bottom action bar or composer) opt in with `.With(AvoidKeyboard{.gap = 8.0F})` to shift cleanly above an overlapping keyboard via presentation transform without re-measuring ancestors.
+
+`WindowHandle::KeyboardBounds()` (and `WindowMetrics::keyboard_bounds`) exposes the current occlusion rectangle in full logical window coordinates and subscribes during composition. Keyboard occlusion is distinct from persistent safe-area insets and is not a reason to permanently pad the root.
 
 Validate focused fields near every edge, keyboard dismissal, orientation/resize, and transitions between hardware and software keyboards on the target device.
 

@@ -81,9 +81,15 @@ See the [Task API](../../reference/task/) and the asynchronous [HTTP](../http/) 
 
 ## Move CPU processing to a worker
 
-Await `RunWorker(function, arguments...)` for non-UI synchronous computation. It owns its callable/arguments and returns to the awaiting UI task after completion. Do not access State or platform UI from the worker; copy the input snapshot before launching and apply the result after awaiting.
+Await `RunWorker(function, arguments...)` for non-UI synchronous computation on HuxerUI's default worker pool. It owns its callable/arguments and returns to the awaiting UI task after completion. Do not access State or platform UI from the worker; copy the input snapshot before launching and apply the result after awaiting.
 
-Use `WorkerSequence` only when related operations must run serially, such as a decoder or ordered file transformation. It gives ordering rather than permanent thread affinity. Its leading stop token makes active cancellation cooperative.
+When a subsystem needs isolated concurrency limits or must integrate with an existing thread pool, use `WorkerExecutor`:
+
+- `WorkerExecutor::Default()` selects the shared default pool.
+- `WorkerExecutor::ThreadPool(thread_count)` creates a dedicated FIFO pool whose lifetime is tied to the retained executor handles.
+- `WorkerExecutor::FromSubmitter(submitter)` dispatches work into an application-owned executor while keeping HuxerUI continuation resumption on the application thread and cancellation bound to `TaskScope`.
+
+Use `WorkerSequence` (on the default pool or via `WorkerSequence(executor)`) when related operations must run serially, such as a decoder or ordered file transformation. It gives ordering rather than permanent thread affinity. Its leading stop token makes active cancellation cooperative.
 
 `TaskScope::Post` is reserved for callbacks from external threads. HTTP, Files, Delay, and RunWorker continuations already execute in the correct task context. See the [worker example](/docs/reference/task/#cpu-work-and-external-callbacks).
 

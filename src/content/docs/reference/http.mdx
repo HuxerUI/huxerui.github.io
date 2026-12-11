@@ -11,12 +11,15 @@ Declared by `<huxerui/http.h>`.
 
 - `HttpMethod`: `Get`, `Head`, `Post`, `Put`, `Patch`, `Delete`, `Options`.
 - `HttpHeader`: name and value.
-- `HttpRequest`: URL, method (default GET), headers, body, and optional timeout (default 30 seconds; `nullopt` disables it).
-- `HttpResponse`: final URL, integer status code, headers, and body.
+- `HttpProxyMode`: `System`, `Direct`, or `Custom`; `HttpProxy` carries `mode` and a `Custom`-mode absolute HTTP proxy `url`.
+- `HttpRedirectPolicy`: `Follow` (strips caller-supplied credentials on origin change), `FollowSameOriginOnly`, or `Manual` (returns redirect responses and headers; Web Fetch cannot provide `FollowSameOriginOnly` or `Manual`).
+- `HttpBody`: owned request payload constructed from `Bytes`, `std::string`, `std::string_view`, `const char*`, or `HttpBody::FromStream(open, content_length = std::nullopt)`.
+- `HttpRequest`: absolute HTTP/HTTPS `url`, `method` (default `Get`), optional `custom_method` RFC 9110 token (overrides `method`), `headers`, `body`, overall `timeout` (default 30 seconds; `nullopt` disables HuxerUI's deadline), optional `read_idle_timeout`, optional `max_response_bytes`, `redirect_policy`, and `proxy`.
+- `HttpResponse`: move-only final response returned once headers arrive. `Url()`, `StatusCode()`, and `Headers()` inspect final metadata; `Body()`, `ReadBytesAsync()`, and `ReadStringAsync()` consume the body stream from one shared position.
 
 ## Errors and result
 
-`HttpErrorCode` is `Transport`, `Timeout`, or `Unsupported`. `HttpError` contains code and message. `HttpResult<T>` is `Result<T, HttpError>`: construct from a value/error or use `Success`/`Failure`, test `Succeeded()`, then access `Value()` or `Error()`. Asking for the wrong alternative throws `std::logic_error`. Successful responses include HTTP 4xx and 5xx.
+`HttpErrorCode` is `Transport`, `Timeout`, or `Unsupported`. `HttpError` contains code and message. `HttpResult<T>` is `Result<T, HttpError>`: construct from a value/error or use `Success`/`Failure`, test `Succeeded()`, then access members via `->`, the full payload via `Value()`, or the failure via `Error()`. Asking for the wrong alternative throws `std::logic_error`. Successful responses include HTTP 4xx and 5xx.
 
 ## `HttpClient`
 
@@ -30,11 +33,19 @@ Non-copyable root service. `SendAsync(HttpRequest, progress = {}) const -> Task<
 using namespace huxerui;
 
 Task<void> LoadStatus(std::shared_ptr<HttpClient> http, State<std::string> output) {
-  auto result = co_await http->SendAsync({
+  auto opened = co_await http->SendAsync({
       .url = "https://example.com/status",
       .method = HttpMethod::Get,
+      .max_response_bytes = 64 * 1024,
   });
-  output = result.Succeeded() ? std::to_string(result.Value().status_code) : result.Error().message;
+  if (!opened.Succeeded()) {
+    output = opened.Error().message;
+    co_return;
+  }
+  auto text = co_await opened->ReadStringAsync();
+  output = text.Succeeded()
+      ? "HTTP " + std::to_string(opened->StatusCode()) + ": " + text.Value()
+      : text.Error().message;
 }
 
 [[huxerui::composable]]
@@ -48,15 +59,15 @@ View LoadStatusButton(State<std::string> output) {
 ```
 
 Resolve `HttpClient` and `TaskScope` during composition, then capture them in the event.
-HTTP status codes are responses; transport, timeout, and unsupported-service failures use `HttpError`.
+HTTP status codes are responses; pre-header transport, timeout, and unsupported-service failures use `HttpError`, while body reads return `IoResult`.
 
 ## Streaming and progress
 
-`SendAsync(request, progress = {})` buffers the full response. `SendStreamAsync(request, progress = {})` returns `Task<HttpResult<HttpResponseStream>>` after final headers, before body completion. Both progress callbacks and task continuations run on the owning UI thread; do not wrap HTTP in `RunWorker` or post its continuation again.
+`SendAsync(request, progress = {})` returns `Task<HttpResult<HttpResponse>>` once final response headers are available, before body completion. Progress callbacks and task continuations run on the owning application thread; do not wrap HTTP in `RunWorker` or post its continuation again.
 
-`HttpProgress` carries `kind` (Upload or Download), `transferred_bytes`, and optional `total_bytes`. A missing total is unknown, not zero; avoid inventing a percentage for compressed or otherwise ambiguous content.
+`HttpProgress` carries `kind` (`Upload` or `Download`), `transferred_bytes`, and optional `total_bytes`. Upload progress counts bytes accepted by the transport; download progress counts decoded bytes consumed from the response body. A missing total is unknown, not zero; avoid inventing a percentage for compressed or otherwise ambiguous content.
 
-`HttpResponseStream` is move-only and owns the operation. `Url()`, `StatusCode()`, and `Headers()` inspect final response metadata. `Body()` returns its owned AsyncInputStream by reference. Await `Body().ReadAsync(maximum_bytes)` for `IoResult<Bytes>`; successful empty Bytes means EOF. Only one operation may be outstanding, including a task not yet awaited. Reads after EOF remain empty; failed/moved-from streams cannot be reused. Destroying an unfinished response cancels it.
+`HttpResponse` is move-only and owns the transfer. `ReadBytesAsync()` reads the remaining body through EOF as `Task<IoResult<Bytes>>`; `ReadStringAsync()` reads through EOF and validates UTF-8 (`IoErrorCode::InvalidEncoding` on malformed text). `Body()` borrows the owned `AsyncInputStream` so callers can await `Body().ReadAsync(maximum_bytes)` incrementally; empty `Bytes` means EOF. Keep the response alive while reading and await each body operation before starting another. Destroying an unfinished response cancels the remaining transfer.
 
 ```cpp compile="http-stream"
 #include <huxerui/huxerui.h>
@@ -68,55 +79,59 @@ HTTP status codes are responses; transport, timeout, and unsupported-service fai
 using namespace huxerui;
 
 Task<void> CountResponse(std::shared_ptr<HttpClient> http, State<std::string> status) {
-  auto opened = co_await http->SendStreamAsync({.url = "https://example.com/data"});
+  auto opened = co_await http->SendAsync({
+      .url = "https://example.com/data",
+      .read_idle_timeout = std::chrono::seconds{15},
+  });
   if (!opened.Succeeded()) {
     status = opened.Error().message;
     co_return;
   }
-  auto& stream = opened.Value();
-  if (stream.StatusCode() < 200 || stream.StatusCode() >= 300) {
+  if (opened->StatusCode() < 200 || opened->StatusCode() >= 300) {
     status = "Unexpected HTTP status";
     co_return;
   }
   std::size_t received = 0;
   while (true) {
-    auto read = co_await stream.Body().ReadAsync(32 * 1024);
+    auto read = co_await opened->Body().ReadAsync(32 * 1024);
     if (!read.Succeeded()) {
       status = read.Error().message;
       co_return;
     }
-    if (read.Value().empty()) {
+    if (read->empty()) {
       status = "Complete: " + std::to_string(received) + " bytes";
       co_return;
     }
-    received += read.Value().size();
+    received += read->size();
     status = std::to_string(received) + " bytes";
   }
 }
 ```
 
-Launch this task from an event through `TaskScope`. Keeping `opened` alive keeps its referenced stream alive, so no ownership transfer is needed. The caller chooses a positive maximum read size. Nonempty chunks can be shorter than that maximum and do not preserve UTF-8, JSON, or record boundaries. Decode incrementally or collect bytes under an application size limit. Browser requests remain subject to CORS and server policy.
+Launch this task from an event through `TaskScope`. Keeping `opened` alive keeps its response stream alive, so no ownership transfer is needed. The caller chooses a positive maximum read size. Nonempty chunks can be shorter than that maximum and do not preserve UTF-8, JSON, or record boundaries. Decode incrementally or collect bytes under an application size limit. Browser requests remain subject to CORS and server policy.
 
 ## Validate requests and classify outcomes
 
-HttpClient validates a declaration synchronously before returning a Task. The URL must be absolute HTTP/HTTPS; GET and HEAD must not carry a body. Header names must be valid nonempty HTTP tokens, and values must not contain NUL, CR, or LF. A specified timeout must be positive. These are caller errors, not `HttpErrorCode::Transport` results to retry unchanged.
+`HttpClient` validates a declaration synchronously before returning a Task. The URL must be absolute HTTP/HTTPS; effective `GET` and `HEAD` requests must not carry a body. `custom_method`, when set, must be a non-empty RFC 9110 HTTP token without whitespace or control characters. Header names must be valid nonempty HTTP tokens, and values must not contain NUL, CR, or LF. Specified `timeout` and `read_idle_timeout` values must be positive, and `HttpProxyMode::Custom` requires an absolute HTTP proxy URL with host and port. These are caller errors (`std::invalid_argument`), not `HttpErrorCode::Transport` results to retry unchanged.
 
 | Outcome | Application handling |
 | --- | --- |
-| `Succeeded()` with expected 2xx status | Consume/decode the body under application limits. |
+| `Succeeded()` with expected 2xx status | Read the body with `ReadBytesAsync()`, `ReadStringAsync()`, or `Body().ReadAsync(...)` under size limits. |
 | Response with 4xx/5xx status | Handle protocol/application failure; a response is not necessarily success. |
-| `HttpErrorCode::Transport` | Connection, TLS, loading, or protocol failure before the requested result. |
-| `HttpErrorCode::Timeout` | The complete operation exceeded its deadline. |
-| `HttpErrorCode::Unsupported` | The adapter cannot provide this capability; choose a feature fallback. |
+| `HttpErrorCode::Transport` | Connection, TLS, loading, cross-origin redirect rejection, or protocol failure before response headers. |
+| `HttpErrorCode::Timeout` | The request deadline elapsed before response headers arrived. |
+| `HttpErrorCode::Unsupported` | The adapter cannot provide the requested capability (for example `Manual` redirect or custom proxy on Web). |
 | Task cancellation | No normal completion or cancellation exception; the task owner updates UI policy. |
 
-`timeout` covers redirects and streamed body consumption, not just opening the connection. Setting it to `std::nullopt` removes HuxerUI's deadline, not platform or network failures. The final response URL can differ after redirects; do not assume it is the original origin when applying application policy.
+`timeout` covers redirects and streamed body consumption, not just opening the connection; `read_idle_timeout` bounds waiting for the next body chunk. Setting `timeout` to `std::nullopt` removes HuxerUI's deadline, not platform or network failures. The final response URL can differ after redirects; do not assume it is the original origin when applying application policy.
 
-Post-header body failures use IoError, including Timeout and Io, rather than HttpError. See [Streams](/docs/reference/stream/) for terminal failure and close/copy rules. A stream can be piped into a file writer with `CopyToAsync`; explicitly close the writer after success.
+Post-header body failures use `IoError`, including `Timeout`, `TooLarge` (when `max_response_bytes` is exceeded), `InvalidEncoding`, and `Io`, rather than `HttpError`. See [Streams](/docs/reference/stream/) for terminal failure and close/copy rules. A response stream can be piped into a file writer with `Body().CopyToAsync(...)`; explicitly close the writer after success.
 
-## Body and progress ownership
+## Request bodies and upload streaming
 
-HttpRequest owns a `Bytes` body; encode JSON or form data and supply the corresponding Content-Type yourself. Buffered response bodies occupy memory until released. Choose `SendStreamAsync` for large/unknown bodies, enforce an application byte limit, and stop reading when the response is not useful. Destroying the unfinished stream cancels its remaining work.
+Assign `Bytes`, `std::string`, `std::string_view`, or a string literal directly to `HttpRequest::body` for buffered uploads (which the transport can replay across redirects), and supply the matching `Content-Type` header yourself. For large uploads, use `HttpBody::FromStream(open, content_length)`: the transport calls `open()` once on the application thread when it needs bytes, and sets `Content-Length` or `Transfer-Encoding` according to whether `content_length` is known. Redirects or authentication challenges that require replaying a streamed request body fail rather than buffering the stream in memory.
+
+Set `max_response_bytes` for bounded reads, or read incrementally through `Body()` and stop as soon as the response is not useful. Destroying an unfinished `HttpResponse` cancels its remaining transfer.
 
 Progress callbacks run on the UI thread. Keep them short, update only meaningful UI state, and do not perform synchronous disk writes in them. `total_bytes` is optional; transferred bytes are useful even when a percentage is not. Never infer a completed document from a progress value alone—wait for the buffered result or stream EOF.
 

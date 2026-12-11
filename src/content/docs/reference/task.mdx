@@ -71,7 +71,14 @@ Launch from a user action or committed Lifecycle, never during composition. For 
 
 `TaskScope::Post(callback)` is for an external thread's callback entering the UI task scope. Queued work is discarded if the scope closes. Awaited Delay, HTTP, Files, and RunWorker already restore UI execution and need no extra Post.
 
-`WorkerSequence::Run(function, arguments...)` serializes calls sharing the sequence. Its function receives `std::stop_token` first. It guarantees order, not a dedicated thread; active cancellation is cooperative and the next call waits for the previous call and its capture cleanup to finish. A worker must inspect its token to stop lengthy processing.
+`WorkerExecutor` is a shared handle that selects where synchronous worker callables execute while keeping coroutine resumption on the original application thread and cancellation bound to the owning `TaskScope`:
+
+- `WorkerExecutor::Default()` returns HuxerUI's process-wide worker pool (used by `RunWorker()`).
+- `WorkerExecutor::ThreadPool(std::size_t thread_count)` creates a dedicated FIFO pool starting `thread_count` workers on first submission (`0` throws `std::invalid_argument`). Releasing the last owner closes the pool and lets accepted jobs drain asynchronously.
+- `WorkerExecutor::FromSubmitter(WorkerExecutor::Submitter)` adapts an external thread pool. The thread-safe, nonblocking submitter returns `true` when it accepts a job for off-thread execution (dispatching onto the application thread fails the awaiting task) and `false` or throws to reject it.
+- `executor.Run(function, arguments...)` creates a lazy `Task` targeting that executor; moved-from executors throw `std::logic_error`.
+
+`WorkerSequence` serializes calls sharing the sequence on `WorkerExecutor::Default()` or an explicit `WorkerSequence(WorkerExecutor)` executor. `WorkerSequence::Run(function, arguments...)` passes `std::stop_token` first. It guarantees order, not a dedicated thread; active cancellation is cooperative and the next call waits for the previous call and its capture cleanup to finish. A worker must inspect its token to stop lengthy processing.
 
 Cancelling pending work can prevent execution; it cannot forcibly interrupt arbitrary active C++. Thread-worker facilities may be unavailable in a Web build without worker support; report that capability instead of blocking the browser thread.
 

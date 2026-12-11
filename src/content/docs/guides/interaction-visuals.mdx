@@ -26,8 +26,27 @@ The normal visual is the component's base style.
 
 ## Indication layers
 
-An `IndicationLayer` can add an optional `VisualFill`, border, corner radii, placement, and enter/exit animation.
-The fill can be a color, linear gradient, radial gradient, or image fill.
+An `IndicationLayer` can add an optional `VisualFill`, border, corner radii, `foreground` color override, placement, and enter/exit animation.
+The fill can be a color, linear gradient, radial gradient, or image fill. Setting `foreground` switches the color of text and vector images immediately as the interaction state changes, and propagates to descendants that opt in with `InheritForeground` within the interaction boundary:
+
+```cpp compile="indication-foreground"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+View InteractiveLabel() {
+  return Row {
+    Text("Continue").With(InheritForeground{}),
+  }.With(
+      Padding(EdgeInsets::Symmetric(16.0F, 10.0F)),
+      Foreground(Color::Rgb(33, 53, 71)),
+      Indication{
+          .hover = IndicationLayer{.foreground = Color::Rgb(24, 90, 219)},
+          .press = IndicationLayer{.foreground = Color::Rgb(15, 62, 168)},
+      }
+  ).OnClick([] {});
+}
+```
 
 ```cpp fragment
 Indication action_feedback {

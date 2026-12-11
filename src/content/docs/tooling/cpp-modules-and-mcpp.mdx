@@ -1,24 +1,26 @@
 ---
 title: C++ Modules and mcpp
-description: Create desktop projects that import HuxerUI, transform composables, compile resources and consume libraries with mcpp.
+description: Build C++ module applications and dual-mode libraries across desktop, mobile, and Web with mcpp.
 ---
 
-HuxerUI exposes the same public entities through `import huxerui;` and `#include <huxerui/huxerui.h>`. The module does not introduce a different widget model or runtime ABI.
+HuxerUI exposes the same public entities through `import huxerui;` and `#include <huxerui/huxerui.h>`. The module does not introduce a different widget model or runtime ABI, and translation units can mix headers and imports in one build.
 
-CMake remains the workflow for all six supported platforms. mcpp builds framework and application projects on Windows, macOS and Linux. Choose the build system when creating the project.
+Both CMake and mcpp build HuxerUI applications and libraries across all six supported platforms (Windows, macOS, Linux, Android, iOS, and Web). On Android and iOS, the standard Gradle and Xcode shells consume the core built by either system. Because mcpp provisions its own target toolchains, install mcpp (`xlings install mcpp -y`) and choose `--build-system` when creating a project.
 
-## Create a desktop application
+## Create and build a module project
 
 ```bash
-huxerui create app notes --build mcpp
+huxerui create app notes --build-system mcpp
 cd notes
-mcpp build
-mcpp run
+huxerui build windows
+huxerui run windows
 ```
 
-Use --template navigation for the navigation application template. For a reusable package, use `huxerui create library widgets --build mcpp` and its library template.
+Use `--template navigation` for the navigation application template, and `--platform` to select platform shells. You can drive builds, launches, and packaging through `huxerui build`, `run`, and `package`, or invoke `mcpp build`, `mcpp run`, `mcpp test`, and `mcpp pack` directly. For Android and iOS, `--no-shell` builds, runs, and packages through mcpp alone without Gradle or Xcode.
 
-The mcpp generator renders mcpp.toml, build.mcpp, module sources and resources. It does not generate platform shells; --platform is rejected with --build mcpp. Run mcpp build/run for this project rather than sending it through huxerui's CMake platform drivers. The CMake path remains the default when --build is omitted.
+For libraries, `huxerui create library widgets` defaults to `--build-system cmake,mcpp`: maintain ordinary headers under `include/`, let mcpp generate `modules/<package>.cppm` during `mcpp build`, and let consumers either `#include` or `import` the library. Pass `--build-system mcpp` for a pure modules library whose root interface lives at `src/<package>.cppm`.
+
+The mcpp generator renders `mcpp.toml`, `build.mcpp`, module sources, platform shells, and resources. Keep `[build] sources = []` in `mcpp.toml` so `huxerui.rules` owns source discovery and composable transformation without linking duplicate definitions. Import compiled resources directly via `import <namespace>.resources;` (`import app.resources;` in applications) with no generated header.
 
 ## A module-based application
 
@@ -71,17 +73,17 @@ The application module and the framework module use the same declarations. Macro
 
 ## Split module units and consume libraries
 
-A project can export a component from another module unit, import it into its app unit and keep entry code separate. Its dependency edge should carry the framework build rules and platform link interface.
+A project can export a component from another module unit, import it into its app unit, and keep entry code separate. Name a library module after its package identity (`<package_namespace>.<package_name>` or `<package_name>`, with `-` replaced by `_`) so module names stay globally unique even when libraries share a C++ namespace.
 
-Use the library template for a component package. The generated manifest records a fully qualified package identity; do not substitute a bare package name or a guessed SDK archive URL. When creating against a source checkout, the CLI can configure a path dependency on that checkout.
+Headers libraries using `--build-system cmake,mcpp` declare their exported namespace in `[package.metadata.huxerui]` and point `[lib] path` to `modules/<package>.cppm`. `mcpp build` regenerates that interface automatically as headers change (set `cpp_modules_gen = false` to maintain it manually, or map required preprocessor macros as typed constants in a `<module>.macros` unit under `modules/macros.cppm`). Run `huxerui doctor` in a library root to inspect its exported module name without building.
 
-The maintained [module examples](https://github.com/HuxerUI/HuxerUI/tree/fcd2e01d5c9261b0efc99b02d5bd2eac329d1be6/mcpp/examples) cover a minimal import, multiple module units and a separate library package. They are source examples rather than browser previews.
+The maintained [module examples](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/buildtools/mcpp/examples) cover minimal imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. They are source examples rather than browser previews.
 
 ## Resources and packaging
 
-The generated rule runs hrc and packages resource payloads alongside the target. Continue to pass generated StringResource/ImageResource values directly to components, and use UseString for localized formatting. Module syntax does not replace resource packaging or platform declarations.
+The generated rule runs `hrc`, merges framework, library, and application resources in contract order, and deploys them alongside the target (`<program>.resources/` on desktop, app bundle resources on Apple, APK assets on Android, and preloaded Web assets). Continue to pass generated `StringResource`/`ImageResource` values directly to components, and use `UseString` for localized formatting.
 
-The desktop build rules can package an application; the Windows module example includes an MSI configuration. Code signing, installer identity and distribution policy remain application concerns. Do not apply a Windows installer definition to mobile or Web projects.
+`huxerui package` (invoking `mcpp pack --pkg-format <format>`) packages AppImage/DEB/RPM on Linux, Setup/MSI on Windows, DMG/App on macOS, App on iOS, Web bundles, and APK/AAB on Android. For distribution-linked native Linux packages that link the host's shared GTK instead of xlings payloads, build and package with `--sysroot path:/ --mode system`. Code signing, installer identity, and distribution policy remain application concerns.
 
 ## Verify module examples
 

@@ -18,6 +18,8 @@ WindowTitleBar {
 
 Interactive descendants remain client controls and do not drag the window. The layout reserves platform- or framework-managed caption-control space through `WindowTitleBarMetrics`. Use `UseWindow()` when custom controls must invoke minimize, maximize, restore, toggle, or close.
 
+On Windows and Linux, you can compose a [MenuBar](../menu-bar/) inside `WindowTitleBar`; on macOS, `MenuBar` publishes to the system menu bar and returns an empty `View`, so placing `Theme` or layout modifiers on `WindowTitleBar` keeps shared composition portable.
+
 ## Preserve desktop behavior
 
 The component is meaningful when custom chrome is enabled in `WindowOptions`; system chrome remains the default. Give custom caption actions accessible labels and preserve a usable drag region.

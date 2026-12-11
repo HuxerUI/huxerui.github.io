@@ -26,7 +26,7 @@ For frame-by-frame motion, use `Transition`, `MotionController`, or another reta
 
 ## Append paint commands
 
-Paint operations append immutable platform-neutral commands. Available primitives cover rectangles, linear/radial gradients, text and text runs, raster/vector images, external textures, circles, arcs, borders, shadows, filled/stroked paths, clips, and transforms.
+Paint operations append immutable platform-neutral commands. Available primitives cover rectangles, linear/radial gradients, text and text runs, raster/vector images, external textures, circles, arcs, borders, shadows, backdrop filters, filled/stroked paths, clips, and transforms.
 
 Use `DrawText(rect, text, style, options)` for a plain or attributed paragraph whose layout belongs to the platform text engine. Use `DrawTextRun` or `DrawTextRuns` for explicitly positioned, single-line runs.
 Keep measurement and drawing styles/options identical; custom paint code should not create a second platform-specific measurement path.
@@ -60,6 +60,39 @@ Prefer structured save/restore helpers in application drawing code when early re
 Custom drawing does not automatically add semantics or interaction.
 Attach `Semantics` when the result communicates information, and use a semantic control or retained input extension when it must be actionable.
 Hit testing follows the mounted view bounds unless an explicit extension supplies a narrower interaction policy; the painted path alone does not become a hit region.
+
+## Apply backdrop filters
+
+Use the `Backdrop` modifier or `PaintContext::DrawBackdrop` to blur or shade pixels already composited behind a view within the current drawing slice and opacity group:
+
+```cpp compile="backdrop-blur-card"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+View FrostedCard() {
+  return Text("Overlay status")
+      .With(
+          Padding(16.0F),
+          Backdrop(BackdropFilter::GaussianBlur(12.0F)),
+          Background(Color::Rgb(255, 255, 255, 0.24F)),
+          CornerRadius(16.0F)
+      );
+}
+```
+
+For custom fragment effects, construct a `BackdropShader` once with `BackdropShader::FromSources(...)` across target shading languages (`GlslEs100`, `GlslEs300`, `Glsl`, `Hlsl`, `Metal`) and pass per-draw float parameters through `BackdropFilter::FromShader(...)`. `PlatformView` and independently composed textures act as sampling boundaries; when a host cannot read the backdrop or execute a shader, it falls back gracefully rather than failing the frame.
+
+## Render offscreen and capture bitmaps
+
+HuxerUI provides four bitmap rendering paths depending on what you need to capture:
+
+- `ApplicationHandle::CreateOffscreenSession(content, viewport, resources)`: mounts a full interactive `View` tree without an OS window and renders frames via `OffscreenSession::RenderBitmap(scale)` or inspects them via `WithFrame(...)`.
+- `PaintSequence::RenderBitmap(size, scale)` paired with `TextMeasurer::Create()`: replays finished paint recordings and prepared `TextLayout`s into a transparent `Bitmap` on native worker threads (Android and Web require the application thread).
+- `WindowHandle::RenderViewBitmap(view, scale)`: synchronously renders one committed subtree against transparency in its own coordinate space, excluding overlapping popups.
+- `WindowHandle::SnapshotAsync()` (or the `Rect` / `ViewHandle` crop overloads): asynchronously captures the latest committed client frame at display density, including overlapping HuxerUI popups and excluding system chrome.
+
+All capture paths return `Result<Bitmap, SnapshotError>` (or `Task<Result<Bitmap, SnapshotError>>`), distinguishing `Unavailable`, `UnsupportedContent`, and `BackendFailure`.
 
 ## Keep rendering portable
 

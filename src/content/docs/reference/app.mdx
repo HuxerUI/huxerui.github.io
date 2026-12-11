@@ -22,6 +22,7 @@ Declared by `<huxerui/app.h>`; window installation and WindowHandle are declared
 | `quit_on_last_window_closed` | Defaults true for framework-owned desktop windows. Hidden windows still count; an initially windowless application does not immediately quit. |
 | `application_hooks` | ApplicationHook callbacks installed once, in declaration order, before windows or queued application work. |
 | `window_hooks` | WindowHook callbacks installed before each UiWindow first composes. |
+| `menu_bar` | macOS-only top-level `std::vector<MenuItem>` system menus shown when no window menu is active; a `MenuRole::Application` submenu stays available alongside each window's menus. |
 
 RunApplication enters the platform shell. Creating an Application value alone does not create a window or start an event loop.
 
@@ -60,6 +61,19 @@ Frozen application services can be acquired without composition, including from 
 The factory executes later with a fresh root Environment. Options and local theme/locale do not inherit from the caller. Copy required values into the factory; captured references do not gain ownership. Discarding the WindowHandle leaves the window open. Success does not guarantee the first frame has rendered.
 
 Invalid configuration throws invalid_argument, invalid thread/lifetime throws logic_error, and unsupported or failed native creation throws runtime_error. `Quit()` requests whole-application termination; `WindowHandle::Close()` requests only that window's close path.
+
+## Offscreen rendering sessions
+
+`CreateOffscreenSession(ViewFactory content, Size viewport, std::optional<ResourceConfiguration> resources = {})` mounts a component tree in an independent logical viewport without creating an OS window. Call it on the application thread outside composition; omitted resources inherit the application configuration. Offscreen sessions do not count toward `quit_on_last_window_closed` and are retired at `Runtime` shutdown.
+
+`OffscreenSession` is move-only and stays on the application thread:
+
+- `Resize(Size)` updates the logical viewport for the next frame.
+- `SetFrameCallback(std::function<void()>)` receives coalesced wakeups when a frame is due.
+- `SendPointerEvent`, `SendScrollInput`, and `SendKeyEvent` drive interaction in logical viewport coordinates.
+- `SetPlatformTextInput`, `SendTextInputCommands`, and `QueryTextInputContext` connect an external or remote text-input endpoint.
+- `WithFrame(visitor)` builds a due frame and lends `const RenderFrame&` for the duration of the callback.
+- `RenderBitmap(scale = 1.0F)` renders the current frame into a transparent `Result<Bitmap, SnapshotError>` (scale affects output pixels without changing layout).
 
 ## Permission requests
 
@@ -105,7 +119,7 @@ View LocationAccess() {
 
 Requests and settings capture the original platform presentation endpoint at the call. Some hosts can present without a UiWindow. If the original endpoint expires or the operation is unsupported, requests report `Unavailable` and settings return false. Supply required Android manifest declarations, Apple usage descriptions, and other platform configuration in the application package.
 
-`OpenPermissionSettingsAsync(permission, target = PermissionSettingsTarget::Application)` returns `Task<bool>` for whether the platform accepted opening Settings. Recheck authorization when the application becomes active. Invalid permissions or settings targets throw `std::invalid_argument` before returning a task. The [application example](https://github.com/HuxerUI/HuxerUI/tree/fcd2e01d5c9261b0efc99b02d5bd2eac329d1be6/examples/application) includes a fallback to the system settings target where the app-specific page is unavailable.
+`OpenPermissionSettingsAsync(permission, target = PermissionSettingsTarget::Application)` returns `Task<bool>` for whether the platform accepted opening Settings. Recheck authorization when the application becomes active. Invalid permissions or settings targets throw `std::invalid_argument` before returning a task. The [application example](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/examples/application) includes a fallback to the system settings target where the app-specific page is unavailable.
 
 ## UIKit scene requests
 
@@ -127,6 +141,6 @@ SystemTray returns the shared application tray handle without requiring composit
 
 Runtime owns application services, ordinary timers, dispatch and the frozen factory catalog. UiWindow owns composition, retained nodes, layout, input, semantics, animation, layers and RenderScene generation. Each platform derives these bases to implement genuine native operations. These are host implementation contracts, not objects an ordinary component constructs or subclasses.
 
-Built-in hosts use `BuildFrameOrErrorPage()` for composition failure isolation. Direct `UiWindow::BuildFrame()` calls propagate exceptions. See [composition failures](/docs/guides/application-and-windows/#handle-a-composition-failure).
+Built-in hosts use `BuildFrameOrErrorPage()` for composition failure isolation. Direct `UiWindow::BuildFrame()` calls propagate exceptions. See [composition failures](/docs/guides/application-and-windows/#handle-a-composition-failure). Platform subclasses can also override `UsesSystemMenuBar()` / `SystemMenuBarChanged()` for host menu bars and `CaptureClientFrame()` for client-area snapshots.
 
 ProcessMetrics contains cumulative CPU time, memory footprint and processor count. Shared application and UI work uses one application thread. See [extension points](/docs/guides/extensions/) before choosing a lower-level integration boundary.

@@ -9,20 +9,19 @@ It discovers the SDK, validates the current host, and delegates each build to th
 ## Command map
 
 ```text
-huxerui create app <name> [--build cmake|mcpp] [--template <name>] [--id <project-id>] [-p|--platform <platform-list>] [--agent <agent-list>]
-huxerui create library <name> [--build cmake|mcpp] [--template <name>] [--namespace <cpp-namespace>] [--target <public-cmake-target>] [-p|--platform <platform-list>] [--agent <agent-list>]
+huxerui create [app <name>] [--build-system <build-system-list>] [--template <name>] [--id <project-id>] [-p|--platform <platform-list>] [--agent <agent-list>] [--yes]
+huxerui create [library <name>] [--build-system <build-system-list>] [--template <name>] [--namespace <cpp-namespace>] [--target <public-cmake-target>] [--id <project-id>] [-p|--platform <platform-list>] [--agent <agent-list>] [--yes]
 huxerui platform add <platform-list>
-huxerui doctor [platform-list] [--operation build|run|package|devices] [--json]
-huxerui setup <platform-list> [--operation build|run|package|devices] [--yes]
+huxerui doctor [platform-list] [--build-system cmake|mcpp] [--operation build|run|package|devices] [--json]
+huxerui setup <platform-list> [--build-system cmake|mcpp] [--operation build|run|package|devices] [--yes]
 huxerui devices [platform]
 huxerui build [platform-list] [build-options]
 huxerui run <platform> [build-options] [--watch]
 huxerui package <platform-list> [build-options] [-f|--format appimage|deb|rpm]
-huxerui open ios [--sdk <path>]
+huxerui open ios [--build-system cmake|mcpp] [--sdk <path>]
 huxerui sdk list
 huxerui sdk use <version> [--yes]
 huxerui sdk update [--check] [--yes]
-huxerui mcpp build [--project <dir>] [--release] [--locked] [--offline] [--verbose]
 huxerui --version
 ```
 
@@ -56,16 +55,18 @@ huxerui platform add ios
 
 ## Choose the build system
 
-Create defaults to CMake. --build mcpp renders a desktop module project; --template selects app, navigation or library package templates. The mcpp path rejects --platform because it has no Android/iOS/Web platform shells.
+`--build-system` accepts `cmake`, `mcpp`, or `cmake,mcpp`. Applications default to `cmake` (headers); libraries default to `cmake,mcpp` (headers plus an mcpp-generated module interface so consumers can `#include` or `import`). Passing `--build-system mcpp` alone creates a pure C++ modules project (`import huxerui;`) across all six platforms, and `--template` selects `app`, `navigation`, or `library`. In an interactive terminal, `huxerui create` prompts for omitted options and confirms before writing; pass `--yes` to accept defaults directly.
 
 ```bash
-huxerui create app notes --build mcpp --template navigation
+huxerui create app notes --build-system mcpp --template navigation
 cd notes
-mcpp build
-mcpp run
+huxerui build windows
+huxerui run windows
 ```
 
-Use the [C++ Modules and mcpp guide](/docs/tooling/cpp-modules-and-mcpp/) for source layout, language mode, resources and library consumption. The CMake project layout above applies to the default build path.
+When a project declares both build systems, CLI commands default to `cmake`; pass `--build-system mcpp` to drive the mcpp integration. On Android and iOS, mcpp builds through the standard Gradle and Xcode shells by default; pass `--no-shell` with `build`, `run`, or `package` to drive mcpp without Gradle or Xcode (unsupported for CMake or `--watch`).
+
+Use the [C++ Modules and mcpp guide](/docs/tooling/cpp-modules-and-mcpp/) for source layout, language mode, resources, and dual-mode library consumption. The CMake project layout above applies to the default app path.
 
 ## Diagnose and set up tools
 
@@ -126,7 +127,7 @@ huxerui run web --config release
 Windows selects an MSVC-compatible generator automatically; `--generator` is intended for other supported CMake workflows.
 Android and iOS builds are driven through their platform projects rather than a generic desktop generator.
 
-Build and run default to `debug`. Use `--config release` for an optimized build. The short forms are `b`, `r`, and `pkg` for build, run, and package. Shared options include `--device <id>`, `--generator <name>`, and `--sdk <path>`. On Android, `--java-home <path>` selects the JDK for the current invocation.
+Build and run default to `debug`. Use `--config release` for an optimized build. The short forms are `b`, `r`, and `pkg` for build, run, and package. Shared options include `--build-system cmake|mcpp`, `--device <id>`, `--generator <name>` (CMake), `--sdk <path>` (CMake), and `--no-shell` (mcpp on Android/iOS). On Android, `--java-home <path>` selects the JDK for Gradle invocations.
 
 Use `huxerui run web --watch` or `huxerui run windows --watch` while editing. A successful rebuild refreshes the page or relaunches the application with a fresh session. A failed rebuild leaves the last successful instance running. Press Ctrl+C to end the watch session.
 
@@ -180,7 +181,7 @@ Generated Android projects use a development signing configuration by default. S
 Generate the current library integration and open the Xcode project from a macOS host:
 
 ```bash
-huxerui open ios [--sdk <path>]
+huxerui open ios [--build-system cmake|mcpp] [--sdk <path>]
 ```
 
 Use Xcode for signing, capabilities, device provisioning, and archive distribution; keep shared source and library ownership in the HuxerUI project.
@@ -189,7 +190,7 @@ Use Xcode for signing, capabilities, device provisioning, and archive distributi
 
 ```bash
 huxerui sdk list
-huxerui sdk use 0.5.0
+huxerui sdk use 0.6.0
 huxerui sdk update --check
 huxerui sdk update
 ```
@@ -198,15 +199,7 @@ huxerui sdk update
 
 On Windows, the CLI hands installation to a separate process so the active executable can exit. Wait for completion and run `huxerui --version` again to confirm the selected SDK.
 
-## Standalone mcpp builds
-
-```bash
-huxerui mcpp build --project path/to/project --release --locked
-```
-
-This is a direct frontend for an installed mcpp executable and a project containing mcpp.toml. It forwards --release, --locked, --offline and --verbose to mcpp build in that directory. It does not generate platform shells, translate huxerui.toml, install mcpp, or run the CMake application workflow.
-
-The [module examples](https://github.com/HuxerUI/HuxerUI/tree/fcd2e01d5c9261b0efc99b02d5bd2eac329d1be6/mcpp/examples) demonstrate the supported module build rules, composable transformation, resources and library consumption. This command forwards an existing mcpp project build; project generation and normal use are covered by [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/).
+The [module examples](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/buildtools/mcpp/examples) demonstrate module imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. See [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/) for mcpp workflows.
 
 ## Exit behavior
 

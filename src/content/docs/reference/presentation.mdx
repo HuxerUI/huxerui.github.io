@@ -22,8 +22,9 @@ Declared by `<huxerui/layer.h>` and `<huxerui/presentation.h>`.
 - `DialogHandle` / `UseDialog`, `DialogOptions`, `DialogContext`, `DialogFactory`, `DialogStyle`, and declarative `Dialog` modifier.
 - `BottomSheetHandle` / `UseBottomSheet`, `BottomSheetOptions`, `BottomSheetContext`, `BottomSheetFactory`, `BottomSheetStyle`.
 - `PopupHandle` / `UsePopup`, `PopupOptions`, `PopupContext`, `PopupFactory`.
-- `MenuHandle` / `UseMenu`, `MenuOptions`, `MenuItem`, `MenuEntry`, `MenuSection`, and `MenuStyle`.
+- `MenuHandle` / `UseMenu`, `MenuOptions`, `MenuItem`, `MenuEntry`, `MenuSection`, `MenuRole`, `MenuBar`, and `MenuStyle`.
 - `MenuSeparatorMode`: `None`, `BetweenSections`, or `BetweenItems`.
+- `MenuItem(TextEditingAction)`, `MenuItem::Role(MenuRole)`, and `MenuItem::Shortcut(Key, KeyModifiers = {})` for editing commands, top-level menu roles (`Application`, `Window`, `Help`), and menu-bar shortcuts.
 - `Tooltip` retained modifier and `TooltipStyle`.
 
 ## Anchoring and motion

@@ -10,22 +10,24 @@ Declared by `<huxerui/window.h>`.
 ## Configuration enums
 
 - `WindowContentMode`: `SafeArea`, `EdgeToEdge`.
-- `WindowChromeMode`: `System`, `Custom`.
+- `KeyboardAvoidance`: `Resize` (uses the host's keyboard-adjusted viewport) or `Overlay` (keeps the layout viewport and lets views avoid the keyboard individually).
+- `WindowChromeMode`: `System`, `Custom`, `None`.
 - `WindowLifecycleState`: `Active`, `Inactive`, `Background`, for this window independently of aggregate application state.
 - `WindowCommand`: `Show`, `Hide`, `Activate`, `Minimize`, `Maximize`, `Restore`, `ToggleMaximize`, `Close`.
 - `SystemBarContentBrightness`: `Automatic`, `Light`, `Dark`.
 
 ## Options and metrics
 
-- `WindowOptions`: title, initial size, optional minimum client size, content mode, chrome mode, preferred title-bar height, and caption labels.
+- `WindowOptions`: title, initial size, optional minimum client size, content mode, chrome mode, preferred title-bar height, caption labels, desktop overlay flags, and `keyboard_avoidance` (defaults to `KeyboardAvoidance::Resize`).
 - `WindowCaptionLabels`: localized minimize, toggle-maximize, and close labels.
-- `WindowMetrics`: logical viewport, remaining safe-area insets, and optional title-bar metrics.
+- `WindowMetrics`: logical viewport, remaining safe-area insets, optional title-bar metrics, and optional `keyboard_bounds` (host-reported occlusion in full window coordinates before any `Resize` viewport reduction).
 - `WindowTitleBarMetrics`: height, resolved left/right control reservations, and maximized state.
 
 ## Modifiers
 
 - `SystemBarsAppearance`: status/navigation backgrounds and content brightness; `Default()` and `Descriptor()`.
 - `SafeAreaPadding`: per-edge booleans and `Descriptor()`; selected edges consume only unconsumed ancestor insets.
+- `AvoidKeyboard`: moves a view above an overlapping software keyboard in `KeyboardAvoidance::Overlay` mode with an optional finite non-negative `gap` in logical units; adjusts presentation and hit testing without changing measurement, placement, or ancestor clipping.
 - `WindowDragRegion`: marker descriptor for draggable custom-chrome content.
 
 ## Title bar and commands
@@ -36,7 +38,14 @@ Declared by `<huxerui/window.h>`.
 
 WindowHandle::IsOpen observes whether its original window remains open. Hidden and minimized windows remain open; retired handles never attach to a replacement. LifecycleState and OnLifecycleChanged observe only that window. Observers are composition-bound and do not replay the current state.
 
-ShowKeyboard requests the software keyboard for the focused editor. HideKeyboard dismisses it while preserving focus, selection and the editing session. Both run on the application thread and remain requests to the platform. TextInputConfiguration::keyboard_policy selects SoftwareKeyboardPolicy::Automatic or Manual.
+ShowKeyboard requests the software keyboard for the focused editor. HideKeyboard dismisses it while preserving focus, selection and the editing session. Both run on the application thread and remain requests to the platform. TextInputConfiguration::keyboard_policy selects SoftwareKeyboardPolicy::Automatic or Manual. `KeyboardBounds()` reads the current software-keyboard occlusion in logical window coordinates and subscribes during composition (returning `std::nullopt` when hidden, detached, or unavailable; in `Resize` mode the rectangle may lie outside the reduced layout viewport).
+
+## Snapshots and subtree bitmaps
+
+- `SnapshotAsync()` captures the latest committed client frame at display density on the application thread, returning `Task<Result<Bitmap, SnapshotError>>` (including overlapping HuxerUI popups and excluding system chrome). Overloads accept a logical window `Rect` or a mounted `ViewHandle` to crop the capture.
+- `RenderViewBitmap(const ViewHandle& view, float scale = 1.0F)` synchronously renders one committed subtree belonging to this window against transparency in its own coordinate space, excluding overlapping popups. Call on the application thread outside composition and frame construction.
+
+Both APIs return `SnapshotError::Unavailable` for missing, detached, or foreign targets and `SnapshotError::UnsupportedContent` when the host cannot reproduce content such as embedded `PlatformView`s or live textures.
 
 UseApplication().OpenWindow creates a desktop window where SupportsMultipleWindows reports support. iOS and iPadOS use the asynchronous scene API instead. UseWindow requires the current original window context; an application-only callback has no default window. See [application/window ownership](/docs/guides/application-and-windows/).
 

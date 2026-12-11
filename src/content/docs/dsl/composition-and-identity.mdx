@@ -47,8 +47,8 @@ When dynamic stateful children can reorder, assign keys to their returned roots.
 
 ## Keys
 
-Unkeyed siblings reconcile by position.
-That is correct for fixed declarations but not for a mutable collection whose entries own local state.
+Unkeyed siblings reconcile by declared slot position, so conditional empty `View{}` placeholders do not shift or reset later unkeyed siblings.
+That is correct for fixed declarations (and `[[huxerui::composable]]` functions may use conditional branches), but not for a mutable collection whose entries can insert, remove, or reorder while owning local state.
 
 ```cpp fragment
 ForEach(messages, [](const Message& message) {

@@ -82,13 +82,17 @@ Use `SupportsMultipleWindows()` before offering the synchronous desktop `OpenWin
 
 On iOS and iPadOS, opt into multiple scenes in the generated [Info.plist](/docs/platforms/ios/#scene-configuration). In an event handler, use `CanOpenWindow()` to check eligibility and launch `OpenWindowAsync(content, options)` in an application task. The task returns the new handle after UIKit connects and initializes the scene. Handle a rejected request by preserving the original content. UIKit decides placement and size. These methods are available only in iOS and iPadOS builds.
 
-See the [docking workspace source](https://github.com/HuxerUI/HuxerUI/tree/fcd2e01d5c9261b0efc99b02d5bd2eac329d1be6/examples/dock_layout) for an iOS scene request and a synchronous desktop counterpart that share a workspace model.
+See the [docking workspace source](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/examples/dock_layout) for an iOS scene request and a synchronous desktop counterpart that share a workspace model.
 
 ## Configure a floating desktop window
 
 Call `WindowSupport()` before requesting transparency, always-on-top, non-activating behavior, or pointer pass-through on a desktop host. Use `WindowOptions` to set the initial behavior. For an open window, `SetAlwaysOnTop` and `SetPointerPassThrough` report whether the host accepted a change. A non-activating window can still receive pointer input. Keep a separate reachable control to turn off pointer pass-through.
 
-The [Desktop Lyrics source](https://github.com/HuxerUI/HuxerUI/tree/fcd2e01d5c9261b0efc99b02d5bd2eac329d1be6/examples/desktop_lyrics) uses these options with a small overlay. See the [Window API](/docs/reference/window/) for fullscreen and other live operations.
+The [Desktop Lyrics source](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/examples/desktop_lyrics) uses these options with a small overlay. See the [Window API](/docs/reference/window/) for fullscreen and other live operations.
+
+## Offscreen rendering and window snapshots
+
+When a workflow needs bitmap export or windowless rendering without opening a desktop window, call `ApplicationHandle::CreateOffscreenSession(content, viewport)` on the application thread outside composition. The returned `OffscreenSession` drives layout, input, and `RenderBitmap(scale)` independently of `quit_on_last_window_closed`. For an already-open window, use `WindowHandle::SnapshotAsync()` to capture the latest committed client frame (optionally cropped to a `Rect` or `ViewHandle`), or `WindowHandle::RenderViewBitmap(view, scale)` to render an isolated subtree against transparency. See [Graphics](/docs/guides/graphics/#render-offscreen-and-capture-bitmaps).
 
 ## Close, hide and quit
 
@@ -140,4 +144,4 @@ UseApplicationTaskScope returns a task owner that survives UI retirement. Applic
 
 State reads and writes remain on the application thread. RunWorker receives ordinary input snapshots and returns a result to that thread. Retaining State, a task scope or an application handle does not revive a stopped application.
 
-Continue with [Lifecycle and activation](/docs/guides/lifecycle-and-activation/), [Tasks](/docs/guides/tasks/), and [Window API](/docs/reference/window/). The [desktop example source](https://github.com/HuxerUI/HuxerUI/tree/fcd2e01d5c9261b0efc99b02d5bd2eac329d1be6/examples/multi_window) demonstrates real native windows.
+Continue with [Lifecycle and activation](/docs/guides/lifecycle-and-activation/), [Tasks](/docs/guides/tasks/), and [Window API](/docs/reference/window/). The [desktop example source](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/examples/multi_window) demonstrates real native windows.

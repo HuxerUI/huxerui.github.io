@@ -36,7 +36,7 @@ Use a complete `ThemeDefinition` when the application needs its own style-resolu
 
 ## Override one composition
 
-Common modifiers can still override a particular view's background, foreground, border, shadow, opacity, transform, and indication. Prefer theme customization for repeated visual intent and modifiers for local composition. Component-specific style structures are documented in the [Theme API](../../reference/theme/).
+Common modifiers can still override a particular view's backdrop, background, foreground, border, shadow, opacity, transform, and indication. Prefer theme customization for repeated visual intent and modifiers for local composition. Component-specific style structures are documented in the [Theme API](../../reference/theme/).
 
 Local modifiers apply to the declared node and do not rewrite its component recipe.
 For example, a local `Background` can change one surface while `ButtonStyle` still owns button minimum size, typography, disabled state, and interaction visuals.
@@ -44,7 +44,7 @@ For example, a local `Background` can change one surface while `ButtonStyle` sti
 ## Configure interaction visuals
 
 `InteractionScheme` supplies the default `Indication`, `FocusRing`, and disabled opacity.
-An `Indication` can animate focus, hover, and press layers and an optional ripple; layers support color, gradient, or image `VisualFill`, border, radii, placement, and enter/exit animation.
+An `Indication` can animate focus, hover, and press layers and an optional ripple; layers support color, gradient, or image `VisualFill`, border, radii, `foreground` color override (consumed by descendants using `InheritForeground`), placement, and enter/exit animation.
 
 Keep interaction state in the runtime.
 Do not introduce application `State<bool>` for hover or press only to select colors during composition.

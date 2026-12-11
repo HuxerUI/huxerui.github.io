@@ -1,0 +1,83 @@
+---
+title: MenuBar
+description: Declare a window menu bar with shortcuts, editing commands, and macOS system menu integration.
+---
+
+`MenuBar` declares the top-level menu bar for the current window using `MenuItem` submenus and `MenuSection` groupings.
+
+## Declare a window menu bar
+
+```cpp compile="menu-bar-basic"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View EditorShell() {
+  const WindowHandle window = UseWindow();
+  auto document = UseState(TextEditingValue::FromText(""));
+#if defined(__APPLE__) && TARGET_OS_OSX
+  constexpr KeyModifiers command{.meta = true};
+#else
+  constexpr KeyModifiers command{.control = true};
+#endif
+
+  return Column {
+    WindowTitleBar {
+      MenuBar({
+          MenuItem("File", {
+              MenuItem("New", [document] { document = TextEditingValue{}; }).Shortcut(Key::N, command),
+              MenuSection{},
+              MenuItem("Close", [window] { window.Close(); }).Shortcut(Key::W, command),
+          }),
+          MenuItem("Edit", {
+              MenuItem(TextEditingAction::Cut),
+              MenuItem(TextEditingAction::Copy),
+              MenuItem(TextEditingAction::Paste),
+              MenuSection{},
+              MenuItem(TextEditingAction::SelectAll),
+          }),
+          MenuItem("Help", {
+              MenuItem("About", [] {}),
+          }).Role(MenuRole::Help),
+      }),
+      Spacer().With(Grow(1.0F)),
+    },
+    TextField(document)
+        .Label("Document")
+        .OnChanged([document](const TextEditingValue& next) { document = next; })
+        .With(Padding(16.0F), Grow(1.0F)),
+  }.With(CrossAlign(CrossAxisAlignment::Stretch));
+}
+```
+
+Each entry passed to `MenuBar(std::vector<MenuItem>)` must be a submenu. Declare at most one `MenuBar` in a window's active composition. Reuse menu definitions across multiple windows with ordinary C++ functions returning `std::vector<MenuItem>`.
+
+## Platform presentation and macOS application menus
+
+In macOS top-level windows, `MenuBar` publishes its menus to the system menu bar and returns an empty `View`. Apply `Theme` and layout modifiers to a containing view such as [WindowTitleBar](../window-title-bar/) rather than wrapping `MenuBar` directly inside `Theme`, which rejects an empty child.
+
+On macOS, `AppOptions::menu_bar` declares application-level system menus:
+
+- A submenu tagged with `.Role(MenuRole::Application)` stays available alongside each active window's own menu bar.
+- Other submenus in `AppOptions::menu_bar` appear when no window menu bar is active, including when all windows are closed.
+- `.Role(MenuRole::Window)` and `.Role(MenuRole::Help)` map top-level submenus to AppKit's standard Window and Help menus.
+
+On Windows, Linux, and embedded or offscreen hosts, `MenuBar` renders inline at its declared position—typically below a system title bar or inside `WindowTitleBar` in `WindowChromeMode::Custom`.
+
+## Shortcuts, editing actions, and keyboard navigation
+
+`.Shortcut(Key, KeyModifiers = {})` binds an exact, non-repeating key combination while the item belongs to the active menu bar. Conflicting bindings between active menu items or `WindowHandle::OnShortcut()` are configuration errors. On macOS system menus, shortcuts require a key that maps to an AppKit key equivalent.
+
+Focused controls still receive key events before menu shortcuts. Unmodified `F10` toggles in-window menu bars after application shortcuts. `MenuItem(TextEditingAction)` creates localized `Cut`, `Copy`, `Paste`, or `SelectAll` items that act on the editor or selection active when the menu opens.
+
+## API
+
+- `View MenuBar(std::vector<MenuItem> menus)` (declared by `<huxerui/presentation.h>`).
+- `MenuItem(TextEditingAction)` for localized focused-editor editing commands.
+- `MenuItem::Role(MenuRole)` with `MenuRole::Application`, `MenuRole::Window`, or `MenuRole::Help`.
+- `MenuItem::Shortcut(Key, KeyModifiers = {})`.
+- `AppOptions::menu_bar` (macOS, declared by `<huxerui/app.h>`).
+- `MenuSection{}`, `MenuStyle`, and `MenuSeparatorMode` for grouping and visual styling.
+
+See [Menu](../menu/) for anchored and context menus, [WindowTitleBar](../window-title-bar/) for custom desktop chrome, and the [menu bar example source](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/examples/menu_bar).

@@ -14,9 +14,9 @@ huxerui run macos
 
 The platform host owns `NSWindow`/`NSView` lifecycle, AppKit input and `NSTextInputClient`, accessibility, clipboard, files, HTTP, scheduling, and render-scene presentation. Logical HuxerUI geometry remains in DIPs and is converted at the host boundary.
 
-`WindowChromeMode::System` retains native chrome. Custom chrome can compose application UI around platform window controls where supported; do not assume Windows caption geometry. Register NSView-backed platform views with `<huxerui/macos/platform_registry.h>` and publish external textures through `<huxerui/macos/external_texture.h>`.
+`WindowChromeMode::System` retains native chrome. Custom chrome can compose application UI around platform window controls where supported; do not assume Windows caption geometry. [MenuBar](../../components/menu-bar/) publishes top-level window menus to the macOS system menu bar and returns an empty `View`, while `AppOptions::menu_bar` declares shared `MenuRole::Application` and fallback application menus when no window is open. Register NSView-backed platform views with `<huxerui/macos/platform_registry.h>` and publish external textures through `<huxerui/macos/external_texture.h>`.
 
-Build and runtime validation require macOS and Xcode command-line tools.
+Build and runtime validation require macOS 12 or later and Xcode 26 or later (for C++20 `std::stop_token` support).
 The website's cross-platform contract checks do not substitute for AppKit accessibility, IME, NSView composition, signing, or device-scale validation.
 
 ## System capability boundaries

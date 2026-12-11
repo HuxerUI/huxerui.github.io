@@ -19,7 +19,7 @@ Platform builds also require their platform SDK: Visual Studio on Windows, Xcode
 
 ## Install the SDK
 
-Get the **0.5.0** archive for your development host from [Downloads](/downloads/), or use the installer linked from the release. Keep the archive's directory structure, add its `bin` directory to `PATH`, and check the install with `huxerui --version`. The Android arm64-v8a host archive is for running the CLI in Termux. For Android development from a desktop, use that desktop's SDK archive.
+Get the **0.6.0** archive for your development host from [Downloads](/downloads/), or use the installer linked from the release (`xlings install huxerui -y` is also available on desktop hosts). Keep the archive's directory structure, add its `bin` directory to `PATH`, and check the install with `huxerui --version`. The Android arm64-v8a host archive is for running the CLI in Termux. For Android development from a desktop, use that desktop's SDK archive.
 
 ## Build the documented revision
 
@@ -27,7 +27,7 @@ To build the framework from source, check out the commit used for this manual an
 
 ```bash
 git clone https://github.com/HuxerUI/HuxerUI.git
-git -C HuxerUI checkout fcd2e01d5c9261b0efc99b02d5bd2eac329d1be6
+git -C HuxerUI checkout 58a67b511af1ea55df7630018bf8a5dccdfef38c
 ```
 
 For a host-only CMake package, configure from a supported developer environment. On Windows use an MSVC Developer PowerShell with Ninja available; on macOS use Xcode command-line tools; Linux requires the GTK/system dependencies in its platform guide:
@@ -42,12 +42,12 @@ Point CMAKE_PREFIX_PATH to that install for a custom desktop CMake application, 
 
 For a complete SDK, the source repository provides scripts/package_sdk.ps1 and scripts/package_sdk.sh. They build target artifacts and require a complete Android/Java/Emscripten environment; macOS packaging also builds iOS with Xcode. Keep their build/output under a build directory. They do not bootstrap missing SDKs.
 
-For a desktop module project use [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/), which has its own manifest/build rules and current C++23 template mode.
+For a C++ modules project across desktop, mobile, or Web, see [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/), which provisions its own target toolchains and uses C++23 module templates.
 
 ## Select an SDK
 
 The CLI first honors an explicit `HUXERUI_HOME` and otherwise discovers the SDK relative to its own executable.
-Use `huxerui sdk list` and `huxerui sdk use 0.5.0` in a managed installation. Use `HUXERUI_HOME` to point the CLI at a manually extracted SDK, or `--sdk <path>` to select an SDK or source checkout for one build.
+Use `huxerui sdk list` and `huxerui sdk use 0.6.0` in a managed installation. Use `HUXERUI_HOME` to point the CLI at a manually extracted SDK, or `--sdk <path>` to select an SDK or source checkout for one build.
 
 ```powershell
 $env:HUXERUI_HOME = "D:\Environment\HuxerUI"

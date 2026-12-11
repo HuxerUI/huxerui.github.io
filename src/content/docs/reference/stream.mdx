@@ -18,7 +18,7 @@ Declared by `<huxerui/stream.h>` in `huxerui`. Files, provider references, raw r
 | File | `OpenRead()` / `OpenWrite(mode)` return IoResult | `OpenReadAsync()` / `OpenWriteAsync(mode)` return Task of IoResult |
 | FileReference | `OpenRead()` / `OpenWrite()` return IoResult when supported by the provider | `OpenReadAsync()` / `OpenWriteAsync()` return Task of IoResult |
 | RawAsset | `OpenRead()` returns InputStream | `OpenReadAsync()` returns Task of AsyncInputStream |
-| HTTP response | Not exposed | `HttpResponseStream::Body()` borrows an already opened AsyncInputStream |
+| HTTP response | Not exposed | `HttpResponse::Body()` borrows an already opened `AsyncInputStream` |
 
 RawAsset opening uses resource exceptions and its later operations use IoResult. File opening can succeed even if a later read fails. Provider streams retain the reference's access. Stream types are move-only and obtained from their sources.
 

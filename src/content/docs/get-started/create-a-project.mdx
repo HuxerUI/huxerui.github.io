@@ -64,6 +64,6 @@ The generated shell links the correct HuxerUI library form for its platform and 
 
 Open the generated `src/app.cpp`, then follow [First application](/docs/get-started/first-application/) to replace its initial `Text` with a stateful interface.
 
-## Choose a desktop module project
+## Choose C++ modules with mcpp
 
-Use `huxerui create app hello_modules --build mcpp` to create an import-based desktop application. Build/run it with mcpp; omit --platform because that workflow has no mobile/Web platform shells. See [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/) for templates, source layout and resources.
+Use `huxerui create app hello_modules --build-system mcpp` to create an import-based C++ modules project (`import huxerui;`) across desktop, mobile, and Web, or pass `--build-system cmake,mcpp` to generate both build declarations with headers (the default for `huxerui create library`). In an interactive terminal, `huxerui create` prompts for omitted choices; pass `--yes` to accept defaults non-interactively. See [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/) for templates, source layout, shells, and resources.

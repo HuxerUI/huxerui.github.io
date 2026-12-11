@@ -33,9 +33,9 @@ Use BufferReference for large in-process platform data. Use Bytes for durable sn
 
 ## Result
 
-`Result<T, ErrorT>` owns exactly one success value or error. Use Success(value)/Failure(error), or explicit value/error constructors when the types differ. `Result<void, ErrorT>::Success()` carries no payload. There is no implicit boolean or value conversion: test Succeeded().
+`Result<T, ErrorT>` owns exactly one success value or error. Use `Success(value)`/`Failure(error)`, or explicit value/error constructors when the types differ. `Result<void, ErrorT>::Success()` carries no payload. There is no implicit boolean or value conversion: test `Succeeded()`.
 
-Value() and Error() have reference-qualified accessors. Lvalues borrow storage; an rvalue accessor permits ownership transfer when consuming a move-only value. Accessing the wrong branch throws logic_error. References cannot outlive the result's stored alternative. Exceptions from stored types are not converted to errors.
+`operator->()` accesses members of a non-void success payload directly; `Value()` and `Error()` have reference-qualified accessors. Lvalues borrow storage; an rvalue accessor permits ownership transfer when consuming a move-only value. Accessing the wrong branch throws `std::logic_error`. Pointers and references cannot outlive the result's stored alternative. Exceptions from stored types are not converted to errors.
 
 IoResult and HttpResult specialize this shared contract for their error domains. A successful empty buffer, false boolean, or HTTP 404 remains a success alternative; interpret the payload separately.
 

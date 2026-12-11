@@ -14,7 +14,7 @@ huxerui run android
 
 The application Runtime owns shared services; each host view attaches a UiWindow for composition and input. Java/Kotlin lifecycle, input method, accessibility node provider, file picker, HTTP transport, and system bars cross the JNI boundary into shared C++ behavior. Keep app UI code platform-neutral and add Android-specific factories through typed `ApplicationContext` registration.
 
-Android defaults to safe-area content. Choose `WindowContentMode::EdgeToEdge` to draw behind system bars, then use `SafeAreaPadding` and `SystemBarsAppearance`. Software-keyboard viewport adjustment is distinct from physical safe-area insets.
+Android defaults to safe-area content. Choose `WindowContentMode::EdgeToEdge` to draw behind system bars, then use `SafeAreaPadding` and `SystemBarsAppearance`. Software-keyboard viewport adjustment is distinct from physical safe-area insets: `WindowOptions::keyboard_avoidance` selects `KeyboardAvoidance::Resize` (default) or `KeyboardAvoidance::Overlay` paired with `AvoidKeyboard` and `WindowHandle::KeyboardBounds()`.
 
 PlatformView factories are declared by `<huxerui/android/platform_registry.h>`. External texture sources use `<huxerui/android/external_texture.h>`. JNI work must run on the UI thread and respect Java reference lifetime.
 

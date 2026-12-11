@@ -152,8 +152,24 @@ static_assert(requires(ApplicationHandle application) {
   { application.LocalNotifications() } -> std::same_as<LocalNotificationHandle>;
 });
 static_assert(std::variant_size_v<ApplicationActivation> == 4);
-static_assert(std::same_as<decltype(std::declval<HttpClient>().SendStreamAsync(HttpRequest{})),
-                           Task<HttpResult<HttpResponseStream>>>);
+static_assert(std::same_as<decltype(std::declval<HttpClient>().SendAsync(HttpRequest{})),
+                           Task<HttpResult<HttpResponse>>>);
+static_assert(!std::copy_constructible<HttpResponse> && std::move_constructible<HttpResponse>);
+static_assert(requires(HttpResponse& response, HttpRequest& request, HttpResult<HttpResponse>& result) {
+  { response.Url() } -> std::same_as<const std::string&>;
+  { response.StatusCode() } -> std::same_as<int>;
+  { response.Headers() } -> std::same_as<std::span<const HttpHeader>>;
+  { response.Body() } -> std::same_as<AsyncInputStream&>;
+  { response.ReadBytesAsync() } -> std::same_as<Task<IoResult<Bytes>>>;
+  { response.ReadStringAsync() } -> std::same_as<Task<IoResult<std::string>>>;
+  { result.operator->() } -> std::same_as<HttpResponse*>;
+  request.custom_method = "PROPFIND";
+  request.body = HttpBody::FromStream([]() -> Task<IoResult<AsyncInputStream>> {
+    co_return IoResult<AsyncInputStream>::Failure({IoErrorCode::Unsupported, "test"});
+  });
+  request.redirect_policy = HttpRedirectPolicy::FollowSameOriginOnly;
+  request.proxy = HttpProxy{.mode = HttpProxyMode::Direct};
+});
 static_assert(requires(AsyncInputStream& input, AsyncOutputStream& output, File file) {
   { input.ReadAsync(4096) } -> std::same_as<Task<IoResult<Bytes>>>;
   { input.CopyToAsync(output, 4096) } -> std::same_as<Task<IoResult<std::uint64_t>>>;
@@ -162,7 +178,6 @@ static_assert(requires(AsyncInputStream& input, AsyncOutputStream& output, File 
 });
 static_assert(!std::copy_constructible<InputStream> && std::move_constructible<InputStream>);
 static_assert(!std::copy_constructible<AsyncInputStream> && std::move_constructible<AsyncInputStream>);
-static_assert(std::same_as<decltype(std::declval<HttpResponseStream&>().Body()), AsyncInputStream&>);
 static_assert(PubliclyConstructible<BufferReference, std::span<const std::byte>, std::shared_ptr<const void>>);
 static_assert(requires(const BufferReference& buffer) {
   { buffer.AsBytes() } -> std::same_as<std::span<const std::byte>>;
@@ -303,6 +318,63 @@ static_assert(requires(TextMeasurer& measurer, PaintContext& paint, const Attrib
 
 static_assert(requires(ScrollView view, ScrollController controller) {
   { std::move(view).ScrollBothAxes().Controller(Axis::Horizontal, controller) } -> std::same_as<ScrollView>;
+});
+
+struct ContractConfigurableModifier {
+  void Configure(ModifierContext& context) const {
+    const auto& theme = context.GetEnvironment<ThemeSpec>();
+    context.Apply(Foreground(theme.colors.on_surface));
+  }
+};
+static_assert(ViewModifier<ContractConfigurableModifier>);
+static_assert(std::same_as<decltype(NodeExtension::FrameResult{}.presentation_transform), Transform2D>);
+static_assert(std::same_as<decltype(IndicationLayer{}.foreground), std::optional<Color>>);
+static_assert(ViewModifier<InheritForeground>);
+static_assert(ViewModifier<Backdrop>);
+static_assert(ViewModifier<AvoidKeyboard>);
+static_assert(std::same_as<decltype(RefreshBoxStyle{}.move_content_on_pull), bool>);
+
+static_assert(requires(PaintContext& paint, Rect rect, BackdropShader shader,
+                       std::span<const BackdropShader::Source> sources, std::span<const float> params) {
+  { BackdropShader::FromSources(sources, 1) } -> std::same_as<BackdropShader>;
+  { BackdropFilter::GaussianBlur(8.0F) } -> std::same_as<BackdropFilter>;
+  { BackdropFilter::FromShader(shader, params, BackdropFilter::Sampling{}) } -> std::same_as<BackdropFilter>;
+  paint.DrawBackdrop(rect, BackdropFilter::GaussianBlur(4.0F));
+});
+
+static_assert(requires(ApplicationHandle app, WindowHandle window, ViewHandle view, ViewFactory factory,
+                       PaintSequence& sequence, OffscreenSession& session, Rect rect) {
+  { app.CreateOffscreenSession(factory, Size{320.0F, 240.0F}) } -> std::same_as<OffscreenSession>;
+  session.Resize(Size{640.0F, 480.0F});
+  { session.RenderBitmap(2.0F) } -> std::same_as<Result<Bitmap, SnapshotError>>;
+  { window.SnapshotAsync() } -> std::same_as<Task<Result<Bitmap, SnapshotError>>>;
+  { window.SnapshotAsync(rect) } -> std::same_as<Task<Result<Bitmap, SnapshotError>>>;
+  { window.SnapshotAsync(view) } -> std::same_as<Task<Result<Bitmap, SnapshotError>>>;
+  { window.RenderViewBitmap(view, 2.0F) } -> std::same_as<Result<Bitmap, SnapshotError>>;
+  { window.KeyboardBounds() } -> std::same_as<std::optional<Rect>>;
+  { sequence.RenderBitmap(Size{120.0F, 80.0F}, 1.0F) } -> std::same_as<Result<Bitmap, SnapshotError>>;
+  { TextMeasurer::Create() } -> std::same_as<std::unique_ptr<TextMeasurer>>;
+});
+
+static_assert(KeyboardAvoidance::Resize != KeyboardAvoidance::Overlay);
+static_assert(std::same_as<decltype(WindowOptions{}.keyboard_avoidance), KeyboardAvoidance>);
+static_assert(std::same_as<decltype(WindowMetrics{}.keyboard_bounds), std::optional<Rect>>);
+
+static_assert(requires(WorkerExecutor executor) {
+  { WorkerExecutor::Default() } -> std::same_as<WorkerExecutor>;
+  { WorkerExecutor::ThreadPool(2) } -> std::same_as<WorkerExecutor>;
+  { WorkerExecutor::FromSubmitter([](std::function<void()>) { return true; }) } -> std::same_as<WorkerExecutor>;
+  { executor.Run([] { return 1; }) } -> std::same_as<Task<int>>;
+  WorkerSequence(executor);
+});
+
+static_assert(MenuRole::Application != MenuRole::Window);
+static_assert(MenuRole::Window != MenuRole::Help);
+static_assert(requires(std::vector<MenuItem> menus) {
+  { MenuBar(std::move(menus)) } -> std::same_as<View>;
+  { MenuItem(TextEditingAction::Copy) } -> std::same_as<MenuItem>;
+  { MenuItem("Help", std::vector<MenuEntry>{}).Role(MenuRole::Help) } -> std::same_as<MenuItem>;
+  { MenuItem("Save", [] {}).Shortcut(Key::S, KeyModifiers{.control = true}) } -> std::same_as<MenuItem>;
 });
 
 } // namespace
