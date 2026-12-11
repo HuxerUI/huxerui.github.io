@@ -1,42 +1,71 @@
 ---
 title: Official libraries
-description: Find HuxerUI libraries for editors, data, media, and device integration, with links to their releases and setup instructions.
+description: Find HuxerUI libraries for UI, editors, graphics, media, AI, storage, and device integration, with links to releases and setup instructions.
 ---
 
 Add individual libraries as your application needs them. Each project documents its own public headers, supported platforms, and build prerequisites.
 
 **Release** links to published GitHub releases. **Source** indicates a project available from a source checkout. Check the selected library revision's requirements before pairing it with your HuxerUI SDK.
 
-## Editors and documents
-
-| Library | Use it for | Availability |
-| --- | --- | --- |
-| [Lib-CodeEditor](https://github.com/HuxerUI/Lib-CodeEditor) | Editing source code with highlighting, completion, and search. | [Release](https://github.com/HuxerUI/Lib-CodeEditor/releases) |
-| [Lib-Markdown](https://github.com/HuxerUI/Lib-Markdown) | Parsing Markdown and displaying CommonMark and GFM content as themed HuxerUI views. | [Release](https://github.com/HuxerUI/Lib-Markdown/releases) |
-| [Lib-PDF](https://github.com/HuxerUI/Lib-PDF) | Opening PDFs, rendering pages asynchronously, and finding or extracting text. | [Release](https://github.com/HuxerUI/Lib-PDF/releases) |
-| [Lib-RichEditor](https://github.com/HuxerUI/Lib-RichEditor) | Editing structured documents and exchanging them as Markdown or JSON. | [Release](https://github.com/HuxerUI/Lib-RichEditor/releases) |
-| [Lib-WebView](https://github.com/HuxerUI/Lib-WebView) | Embedding web pages and handling navigation, JavaScript evaluation, and messages between the page and application. | [Release](https://github.com/HuxerUI/Lib-WebView/releases) |
-
-## Data and application services
+## UI, editors, and documents
 
 | Library | Use it for | Availability |
 | --- | --- | --- |
 | [Lib-Charts](https://github.com/HuxerUI/Lib-Charts) | Displaying interactive charts with tooltips, selection, and animated updates. | [Release](https://github.com/HuxerUI/Lib-Charts/releases) |
-| [Lib-DataTable](https://github.com/HuxerUI/Lib-DataTable) | Presenting large tables with virtualized rows, resizable columns, and application-controlled editing and sorting. | Source |
-| [Lib-PluginKit](https://github.com/HuxerUI/Lib-PluginKit) | Defining typed plugin interfaces and loading packages into a desktop host or a separate worker process. | Source |
-| [Lib-QRCode](https://github.com/HuxerUI/Lib-QRCode) | Creating QR codes and barcodes, decoding images, and exporting codes as SVG. | Source |
-| [Lib-SQLite](https://github.com/HuxerUI/Lib-SQLite) | Storing C++ records in SQLite with typed queries, transactions, and schema migrations. | [Release](https://github.com/HuxerUI/Lib-SQLite/releases) |
+| [Lib-CodeEditor](https://github.com/HuxerUI/Lib-CodeEditor) | Editing source code with syntax highlighting, completion, and search. | [Release](https://github.com/HuxerUI/Lib-CodeEditor/releases) |
+| [Lib-CSS](https://github.com/HuxerUI/Lib-CSS) | Applying CSS declarations to HuxerUI views through `.With(Css("..."))`. | Source |
+| [Lib-DataTable](https://github.com/HuxerUI/Lib-DataTable) | Presenting large tables with virtualized rows, resizable columns, and application-controlled sorting, selection, and editing. | Source |
+| [Lib-Interaction](https://github.com/HuxerUI/Lib-Interaction) | Composing interactive animation widgets including pressables, hover lifts, pulses, and press ripples. | Source |
+| [Lib-Markdown](https://github.com/HuxerUI/Lib-Markdown) | Parsing CommonMark and GFM Markdown and rendering themed HuxerUI document views. | [Release](https://github.com/HuxerUI/Lib-Markdown/releases) |
+| [Lib-PDF](https://github.com/HuxerUI/Lib-PDF) | Opening PDFs, rendering pages asynchronously, and searching or extracting text. | [Release](https://github.com/HuxerUI/Lib-PDF/releases) |
+| [Lib-RichEditor](https://github.com/HuxerUI/Lib-RichEditor) | Editing structured rich-text documents and exchanging them as Markdown or JSON. | [Release](https://github.com/HuxerUI/Lib-RichEditor/releases) |
+| [Lib-Terminal](https://github.com/HuxerUI/Lib-Terminal) | Embedding a cross-platform terminal with desktop shell sessions, app-defined commands, and custom I/O transports. | Source |
+| [Lib-WebView](https://github.com/HuxerUI/Lib-WebView) | Embedding web pages with navigation, JavaScript evaluation, and bidirectional page-to-app messaging. | [Release](https://github.com/HuxerUI/Lib-WebView/releases) |
 
-## Media and device integration
+## Graphics, media, and capture
 
 | Library | Use it for | Availability |
 | --- | --- | --- |
-| [Lib-AudioCapture](https://github.com/HuxerUI/Lib-AudioCapture) | Capturing timestamped PCM microphone frames for recording or synchronization. | Source |
-| [Lib-Camera](https://github.com/HuxerUI/Lib-Camera) | Showing camera previews, taking photos, and recording video. | Source |
-| [Lib-Live2D](https://github.com/HuxerUI/Lib-Live2D) | Rendering Live2D Cubism characters and controlling their motions and expressions. | [Release](https://github.com/HuxerUI/Lib-Live2D/releases) |
+| [Lib-AudioCapture](https://github.com/HuxerUI/Lib-AudioCapture) | Capturing timestamped PCM microphone audio for recording or synchronized media pipelines. | Source |
+| [Lib-Camera](https://github.com/HuxerUI/Lib-Camera) | Showing native camera previews, capturing photos, and recording video. | Source |
+| [Lib-LiquidGlass](https://github.com/HuxerUI/Lib-LiquidGlass) | Rendering real-time liquid glass backdrop effects with refraction and blur. | Source |
+| [Lib-Live2D](https://github.com/HuxerUI/Lib-Live2D) | Rendering interactive Live2D Cubism characters with motion and expression controls. | [Release](https://github.com/HuxerUI/Lib-Live2D/releases) |
 | [Lib-Lottie](https://github.com/HuxerUI/Lib-Lottie) | Playing Lottie animations with playback, seek, and loop controls. | Source |
-| [Lib-Map](https://github.com/HuxerUI/Lib-Map) | Embedding AMap or Baidu Map views on Android and iOS. | Source |
-| [Lib-Media](https://github.com/HuxerUI/Lib-Media) | Playing and processing audio or video. Playback, codecs, and container support vary by backend. | Source |
+| [Lib-Map](https://github.com/HuxerUI/Lib-Map) | Embedding native AMap or Baidu Map views on Android and iOS. | Source |
+| [Lib-Media](https://github.com/HuxerUI/Lib-Media) | Playing and processing audio or video with encoding, decoding, and container I/O. | Source |
+| [Lib-QRCode](https://github.com/HuxerUI/Lib-QRCode) | Generating and decoding QR codes and barcodes with declarative views and SVG export. | Source |
+| [Lib-ScreenCapture](https://github.com/HuxerUI/Lib-ScreenCapture) | Capturing screens and windows for screenshots and screen recording. | Source |
+
+## AI, plugins, and runtime
+
+| Library | Use it for | Availability |
+| --- | --- | --- |
+| [Lib-A2UI](https://github.com/HuxerUI/Lib-A2UI) | Turning A2UI 1.0 agent-generated UI descriptions into interactive HuxerUI views with incremental updates, data bindings, and two-way RPC. | Source |
+| [Lib-AgentKit](https://github.com/HuxerUI/Lib-AgentKit) | Building AI agent apps with streaming chat, interactive UI components, multi-agent orchestration, custom tools, MCP, and Agent Skills. | Source |
+| [Lib-JSRuntime](https://github.com/HuxerUI/Lib-JSRuntime) | Running cross-platform TSX and JSX interfaces with embedded QuickJS and pinned esbuild binaries. | Source |
+| [Lib-PluginKit](https://github.com/HuxerUI/Lib-PluginKit) | Defining typed C++20 plugin interfaces, managing packages, running isolated extensions, and hosting remote plugin views. | Source |
+| [Lib-RemoteRender](https://github.com/HuxerUI/Lib-RemoteRender) | Streaming interactive remote UI frames across processes and devices with pointer, keyboard, and IME forwarding. | Source |
+
+## Data, storage, and workflow
+
+| Library | Use it for | Availability |
+| --- | --- | --- |
+| [Lib-Archive](https://github.com/HuxerUI/Lib-Archive) | Reading and writing ZIP, TAR, tar.gz, and tar.zst archives alongside streaming gzip and Zstandard compression. | [Release](https://github.com/HuxerUI/Lib-Archive/releases) |
+| [Lib-Git](https://github.com/HuxerUI/Lib-Git) | Running coroutine-friendly Git repository operations in HuxerUI applications. | Source |
+| [Lib-Print](https://github.com/HuxerUI/Lib-Print) | Printing PDFs, images, and application-generated documents across platforms. | Source |
+| [Lib-SQLite](https://github.com/HuxerUI/Lib-SQLite) | Storing C++ records in SQLite with typed queries, transactions, and schema migrations. | [Release](https://github.com/HuxerUI/Lib-SQLite/releases) |
+
+## System, connectivity, and hardware
+
+| Library | Use it for | Availability |
+| --- | --- | --- |
+| [Lib-Bluetooth](https://github.com/HuxerUI/Lib-Bluetooth) | Discovering devices and communicating over BLE GATT or Bluetooth Classic RFCOMM/SPP. | Source |
+| [Lib-DeviceIO](https://github.com/HuxerUI/Lib-DeviceIO) | Accessing USB host devices and serial ports across platforms. | Source |
+| [Lib-Haptics](https://github.com/HuxerUI/Lib-Haptics) | Triggering platform haptic feedback and vibration patterns. | Source |
+| [Lib-LiveActivities](https://github.com/HuxerUI/Lib-LiveActivities) | Displaying ongoing task progress through iOS Live Activities and Android Live Updates. | Source |
+| [Lib-LocalNetwork](https://github.com/HuxerUI/Lib-LocalNetwork) | Connecting over LAN with bidirectional streams, service discovery, Wi-Fi hotspot access, and secure device pairing. | Source |
+| [Lib-NFC](https://github.com/HuxerUI/Lib-NFC) | Reading and interacting with NFC tags and capabilities in cross-platform apps. | Source |
+| [Lib-Sensors](https://github.com/HuxerUI/Lib-Sensors) | Reading cross-platform accelerometer and gyroscope sensor streams. | Source |
 
 ## Add a library
 
@@ -50,4 +79,4 @@ huxerui_use_library(notes
 )
 ```
 
-Include `<huxerui/sqlite.h>` in the source files that use SQLite. This release supports desktop and mobile targets. For a library available from source, use `COMMIT` with a full commit SHA or `PATH` with a local checkout. See [CMake library integration](/docs/tooling/cmake/#use-a-huxerui-library) for dependency setup.
+Include `<huxerui/sqlite.h>` in the source files that use SQLite. This release supports desktop and mobile targets. For a library available from source, use `COMMIT` with a full commit SHA or `PATH` with a local checkout. See [CMake library integration](/docs/tooling/cmake/#use-a-huxerui-library) for CMake dependency setup, or [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/#split-module-units-and-consume-libraries) to add libraries through `mcpp.toml` and `import` them as modules.
