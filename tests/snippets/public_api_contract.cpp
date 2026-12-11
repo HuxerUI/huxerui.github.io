@@ -155,7 +155,8 @@ static_assert(std::variant_size_v<ApplicationActivation> == 4);
 static_assert(std::same_as<decltype(std::declval<HttpClient>().SendAsync(HttpRequest{})),
                            Task<HttpResult<HttpResponse>>>);
 static_assert(!std::copy_constructible<HttpResponse> && std::move_constructible<HttpResponse>);
-static_assert(requires(HttpResponse& response, HttpRequest& request, HttpResult<HttpResponse>& result) {
+static_assert(requires(HttpResponse& response, HttpRequest& request, HttpResult<HttpResponse>& result,
+                       std::function<Task<IoResult<AsyncInputStream>>()> open_stream) {
   { response.Url() } -> std::same_as<const std::string&>;
   { response.StatusCode() } -> std::same_as<int>;
   { response.Headers() } -> std::same_as<std::span<const HttpHeader>>;
@@ -164,9 +165,7 @@ static_assert(requires(HttpResponse& response, HttpRequest& request, HttpResult<
   { response.ReadStringAsync() } -> std::same_as<Task<IoResult<std::string>>>;
   { result.operator->() } -> std::same_as<HttpResponse*>;
   request.custom_method = "PROPFIND";
-  request.body = HttpBody::FromStream([]() -> Task<IoResult<AsyncInputStream>> {
-    co_return IoResult<AsyncInputStream>::Failure({IoErrorCode::Unsupported, "test"});
-  });
+  request.body = HttpBody::FromStream(std::move(open_stream));
   request.redirect_policy = HttpRedirectPolicy::FollowSameOriginOnly;
   request.proxy = HttpProxy{.mode = HttpProxyMode::Direct};
 });
@@ -360,21 +359,21 @@ static_assert(KeyboardAvoidance::Resize != KeyboardAvoidance::Overlay);
 static_assert(std::same_as<decltype(WindowOptions{}.keyboard_avoidance), KeyboardAvoidance>);
 static_assert(std::same_as<decltype(WindowMetrics{}.keyboard_bounds), std::optional<Rect>>);
 
-static_assert(requires(WorkerExecutor executor) {
+static_assert(requires(WorkerExecutor executor, WorkerExecutor::Submitter submitter, int (*worker_fn)()) {
   { WorkerExecutor::Default() } -> std::same_as<WorkerExecutor>;
   { WorkerExecutor::ThreadPool(2) } -> std::same_as<WorkerExecutor>;
-  { WorkerExecutor::FromSubmitter([](std::function<void()>) { return true; }) } -> std::same_as<WorkerExecutor>;
-  { executor.Run([] { return 1; }) } -> std::same_as<Task<int>>;
+  { WorkerExecutor::FromSubmitter(std::move(submitter)) } -> std::same_as<WorkerExecutor>;
+  { executor.Run(worker_fn) } -> std::same_as<Task<int>>;
   WorkerSequence(executor);
 });
 
 static_assert(MenuRole::Application != MenuRole::Window);
 static_assert(MenuRole::Window != MenuRole::Help);
-static_assert(requires(std::vector<MenuItem> menus) {
+static_assert(requires(std::vector<MenuItem> menus, std::function<void()> action) {
   { MenuBar(std::move(menus)) } -> std::same_as<View>;
   { MenuItem(TextEditingAction::Copy) } -> std::same_as<MenuItem>;
   { MenuItem("Help", std::vector<MenuEntry>{}).Role(MenuRole::Help) } -> std::same_as<MenuItem>;
-  { MenuItem("Save", [] {}).Shortcut(Key::S, KeyModifiers{.control = true}) } -> std::same_as<MenuItem>;
+  { MenuItem("Save", std::move(action)).Shortcut(Key::S, KeyModifiers{.control = true}) } -> std::same_as<MenuItem>;
 });
 
 } // namespace
