@@ -24,7 +24,7 @@ export const components = [
   { page: "flow", header: "view.h", symbols: ["Flow"] },
   { page: "icon-button", header: "view.h", symbols: ["IconButton"] },
   { page: "image", header: "view.h", symbols: ["Image", "ImageVariant"] },
-  { page: "menu", header: "presentation.h", symbols: ["MenuItem", "UseMenu"] },
+  { page: "menu", header: "presentation.h", symbols: ["MenuItem", "UseMenu", "shortcut_foreground", "shortcut_spacing"] },
   { page: "menu-bar", header: "presentation.h", symbols: ["MenuBar", "MenuRole", "Shortcut"] },
   { page: "navigation-bar", header: "navigation.h", symbols: ["NavigationBar", "NavigationItem"] },
   { page: "navigation-pane", header: "navigation.h", symbols: ["NavigationPane", "NavigationItem"] },
@@ -58,14 +58,14 @@ export const components = [
 export const modules = [
   { page: "stream", headers: ["stream.h"], symbols: ["IoErrorCode", "IoError", "IoResult", "InputStream", "OutputStream", "AsyncInputStream", "AsyncOutputStream", "RandomAccessStream"] },
   { page: "system", headers: ["system.h"], symbols: ["Permission", "PermissionStatus", "PermissionSettingsTarget", "Limited", "SystemDisabled", "LocalNotification", "LocalNotificationHandle", "NotificationActivation", "LocalNotificationCapabilities", "LocalNotificationOperationStatus", "TemplateNotificationPresentation"] },
-  { page: "bitmap", headers: ["bitmap.h"], symbols: ["Bitmap", "PixelFormat", "ImageEncodeOptions", "FromRgba8", "CopyPixels", "Crop", "Resize", "Transform", "EncodeAsync", "SaveAsync"] },
+  { page: "bitmap", headers: ["bitmap.h"], symbols: ["Bitmap", "CanvasPainter", "SnapshotError", "PixelFormat", "ImageEncodeOptions", "Render", "FromRgba8", "CopyPixels", "Crop", "Resize", "Transform", "EncodeAsync", "SaveAsync"] },
   { page: "system-task", headers: ["system_task.h"], symbols: ["BackgroundTask", "ContinuedTask", "OngoingTask", "TaskState", "TaskStopped", "ScheduleAsync", "RequestStop", "Cleanup"] },
-  { page: "testing", headers: ["testing/ui_test.h"], symbols: ["UiTest", "UiTestOptions", "UiSelector", "UiSemanticSelector", "UiNodeQuery", "UiSemanticQuery", "UiSnapshot", "UiTestFailure", "UiScrollOptions", "PumpAndSettle", "ScrollUntil", "UpdateWindowLifecycleState"] },
+  { page: "testing", headers: ["testing/ui_test.h"], symbols: ["UiTest", "UiTestOptions", "UiSelector", "UiSemanticSelector", "UiNodeQuery", "UiSemanticQuery", "UiSnapshot", "UiTestFailure", "UiScrollOptions", "PumpAndSettle", "SendTransform", "ScrollUntil", "UpdateWindowLifecycleState"] },
   { page: "data", headers: ["data.h"], symbols: ["Bytes", "Uri", "Result", "BufferReference"] },
-  { page: "gesture", headers: ["gesture.h"], symbols: ["GestureSettings", "MultiTapGesture", "LongPressGesture", "DragGesture", "TransformGesture", "DragSource", "DropTarget"] },
+  { page: "gesture", headers: ["gesture.h"], symbols: ["GestureSettings", "MultiTapGesture", "LongPressGesture", "DragGesture", "TransformGesture", "TransformEvent", "TransformEvents", "pointer_count", "DragSource", "DropTarget"] },
   { page: "animation", headers: ["animation.h"], symbols: ["Easing", "CubicBezierCurve", "AnimationSpec", "KeyframeSpec", "MotionController", "Transition", "SceneTransitionHandle", "RunFromView", "TransitionSpec", "TransitionContext", "TransitionFrame", "SharedElement", "SharedBounds", "UseSharedTransition"] },
-  { page: "app", headers: ["app.h", "window.h"], symbols: ["Application", "AppOptions", "show_composition_error_details", "ApplicationActivation", "ApplicationLifecycleState", "ApplicationHandle", "ApplicationContext", "ApplicationHook", "WindowContext", "WindowHook", "UseService", "ProcessMetrics", "Runtime", "UiWindow", "OffscreenSession", "CreateOffscreenSession"] },
-  { page: "event", headers: ["event.h"], symbols: ["InteractionState", "InteractionEvent", "PointerEvent", "ScrollInputEvent", "KeyEvent", "BackEvent", "ViewEvents", "EventEmitter", "UseEvents"] },
+  { page: "app", headers: ["app.h", "window.h"], symbols: ["Application", "AppOptions", "show_composition_error_details", "ApplicationActivation", "ApplicationLifecycleState", "ApplicationHandle", "ApplicationContext", "ApplicationHook", "WindowContext", "WindowHook", "UseService", "ProcessMetrics", "Runtime", "UiWindow", "OffscreenSession", "CreateOffscreenSession", "SendTransformInput", "HandleTransformInput"] },
+  { page: "event", headers: ["event.h"], symbols: ["InteractionState", "InteractionEvent", "PointerEvent", "ScrollInputEvent", "Trackpad", "TransformInputEvent", "TransformInputPhase", "KeyEvent", "BackEvent", "ViewEvents", "EventEmitter", "UseEvents"] },
   { page: "external-texture", headers: ["external_texture.h"], symbols: ["ExternalTexture"] },
   { page: "file", headers: ["file.h", "file_drop.h"], symbols: ["FileType", "File", "FileReference", "FileAccessMode", "FileOpenMode", "OpenRandomAccess", "FilePickerFilter", "FilePicker", "AppDirectories"] },
   { page: "geometry", headers: ["color.h", "geometry.h"], symbols: ["Color", "Axis", "Point", "Size", "Rect", "CornerRadii", "Transform2D", "EdgeInsets", "Constraints"] },
@@ -74,7 +74,7 @@ export const modules = [
   { page: "lifecycle", headers: ["lifecycle.h"], symbols: ["Lifecycle"] },
   { page: "modifier", headers: ["modifier.h", "indication.h"], symbols: ["ViewModifier", "ModifierContext", "ViewHandle", "UseViewHandle", "RequestFocus", "NodeExtension", "IndicationLayer", "RippleEffect", "Indication", "FocusRing", "Backdrop", "Background", "InheritForeground", "Border", "Shadow", "Frame"] },
   { page: "navigation", headers: ["navigation.h"], symbols: ["PageTransition", "NavigationStyle", "NavigationStack", "NavigationPath", "RouteNavigationController", "NavigationController", "UseNavigation", "UseRootNavigation"] },
-  { page: "paint", headers: ["paint.h", "render_scene.h"], symbols: ["ImageFit", "VisualFill", "BackdropFilter", "BackdropShader", "DrawBackdropCommand", "SnapshotError", "TextRun", "PaintCommand", "PaintSequence", "PaintContext", "RenderNode", "RenderScene", "FrameCommit"] },
+  { page: "paint", headers: ["paint.h", "render_scene.h"], symbols: ["ImageFit", "VisualFill", "BackdropFilter", "BackdropShader", "DrawBackdropCommand", "TextRun", "PaintCommand", "Drawing", "PaintContext", "RenderNode", "RenderScene", "FrameCommit"] },
   { page: "platform-module", headers: ["platform_registry.h"], symbols: ["PlatformPayload", "PlatformEventEmitter", "PlatformRequestId", "PlatformChannel", "OpenPlatformModule"] },
   { page: "platform-view", headers: ["view.h"], symbols: ["PlatformView"] },
   { page: "presentation", headers: ["presentation.h", "layer.h"], symbols: ["LayerOptions", "LayerController", "PresentationMotion", "ToastHandle", "DialogContext", "DialogHandle", "initial_focus", "BottomSheetContext", "BottomSheetHandle", "AnchorPlacement", "PopupHandle", "ShowAtAnchor", "MenuItem", "MenuRole", "MenuBar", "MenuHandle", "Tooltip"] },
@@ -191,7 +191,7 @@ export const declarationContracts = [
     header: "paint.h",
     declarations: [
       "static BackdropFilter GaussianBlur(float sigma);",
-      "Result<Bitmap, SnapshotError> RenderBitmap(Size size, float scale = 1.0F) const;",
+      "PaintContext(Drawing& drawing, Rect bounds);",
     ],
   },
   {
@@ -342,6 +342,12 @@ export const memberContracts = [
     "const std::optional<ApplicationActivation>& StartupActivation() const noexcept;",
     "Task<bool> OpenPermissionSettingsAsync(Permission permission, PermissionSettingsTarget target = PermissionSettingsTarget::Application) const;",
   ] },
+  { header: "app.h", type: "OffscreenSession", declarations: [
+    "bool SendTransformInput(const TransformInputEvent& event);",
+  ] },
+  { header: "app.h", type: "UiWindow", declarations: [
+    "bool HandleTransformInput(const TransformInputEvent& event);",
+  ] },
   { header: "app.h", type: "ApplicationContext", declarations: [
     "void OnActivation(std::function<void(ApplicationActivation)> handler);",
     "void OnLifecycleChanged(std::function<void(ApplicationLifecycleState)> handler);",
@@ -380,7 +386,12 @@ export const memberContracts = [
     "Task<bool> WriteItemAsync(ClipboardItem item) const;",
     "Task<IoResult<ClipboardItem>> ReadItemAsync(ClipboardReadOptions options = {}) const;",
   ] },
+  { header: "paint.h", type: "Drawing", declarations: [
+    "Result<Bitmap, SnapshotError> RenderBitmap(Size size, float scale = 1.0F) const;",
+  ] },
   { header: "bitmap.h", type: "Bitmap", declarations: [
+    "static Result<Bitmap, SnapshotError> Render(Size size, const CanvasPainter& painter);",
+    "static Result<Bitmap, SnapshotError> Render(Size size, float scale, const CanvasPainter& painter);",
     "Bitmap Crop(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) const;",
     "Task<Bytes> EncodeAsync(ImageEncodeOptions options = {}) const;",
     "Task<bool> SaveAsync(File destination, ImageEncodeOptions options) const;",
@@ -411,6 +422,7 @@ export const memberContracts = [
     "UiNodeQuery ScrollUntil(UiSelector target, UiScrollOptions options = {}) const;",
   ] },
   { header: "testing/ui_test.h", type: "UiTest", declarations: [
+    "bool SendTransform(const TransformInputEvent& event);",
     "void PumpAndSettle(UiPumpOptions options = {});",
     "void UpdateWindowLifecycleState(WindowLifecycleState state);",
   ] },

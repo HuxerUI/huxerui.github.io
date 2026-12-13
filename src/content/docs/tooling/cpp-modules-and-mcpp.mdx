@@ -24,7 +24,7 @@ The mcpp generator renders `mcpp.toml`, `build.mcpp`, module sources, platform s
 
 ## A module-based application
 
-Keep UI definitions in a module unit. Import std in a unit that instantiates HuxerUI templates or uses standard-library declarations:
+Place `[[huxerui::composable]]` on the function definition in a codegen-processed module unit. Leave forward declarations unannotated. Use `import std;` in a unit that instantiates HuxerUI templates or uses standard-library declarations.
 
 ```cpp compile="modules-app" module
 export module documentation_app;
@@ -77,13 +77,15 @@ A project can export a component from another module unit, import it into its ap
 
 Headers libraries using `--build-system cmake,mcpp` declare their exported namespace in `[package.metadata.huxerui]` and point `[lib] path` to `modules/<package>.cppm`. `mcpp build` regenerates that interface automatically as headers change (set `cpp_modules_gen = false` to maintain it manually, or map required preprocessor macros as typed constants in a `<module>.macros` unit under `modules/macros.cppm`). Run `huxerui doctor` in a library root to inspect its exported module name without building.
 
-The maintained [module examples](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/buildtools/mcpp/examples) cover minimal imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. They are source examples rather than browser previews.
+The maintained [module examples](https://github.com/HuxerUI/HuxerUI/tree/06900e767fbb6ad826b4b51f978186914291459b/buildtools/mcpp/examples) cover minimal imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. They are source examples rather than browser previews.
 
 ## Resources and packaging
 
 The generated rule runs `hrc`, merges framework, library, and application resources in contract order, and deploys them alongside the target (`<program>.resources/` on desktop, app bundle resources on Apple, APK assets on Android, and preloaded Web assets). Continue to pass generated `StringResource`/`ImageResource` values directly to components, and use `UseString` for localized formatting.
 
-`huxerui package` (invoking `mcpp pack --pkg-format <format>`) packages AppImage/DEB/RPM on Linux, Setup/MSI on Windows, DMG/App on macOS, App on iOS, Web bundles, and APK/AAB on Android. For distribution-linked native Linux packages that link the host's shared GTK instead of xlings payloads, build and package with `--sysroot path:/ --mode system`. Code signing, installer identity, and distribution policy remain application concerns.
+`huxerui package` (invoking `mcpp pack --pkg-format <format>`) packages AppImage/DEB/RPM on Linux, Setup/MSI on Windows, DMG/App on macOS, App on iOS, Web bundles, and APK/AAB on Android. Code signing, installer identity, and distribution policy remain application concerns.
+
+On Linux, the default mcpp toolchain resolves GTK and its dependencies from xlings packages and supplies their runtime search directories. To link against the distribution's shared GTK libraries on a native Linux build, use `--sysroot path:/ --mode system` for both build and packaging. That mode uses the host's `pkg-config` and system libraries.
 
 ## Verify module examples
 

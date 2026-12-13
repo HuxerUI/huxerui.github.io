@@ -13,7 +13,7 @@ description: Declare a window menu bar with shortcuts, editing commands, and mac
 using namespace huxerui;
 
 [[huxerui::composable]]
-View EditorShell() {
+View EditorShell(ImageResource new_note) {
   const WindowHandle window = UseWindow();
   auto document = UseState(TextEditingValue::FromText(""));
 #if defined(__APPLE__) && TARGET_OS_OSX
@@ -26,7 +26,8 @@ View EditorShell() {
     WindowTitleBar {
       MenuBar({
           MenuItem("File", {
-              MenuItem("New", [document] { document = TextEditingValue{}; }).Shortcut(Key::N, command),
+              MenuItem(new_note, "New", [document] { document = TextEditingValue{}; })
+                  .Shortcut(Key::N, command),
               MenuSection{},
               MenuItem("Close", [window] { window.Close(); }).Shortcut(Key::W, command),
           }),
@@ -51,6 +52,8 @@ View EditorShell() {
 }
 ```
 
+Pass the generated image resource directly, for example `EditorShell(editor::images::new_note)` in a project with that resource. Omit the first argument to `MenuItem` for text-only commands such as Close.
+
 Each entry passed to `MenuBar(std::vector<MenuItem>)` must be a submenu. Declare at most one `MenuBar` in a window's active composition. Reuse menu definitions across multiple windows with ordinary C++ functions returning `std::vector<MenuItem>`.
 
 ## Platform presentation and macOS application menus
@@ -64,6 +67,8 @@ On macOS, `AppOptions::menu_bar` declares application-level system menus:
 - `.Role(MenuRole::Window)` and `.Role(MenuRole::Help)` map top-level submenus to AppKit's standard Window and Help menus.
 
 On Windows, Linux, and embedded or offscreen hosts, `MenuBar` renders inline at its declared position—typically below a system title bar or inside `WindowTitleBar` in `WindowChromeMode::Custom`.
+
+In-window headings have a transparent background at rest. Hovering or opening a menu highlights its heading. Keyboard navigation shows the theme's focus ring. Shortcut labels use the theme's `body_small` text style and [menu spacing and colors](/docs/components/menu/#menustyle-fields). AppKit handles system menu styling on macOS.
 
 ## Shortcuts, editing actions, and keyboard navigation
 
@@ -80,4 +85,4 @@ Focused controls still receive key events before menu shortcuts. Unmodified `F10
 - `AppOptions::menu_bar` (macOS, declared by `<huxerui/app.h>`).
 - `MenuSection{}`, `MenuStyle`, and `MenuSeparatorMode` for grouping and visual styling.
 
-See [Menu](../menu/) for anchored and context menus, [WindowTitleBar](../window-title-bar/) for custom desktop chrome, and the [menu bar example source](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/examples/menu_bar).
+See [Menu](../menu/) for anchored and context menus, [WindowTitleBar](../window-title-bar/) for custom desktop chrome, and the [menu bar example source](https://github.com/HuxerUI/HuxerUI/tree/06900e767fbb6ad826b4b51f978186914291459b/examples/menu_bar).

@@ -30,9 +30,49 @@ Queries provide Exists, Count, One, and All. One requires exactly one result and
 
 UiNodeQuery offers Tap, EnterText, ReplaceText, SetSelection, and Submit. Tap uses physical hit testing, not a semantic fallback; it can fail for covered/offscreen targets. Tap an editor before editing it: editing helpers require that unique target to own the active input session. Selection uses UTF-16 code units and preserves affinity. Submit performs the configured input action, not an unconditional Enter or submit event.
 
-UiTest provides TapAt, Drag and PressKey high-level helpers that pump their events. UiPointerOptions defaults to touch, pointer_id 1. UiDragOptions defaults to 0.2 seconds and 10 movement segments. Raw SendPointer, SendScroll, SendKey and SendTextInput do not pump; follow them with Pump before inspecting state. Raw pointer input requires complete Down/Move/Up or Cancel sequences.
+UiTest provides TapAt, Drag and PressKey high-level helpers that pump their events. UiPointerOptions defaults to touch, pointer_id 1. UiDragOptions defaults to 0.2 seconds and 10 movement segments. Raw `SendPointer`, `SendScroll`, `SendTransform`, `SendKey`, and `SendTextInput` do not pump. Call `Pump()` before inspecting the updated tree. Raw pointer input requires complete Down/Move/Up or Cancel sequences.
 
 UiSemanticQuery::PerformSemanticAction dispatches through UiWindow's accessibility path and pumps once. It tests semantic action handling separately from pointer geometry.
+
+## Test a trackpad pinch
+
+`UiTest::SendTransform(const TransformInputEvent&)` reports whether an enabled target owns or consumed the gesture. Start inside the target, send incremental updates, then end or cancel. The test below verifies the label after one explicit frame.
+
+```cpp compile="ui-test-pinch"
+#include <huxerui/huxerui.h>
+#include <huxerui/testing/ui_test.h>
+
+#include <stdexcept>
+
+using namespace huxerui;
+using namespace huxerui::testing;
+
+View ZoomApp() {
+  auto zoom = UseState(1.0F);
+  return Text::Format("{}%", static_cast<int>(zoom * 100.0F))
+      .With(Frame{.width = 200.0F, .height = 120.0F}, TransformGesture{})
+      .On<TransformEvents::Changed>([zoom](const TransformEvent& event) {
+        zoom *= event.scale;
+      });
+}
+
+int main() {
+  const Application app{ZoomApp, {.show_debug_overlay = false}};
+  UiTest ui(app, {.viewport = {200.0F, 120.0F}});
+  const Point center{100.0F, 60.0F};
+  if (!ui.SendTransform({.phase = TransformInputPhase::Begin, .position = center})) {
+    throw std::runtime_error("The pinch missed the zoom target");
+  }
+  ui.SendTransform({.phase = TransformInputPhase::Update, .position = center, .scale = 1.5F});
+  ui.SendTransform({.phase = TransformInputPhase::End, .position = center});
+  ui.Pump();
+  if (!ui.Find(UiSelector::Text("150%")).Exists()) {
+    throw std::runtime_error("Expected a 50 percent zoom increase");
+  }
+}
+```
+
+Use `TransformInputPhase::Cancel` to exercise interrupted gestures. Nonfinite values, nonpositive scale, or an invalid enum value throw `std::invalid_argument`. Use `SendPointer` instead to test recognition from individual fingers.
 
 ## Deterministic time
 

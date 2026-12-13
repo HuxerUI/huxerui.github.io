@@ -45,7 +45,9 @@ ShowKeyboard requests the software keyboard for the focused editor. HideKeyboard
 - `SnapshotAsync()` captures the latest committed client frame at display density on the application thread, returning `Task<Result<Bitmap, SnapshotError>>` (including overlapping HuxerUI popups and excluding system chrome). Overloads accept a logical window `Rect` or a mounted `ViewHandle` to crop the capture.
 - `RenderViewBitmap(const ViewHandle& view, float scale = 1.0F)` synchronously renders one committed subtree belonging to this window against transparency in its own coordinate space, excluding overlapping popups. Call on the application thread outside composition and frame construction.
 
-Both APIs return `SnapshotError::Unavailable` for missing, detached, or foreign targets and `SnapshotError::UnsupportedContent` when the host cannot reproduce content such as embedded `PlatformView`s or live textures.
+For a stand-alone image with no mounted views, [render a painter](/docs/reference/bitmap/#render-a-painter) instead.
+
+Both window APIs return `SnapshotError::Unavailable` for missing, detached, or foreign targets and `SnapshotError::UnsupportedContent` when the host cannot reproduce content such as embedded `PlatformView`s or live textures.
 
 UseApplication().OpenWindow creates a desktop window where SupportsMultipleWindows reports support. iOS and iPadOS use the asynchronous scene API instead. UseWindow requires the current original window context; an application-only callback has no default window. See [application/window ownership](/docs/guides/application-and-windows/).
 

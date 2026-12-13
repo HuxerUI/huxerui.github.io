@@ -1,21 +1,13 @@
 ---
-import { getImage } from "astro:assets";
-
-import logoDark from "../assets/logo-dark.png";
-import logoLight from "../assets/logo-light.png";
+import logo from "../assets/logo.svg";
 import { navigation, site } from "../data/site";
 
 const path = Astro.url.pathname;
-const [darkLogo, lightLogo] = await Promise.all([
-  getImage({ src: logoDark, width: 68, height: 68, format: "webp" }),
-  getImage({ src: logoLight, width: 68, height: 68, format: "webp" }),
-]);
 ---
 
 <header class="site-header" data-site-header>
   <a class="brand" href="/" aria-label="HuxerUI home">
-    <img class="brand-logo brand-logo--light" src={lightLogo.src} alt="" width="34" height="34" />
-    <img class="brand-logo brand-logo--dark" src={darkLogo.src} alt="" width="34" height="34" />
+    <img src={logo.src} alt="" width="34" height="34" />
     <span>{site.name}</span>
   </a>
   <button class="nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" data-nav-toggle>

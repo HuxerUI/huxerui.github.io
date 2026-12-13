@@ -35,7 +35,7 @@ Framework architecture and design notes are not copied into the website.
 
 `scripts/collect-release-data.mjs` requests the latest GitHub Release during the build, reads its archive checksums, and writes ignored static data.
 The resulting page does not call GitHub at browser runtime.
-Before the first tagged SDK release, the page presents an explicit unpublished state rather than invented download information.
+The Pages workflow checks twice a day for a new SDK release. Scheduled runs skip the build when Downloads already links to that release. Pushes to `main` and manual deployments always build the site. A release refresh does not advance the reviewed documentation or UI Gallery revision.
 
 ## Interactive examples
 
@@ -43,7 +43,7 @@ The Pages deployment builds UI Gallery from the `webExamples` list in `huxerui-s
 
 `scripts/stage-web-examples.mjs` copies each HTML, ES module, Wasm binary, and optional resource payload into its own ignored `public/demos/<name>` directory.
 The Examples page loads UI Gallery. The home page shows a screenshot of the gallery and does not load the WebAssembly application.
-The deployment resolves the repository and ref selected by `huxerui-source.json` into `.cache/huxerui`; this source checkout is used only to build the interactive examples.
+Deployment resolves the revision selected by `huxerui-source.json` into `.cache/huxerui` for API checks, C++ example compilation, and the Web build.
 
 To stage an existing local Web build:
 
@@ -70,4 +70,4 @@ Audit the candidate with npm run audit:revision -- /path/to/HuxerUI. Review chan
 
 Complete C++ fences use compile="id"; explanatory fences use fragment. Add module to a complete import-based unit. Module units are compiled with the pinned modules/huxerui.cppm and the selected MSVC std module, separately from C++20 header examples. Deployment requires both profiles.
 
-The documentation version notice identifies the source revision. Release metadata is refreshed during checks/builds, and the download page can report an older released SDK than this development manual. Keep source build instructions and the explicit platform verification boundaries current.
+Update the version in the installation and CLI examples, the source checkout command, and pinned links in MDX alongside the reviewed revision. The documentation notice shows the source revision and latest released SDK separately. Verify the downloads, source links, and UI Gallery after deployment.

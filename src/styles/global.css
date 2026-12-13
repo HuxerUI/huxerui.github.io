@@ -7,8 +7,8 @@
   --canvas-soft: #edf0f5;
   --line: #d9dfe8;
   --line-strong: #acb5c5;
-  --accent: #4936c0;
-  --accent-hover: #3d2da8;
+  --accent: #185ac1;
+  --accent-hover: #114aab;
   --accent-ink: #fff;
   --code: #131b2a;
   --content: min(1240px, calc(100% - 64px));
@@ -26,9 +26,9 @@
   --canvas-soft: #1a2436;
   --line: #303b4e;
   --line-strong: #525f77;
-  --accent: #afa3ff;
-  --accent-hover: #c4bbff;
-  --accent-ink: #14112c;
+  --accent: #7dc5ff;
+  --accent-hover: #a6d8ff;
+  --accent-ink: #081c32;
   --code: #111926;
 }
 
@@ -99,15 +99,6 @@ button {
 }
 
 .brand img {
-  display: block;
-}
-
-.brand .brand-logo--dark,
-:root[data-theme="dark"] .brand .brand-logo--light {
-  display: none;
-}
-
-:root[data-theme="dark"] .brand .brand-logo--dark {
   display: block;
 }
 

@@ -19,7 +19,7 @@ Declared by `<huxerui/external_texture.h>`.
 - `Revision()`: monotonically increasing publication revision, not a GPU handle or a frame timestamp.
 - `IsActive()`: whether a committed RenderScene currently displays this identity. It is a production hint, not ownership or guaranteed visibility.
 
-A new frame schedules repaint without recomposing the View or rerecording its PaintSequence. Change ordinary State for playback/error controls, not for every frame.
+A new frame schedules repaint without recomposing the View or rerecording its `Drawing`. Change ordinary State for playback/error controls, not for every frame.
 
 ## Producers
 

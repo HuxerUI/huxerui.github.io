@@ -24,9 +24,7 @@ View Counter() {
 }
 ```
 
-`[[huxerui::composable]]` is transformed at build time.
-Use it when a reusable component owns local state, calls `UseEvents`, or needs an independent recomposition boundary.
-The application root already owns a scope and must not be annotated.
+Mark a reusable component with `[[huxerui::composable]]` when it calls composition-bound hooks or needs its own recomposition scope. Put the attribute on the **definition** in a source or module unit processed by the code generator. Leave the declaration in a header or forward declaration plain, for example `View Counter();`. The application root already owns a scope and must not be annotated.
 
 ## Read naturally
 

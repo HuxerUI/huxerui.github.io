@@ -37,16 +37,40 @@ Each command is immutable platform-neutral data with equality. Command fields co
 - `BackdropFilter::FromShader(shader, parameters = {}, sampling = {})` pairs a shader program with per-draw float parameters and `BackdropFilter::Sampling` (`outsets` and optional `blur_sigma`).
 - Apply filters declaratively with the `Backdrop` modifier (see [Modifier API](/docs/reference/modifier/)) or record them directly with `PaintContext::DrawBackdrop(rect, filter, corner_radii = {})`. Filters sample within the current drawing slice and opacity group; unreadable backdrops fall back safely without failing the frame.
 
-## `PaintSequence`, `PaintContext`, and offscreen replay
+## Record and replay a drawing
 
-`PaintSequence` exposes `Commands`, conservative `Bounds`, `Revision`, `HasExternalTextureCommands`, and `RenderBitmap(Size size, float scale = 1.0F) -> Result<Bitmap, SnapshotError>`. `RenderBitmap` replays a finished recording and any retained prepared `TextLayout`s into a transparent bitmap at the requested pixel scale (call on the creating thread of retained layouts; Android and Web require the application thread). `SnapshotError` distinguishes `Unavailable`, `UnsupportedContent`, and `BackendFailure`.
+Create a `Drawing` when several outputs share the same geometry. Constructing a `PaintContext` clears the destination drawing. The bounds describe the recording area without clipping it. Finish once after balancing clips and transforms, then replay the commands at the densities you need.
 
-`PaintContext(sequence, bounds)` records drawing through `DrawRect`, gradient, text/text-runs, image/image-rect, external texture, circle, arc, border, rect/path shadow, `DrawBackdrop`, fill/stroke path, clip, and transform methods. `Bounds()` returns local recording bounds; `Finish()` validates balanced stacks and closes recording.
+```cpp compile="drawing-at-two-scales"
+#include <huxerui/huxerui.h>
+
+#include <array>
+
+using namespace huxerui;
+
+auto RenderMarkers() {
+  Drawing marker;
+  PaintContext paint(marker, {0.0F, 0.0F, 24.0F, 24.0F});
+  paint.DrawCircle({12.0F, 12.0F}, 10.0F, Color::Rgb(37, 99, 235));
+  paint.Finish();
+
+  return std::array{
+    marker.RenderBitmap({24.0F, 24.0F}),
+    marker.RenderBitmap({24.0F, 24.0F}, 2.0F),
+  };
+}
+```
+
+`Drawing::RenderBitmap(Size size, float scale = 1.0F)` returns `Result<Bitmap, SnapshotError>`. The two calls above replay the same commands into transparent 24 × 24 and 48 × 48 pixel images. Check each result with `Succeeded()` before accessing its pixels. For a single output, [`Bitmap::Render`](/docs/reference/bitmap/#render-a-painter) manages the recording for you.
+
+Use `TextMeasurer::Create()` to prepare text layouts if needed. A drawing retains those layouts, so replay it on their creating thread. Android and Web require the application thread.
+
+`Commands()` exposes replay order. `Bounds()` is conservative geometry for culling and damage. `Revision()` advances after a successful recording, and `HasExternalTextureCommands()` identifies references to live frames.
 
 ## Render scene
 
 - `RenderClip`: rectangular or path clip command.
-- `RenderNode`: stable ID, parent-local offset, presentation transform, group opacity, descendant clips, child transform, content/foreground sequences, child pointers, visibility, and revision.
+- `RenderNode`: stable ID, parent-local offset, presentation transform, group opacity, descendant clips, child transform, content and foreground drawings, child pointers, visibility, and revision.
 - `RenderScene`: non-owning root pointer.
 - `DamageRegion`: full flag or dirty rectangles.
 - `RenderFrame`: scene, damage, and revision.
@@ -135,9 +159,9 @@ The replacement character occupies one UTF-16 position. The layout reserves spac
 
 ## Recording lifecycle
 
-Inside a Canvas callback, use the supplied context and balance every push with its corresponding pop. Runtime owns finishing that recording. When an extension/integration explicitly constructs `PaintContext(sequence, bounds)`, it owns one recording and must call Finish once; Finish validates balanced stacks and closes the context. Its bounds do not implicitly clip drawing.
+Inside a `Canvas` or `Bitmap::Render` callback, use the supplied context and balance every push with its corresponding pop. The framework finishes that recording when you return.
 
-Do not retain a PaintContext beyond the callback, append to a finished one, or mutate resources referenced by immutable commands behind the renderer's back. PaintSequence's bounds are conservative damage information, not a per-pixel hit mask. For input, use the View's geometry and semantics rather than interpreting a sequence as an interactive scene graph.
+Do not retain a `PaintContext` beyond the callback or append to a finished context. Use the view's geometry and semantics for input. The bounds of a drawing do not describe a per-pixel hit mask.
 
 ## Platform-renderer boundary
 

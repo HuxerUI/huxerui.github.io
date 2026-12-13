@@ -85,18 +85,53 @@ For custom fragment effects, construct a `BackdropShader` once with `BackdropSha
 
 ## Render offscreen and capture bitmaps
 
-HuxerUI provides four bitmap rendering paths depending on what you need to capture:
+Choose the API based on what you want to draw. A painter can generate a file without mounting a component tree or opening a window.
 
-- `ApplicationHandle::CreateOffscreenSession(content, viewport, resources)`: mounts a full interactive `View` tree without an OS window and renders frames via `OffscreenSession::RenderBitmap(scale)` or inspects them via `WithFrame(...)`.
-- `PaintSequence::RenderBitmap(size, scale)` paired with `TextMeasurer::Create()`: replays finished paint recordings and prepared `TextLayout`s into a transparent `Bitmap` on native worker threads (Android and Web require the application thread).
-- `WindowHandle::RenderViewBitmap(view, scale)`: synchronously renders one committed subtree against transparency in its own coordinate space, excluding overlapping popups.
-- `WindowHandle::SnapshotAsync()` (or the `Rect` / `ViewHandle` crop overloads): asynchronously captures the latest committed client frame at display density, including overlapping HuxerUI popups and excluding system chrome.
+| Goal | API |
+| --- | --- |
+| Draw inside a layout | [`Canvas(painter)`](/docs/components/canvas/) receives the measured size. |
+| Generate one image | [`Bitmap::Render(size, scale, painter)`](/docs/reference/bitmap/#render-a-painter) draws onto transparency. |
+| Export the same artwork at several densities | Record a [`Drawing`](/docs/reference/paint/#record-and-replay-a-drawing) once and call `RenderBitmap(size, scale)` for each output. |
+| Render an interactive view tree without an OS window | Create an [`OffscreenSession`](/docs/reference/app/) with `ApplicationHandle::CreateOffscreenSession`, then use `RenderBitmap(scale)` or inspect the frame with `WithFrame`. |
+| Isolate one mounted subtree | [`WindowHandle::RenderViewBitmap(view, scale)`](/docs/reference/window/) renders it against transparency, excluding overlapping popups. |
+| Capture the window with popups | [`WindowHandle::SnapshotAsync()`](/docs/reference/window/) captures the latest committed client frame at display density. Pass a `Rect` or `ViewHandle` to crop it. System chrome stays outside the capture. |
 
-All capture paths return `Result<Bitmap, SnapshotError>` (or `Task<Result<Bitmap, SnapshotError>>`), distinguishing `Unavailable`, `UnsupportedContent`, and `BackendFailure`.
+### Preview and export the same design
+
+Use one painter for a live badge and a transparent PNG. When the user chooses a destination, pass the writable file to `ExportBadge`.
+
+```cpp compile="badge-preview-export"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+const CanvasPainter badge = [](PaintContext& paint, Size size) {
+  const Point center{size.width * 0.5F, size.height * 0.5F};
+  const float radius = size.width * 0.45F;
+  paint.DrawCircle(center, radius, Color::Rgb(16, 120, 92));
+  paint.DrawCircle(center, radius * 0.45F, Color::White());
+};
+
+View BadgePreview() {
+  return Canvas(badge).With(Frame{.width = 48.0F, .height = 48.0F});
+}
+
+Task<bool> ExportBadge(File destination) {
+  auto result = Bitmap::Render({48.0F, 48.0F}, 3.0F, badge);
+  if (!result.Succeeded()) {
+    co_return false;
+  }
+  co_return co_await result->SaveAsync(destination, {.format = ImageFormat::Png});
+}
+```
+
+Both calls give the painter a 48 × 48 square. At three pixels per DIP the file contains 144 × 144 pixels. Rendering finishes synchronously before the save begins. Check `result.Error()` on failure if you need to distinguish unsupported content from a renderer failure.
+
+Both `Canvas` and `Bitmap::Render` finish recording for you. Only call `Finish()` when you construct the `PaintContext` yourself.
 
 ## Keep rendering portable
 
-Paint data is platform-neutral and immutable after it enters the sequence.
+A finished `Drawing` stores immutable, platform-neutral commands.
 Avoid device pixels, native font/path/image handles, and backend-specific blend assumptions in Canvas code.
 Validate gradients, text baselines, stroke joins, clipping, shadows, and external textures on every renderer used by the product because compile-time command coverage cannot prove pixel equivalence.
 

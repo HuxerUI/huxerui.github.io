@@ -19,7 +19,7 @@ Canvas([](PaintContext& paint, Size size) {
 ## Painting
 
 `PaintContext` records immutable platform-neutral commands for rectangles, gradients, text, images, external textures, circles, arcs, borders, shadows, paths, clipping, and transforms.
-Platform renderers replay the resulting `PaintSequence`.
+Platform renderers replay the resulting [`Drawing`](/docs/reference/paint/#record-and-replay-a-drawing). The framework calls `Finish()` after the painter returns.
 
 Balance every pushed clip or transform on all painter paths.
 Prefer local coordinates derived from the supplied `Size`; parent placement is applied later by the render scene.
@@ -48,7 +48,7 @@ Canvas(DrawChart)
 - Constructor: `Canvas(CanvasPainter)` where `CanvasPainter` is `std::function<void(PaintContext&, Size)>`.
 - Common modifiers: `Frame`, `Grow`, `ClipChildren`, transforms, `Semantics`.
 
-Read [Canvas, paint, path, and vector](/docs/guides/graphics/) for the full drawing surface.
+`CanvasPainter` is declared in `<huxerui/bitmap.h>`. Reuse it with `Bitmap::Render` to [preview and export the same design](/docs/guides/graphics/#preview-and-export-the-same-design).
 
 ## Keep drawing deterministic
 

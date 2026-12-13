@@ -3,7 +3,7 @@ title: Gestures and drag-and-drop
 description: Build deliberate gesture interactions without replacing shared input routing.
 ---
 
-Use a recognizer when the meaning is dragging, holding, multi-tapping, or a two-pointer transform. Raw pointer notifications are useful for observation, but should not become a second scrolling or capture system.
+Use a recognizer when the meaning is dragging, holding, multi-tapping, or a transform from touch or a trackpad. Raw pointer notifications are useful for observation, but should not become a second scrolling or capture system.
 
 ## Respond to recognized movement
 
@@ -31,7 +31,38 @@ The example shows values rather than introducing a second animation controller. 
 
 Long press and multi-touch cannot be assumed on every device. Give essential commands an ordinary button, menu, or keyboard path. `MultiTapGesture` recognizes repeated physical taps without suppressing normal Click output; use it for an additional action whose first click is harmless.
 
-For pinch/rotate, `TransformGesture` emits incremental scale and rotation. Clamp your application's zoom range and honor reduced-motion policy in any follow-up animation.
+## Zoom and rotate a preview
+
+Attach `TransformGesture` to a stable surface and transform its child. The same handler works with fingers on a touchscreen and with a trackpad when the host recognizes the gesture.
+
+```cpp compile="transform-preview"
+#include <huxerui/huxerui.h>
+
+#include <algorithm>
+#include <numbers>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View ImagePreview(ImageResource image) {
+  auto zoom = UseState(1.0F);
+  auto degrees = UseState(0.0F);
+
+  return Stack {
+    Image(image)
+        .Fit(ImageFit::Contain)
+        .With(Frame{.width = 240.0F, .height = 240.0F}, Scale(zoom), Rotation(degrees)),
+  }.With(Frame{.width = 240.0F, .height = 240.0F}, ClipChildren{}, TransformGesture{})
+      .On<TransformEvents::Changed>([zoom, degrees](const TransformEvent& event) {
+        zoom = std::clamp(zoom * event.scale, 0.5F, 4.0F);
+        degrees += event.rotation * 180.0F / std::numbers::pi_v<float>;
+      });
+}
+```
+
+Multiply the current zoom by each scale increment. A value of `1.0F` leaves it unchanged. Convert the clockwise rotation from radians to degrees before passing it to `Rotation`. This example scales around the center. To move the image as well, accumulate `event.pan` in the surface's local coordinates.
+
+Use `Started`, `Ended`, and `Canceled` to track whether a gesture is active. A trackpad can report zero physical pointers throughout a valid session. See [input by platform](/docs/platforms/#capability-matrix) and [testing a pinch](/docs/reference/testing/#test-a-trackpad-pinch).
 
 ## Transfer domain values
 
@@ -41,4 +72,4 @@ This operation stays within HuxerUI. Receiving files from another application us
 
 For typed mouse drag-and-drop between participating windows of one application, set `.Scope(DragDropScope::Application)` on the source and target. Windows, macOS, and Linux support this transport. Keep payloads scoped to the application and use the receiving node's local coordinates for drop targeting. Ordinary drag-and-drop remains window-local by default. See [DockLayout](/docs/components/dock-layout/#dock-across-windows) for a controlled example.
 
-[Read the gesture example source](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/examples/gestures) or consult the [gesture API](/docs/reference/gesture/) for thresholds, coordinates, and cancellation.
+[Read the gesture example source](https://github.com/HuxerUI/HuxerUI/tree/06900e767fbb6ad826b4b51f978186914291459b/examples/gestures) or consult the [gesture API](/docs/reference/gesture/) for thresholds, coordinates, and cancellation.

@@ -12,13 +12,22 @@ Declared by `<huxerui/gesture.h>`. Attach recognizers with `.With(...)` and rece
 | `MultiTapGesture` | `count >= 2`, optional `maximum_interval` and `maximum_movement` | `MultiTapEvents::Recognized(const MultiTapEvent&)` |
 | `LongPressGesture` | Optional `minimum_duration` and `maximum_movement` | `LongPressEvents::Started/Ended/Canceled` |
 | `DragGesture` | Optional `axis`, `minimum_distance`, and `minimum_press_duration` | `DragEvents::Started/Changed/Ended/Canceled` |
-| `TransformGesture` | Two or more compatible pointers | `TransformEvents::Started/Changed/Ended/Canceled` |
+| `TransformGesture` | Two or more compatible pointers, or a platform-recognized trackpad gesture | `TransformEvents::Started/Changed/Ended/Canceled` |
 
 Unset thresholds use platform-provided `GestureSettings`. Invalid thresholds are rejected. Multi-tap recognition does not replace ordinary Click handling; do not attach destructive single-click and double-click actions assuming the first click is deferred.
 
 `DragEvent` contains local origin/position, window position, incremental `delta`, total `translation`, and velocity in logical pixels per second. A delayed drag starts its origin when the press duration accepts it.
 
-`TransformEvent` reports incremental pan, multiplicative scale (identity 1), and clockwise rotation in radians (identity 0). Pointer-set changes can rebase the gesture; apply increments rather than interpreting every update as an absolute transform.
+## Transform events
+
+`TransformGesture{}` emits `TransformEvent` through the keys in `TransformEvents`. Apply the increments in `Changed` only. `Started`, `Ended`, and `Canceled` carry identity deltas.
+
+- `centroid` and `pan` use the target's local coordinate system frozen at the start of recognition. `window_centroid` uses window coordinates.
+- `scale` is a multiplier with identity 1. `rotation` is a clockwise increment in radians with identity 0.
+- For direct touch, recognition starts when the second compatible pointer joins. Changing the pointer set can produce a `Changed` event with identity deltas to reset the baseline.
+- For an OS-recognized trackpad gesture, `device_kind` is `PointerDeviceKind::Trackpad` and `pointer_count` is zero. The deepest enabled target under the starting point owns the session. Handle cancellation if the target is disabled or removed.
+
+Use the [preview example](/docs/guides/gestures/#zoom-and-rotate-a-preview) for application code. Hosts deliver [`TransformInputEvent`](/docs/reference/event/#interaction-and-input-values) in window coordinates.
 
 ## Typed drag-and-drop
 

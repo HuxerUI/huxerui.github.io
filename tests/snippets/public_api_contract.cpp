@@ -342,7 +342,7 @@ static_assert(requires(PaintContext& paint, Rect rect, BackdropShader shader,
 });
 
 static_assert(requires(ApplicationHandle app, WindowHandle window, ViewHandle view, ViewFactory factory,
-                       PaintSequence& sequence, OffscreenSession& session, Rect rect) {
+                       Drawing& drawing, OffscreenSession& session, Rect rect) {
   { app.CreateOffscreenSession(factory, Size{320.0F, 240.0F}) } -> std::same_as<OffscreenSession>;
   session.Resize(Size{640.0F, 480.0F});
   { session.RenderBitmap(2.0F) } -> std::same_as<Result<Bitmap, SnapshotError>>;
@@ -351,8 +351,21 @@ static_assert(requires(ApplicationHandle app, WindowHandle window, ViewHandle vi
   { window.SnapshotAsync(view) } -> std::same_as<Task<Result<Bitmap, SnapshotError>>>;
   { window.RenderViewBitmap(view, 2.0F) } -> std::same_as<Result<Bitmap, SnapshotError>>;
   { window.KeyboardBounds() } -> std::same_as<std::optional<Rect>>;
-  { sequence.RenderBitmap(Size{120.0F, 80.0F}, 1.0F) } -> std::same_as<Result<Bitmap, SnapshotError>>;
+  { drawing.RenderBitmap(Size{120.0F, 80.0F}, 1.0F) } -> std::same_as<Result<Bitmap, SnapshotError>>;
   { TextMeasurer::Create() } -> std::same_as<std::unique_ptr<TextMeasurer>>;
+});
+
+static_assert(requires(const CanvasPainter& painter, Size size) {
+  { Bitmap::Render(size, painter) } -> std::same_as<Result<Bitmap, SnapshotError>>;
+  { Bitmap::Render(size, 2.0F, painter) } -> std::same_as<Result<Bitmap, SnapshotError>>;
+});
+
+static_assert(TransformInputEvent{}.device_kind == PointerDeviceKind::Trackpad);
+static_assert(requires(UiWindow& window, OffscreenSession& session, testing::UiTest& ui, TransformInputEvent event) {
+  { window.HandleTransformInput(event) } -> std::same_as<bool>;
+  { session.SendTransformInput(event) } -> std::same_as<bool>;
+  { ui.SendTransform(event) } -> std::same_as<bool>;
+  event.phase = TransformInputPhase::Cancel;
 });
 
 static_assert(KeyboardAvoidance::Resize != KeyboardAvoidance::Overlay);

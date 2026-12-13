@@ -13,9 +13,8 @@ export default defineConfig({
       description: "Declarative cross-platform UI in modern C++.",
       disable404Route: true,
       logo: {
-        light: "./src/assets/logo-light.png",
-        dark: "./src/assets/logo-dark.png",
-        alt: "HuxerUI",
+        src: "./src/assets/logo.svg",
+        alt: "",
       },
       favicon: "/favicon.svg",
       social: [

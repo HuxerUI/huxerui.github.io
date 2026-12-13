@@ -2,6 +2,8 @@ name: Deploy GitHub Pages
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "27 2,14 * * *"
   push:
     branches:
       - main
@@ -13,10 +15,31 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      current: ${{ steps.compare.outputs.current }}
+    steps:
+      - name: Check whether the published SDK is already listed
+        if: github.event_name == 'schedule'
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release=$(gh api repos/HuxerUI/HuxerUI/releases/latest --jq .html_url)
+          downloads=$(curl --fail --silent --show-error --location --retry 3 https://huxerui.org/downloads/)
+          if grep -Fq "href=\"$release\"" <<< "$downloads"; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+
   modules:
+    needs: release
+    if: needs.release.outputs.current != 'true'
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v5
@@ -37,6 +60,8 @@ jobs:
         run: cmake --build .cache/docs-modules --config Release --target huxerui_documentation_modules --parallel 2
 
   build:
+    needs: release
+    if: needs.release.outputs.current != 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5

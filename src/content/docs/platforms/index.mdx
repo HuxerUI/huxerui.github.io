@@ -22,6 +22,7 @@ Platform Runtime implementations own application services and dispatch. Each pla
 | --- | --- | --- | --- | --- | --- | --- |
 | Render scene and text | Supported | Supported | Supported | Supported | Supported | Supported |
 | Pointer, keyboard, and text input | Supported | Supported | Supported through GTK/GtkIMContext | Supported through DOM input | Supported through View/JNI | Supported through UIKit/`UITextInput` |
+| [Pinch and rotation](/docs/guides/gestures/#zoom-and-rotate-a-preview) | Precision Touchpad zoom on Windows 10+ | AppKit magnify and rotate | GTK zoom and rotate | Safari gesture events, Ctrl + wheel for zoom where available | Direct multi-touch | Direct multi-touch |
 | Accessibility bridge | Supported through UI Automation | Supported through AppKit accessibility | Not exposed | Not exposed; canvas is hidden from the DOM accessibility tree | Supported through an accessibility node provider | Supported through UIKit accessibility |
 | Application files | Supported | Supported | Supported | Limited to browser storage/capability rules | Supported | Supported |
 | File picker | Supported | Supported | Limited to an available desktop portal | Limited to browser picker capabilities | Supported | Supported |

@@ -27,6 +27,8 @@ Declared by `<huxerui/layer.h>` and `<huxerui/presentation.h>`.
 - `MenuItem(TextEditingAction)`, `MenuItem::Role(MenuRole)`, and `MenuItem::Shortcut(Key, KeyModifiers = {})` for editing commands, top-level menu roles (`Application`, `Window`, `Help`), and menu-bar shortcuts.
 - `Tooltip` retained modifier and `TooltipStyle`.
 
+For in-window menus, `MenuStyle::shortcut_foreground` controls shortcut text color and `MenuStyle::shortcut_spacing` reserves space between the command and its key label. See [MenuStyle fields](/docs/components/menu/#menustyle-fields) and [MenuBar shortcuts](/docs/components/menu-bar/#shortcuts-editing-actions-and-keyboard-navigation).
+
 ## Anchoring and motion
 
 Bind a `ViewHandle` with `.With(target)` and pass it to `PopupHandle::Show`, `PopupHandle::ShowAtAnchor`, or `MenuHandle::Show`. The first and last methods use the view bounds, while `ShowAtAnchor` accepts a local rectangle. `ShowAt` accepts a fixed window point. `AnchorSide` (`Below`, `Above`, `Right`, `Left`), `AnchorAlignment` (`Start`, `Center`, `End`), and `AnchorPlacement` describe preference. `PresentationMotion` carries initial scale, slide distance, and enter/exit specs. `VerticalPlacement` is `Top`, `Center`, or `Bottom`.

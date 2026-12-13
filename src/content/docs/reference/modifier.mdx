@@ -44,7 +44,7 @@ Binding a handle does not make its view focusable. Built-in controls retain thei
 
 ## `NodeExtension`
 
-Retained per-node behavior. Override only needed hooks for update, mount/unmount, interaction, frame advance, paint phases, text input/selection clients, semantics, semantic actions, focus traversal, and cancel handling. `InvalidatePaint()` marks its node paint dirty. `FrameInfo` supplies time and delta; returned `FrameResult` controls further scheduling (`needs_frame`, `wake_after`) and can supply a complete finite `presentation_transform` (`Transform2D`) composed after earlier modifiers and before layout offset, moving drawing, hit testing, and semantics together without re-recording clean paint sequences.
+Retained per-node behavior. Override only needed hooks for update, mount/unmount, interaction, frame advance, paint phases, text input/selection clients, semantics, semantic actions, focus traversal, and cancel handling. `InvalidatePaint()` marks its node paint dirty. `FrameInfo` supplies time and delta; returned `FrameResult` controls further scheduling (`needs_frame`, `wake_after`) and can supply a complete finite `presentation_transform` (`Transform2D`) composed after earlier modifiers and before layout offset, moving drawing, hit testing, and semantics together without recording unchanged drawings again.
 
 ## Indication
 
@@ -73,7 +73,7 @@ Moving or conditionally inserting retained modifiers can therefore replace an ex
 | --- | --- |
 | Constructor / `Update(ViewNode&, const Modifier&)` | Retain owned configuration; preserve compatible transient state during Update. |
 | `OnFrame(ViewNode&, FrameInfo)` | Advance retained state; return `needs_frame`, optional `wake_after` in seconds, and optional `presentation_transform` (keep returning the final transform after motion settles). |
-| `InvalidatePaint(PaintInvalidation)` | Mark recorded output dirty when a visual input changes; scheduling alone does not do this. |
+| `InvalidatePaint(PaintInvalidation)` | Choose `Content`, `Foreground` (default), or `Both` when recorded output changes. Scheduling a frame alone leaves the drawings intact. |
 | `PrepareGeometry(ViewNode&, TextMeasurer&)` | Reconcile geometry-dependent inputs and return affected paint phases; borrow the measurer only during the call. |
 | `PaintBehindContent` / `PaintAboveContent` | Record output in node-local coordinates without changing the tree. |
 | `OnInteraction` | Observe current InteractionState and an optional event; do not invent a parallel pressed-state owner. |

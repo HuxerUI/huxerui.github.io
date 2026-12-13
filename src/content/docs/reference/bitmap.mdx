@@ -1,9 +1,28 @@
 ---
 title: Bitmap API
-description: Decode, edit, draw, and export immutable raster pixels.
+description: Render a painter, decode an image, edit pixels, and export a bitmap.
 ---
 
 `Bitmap` in `<huxerui/bitmap.h>` represents decoded sRGB RGBA8 pixels with straight alpha. Use `ImageResource` or `ImageAsset` directly for ordinary display. Decode an `ImageAsset` to a bitmap when you need pixel access, transforms, or export.
+
+## Render a painter
+
+Use `Bitmap::Render` for a thumbnail, icon, or export that you can describe with drawing commands. No window or offscreen session is required.
+
+| Overload | Output density |
+| --- | --- |
+| `Bitmap::Render(Size size, const CanvasPainter& painter)` | One pixel per DIP. |
+| `Bitmap::Render(Size size, float scale, const CanvasPainter& painter)` | Each pixel dimension rounds up from its logical dimension multiplied by `scale`. |
+
+Both return `Result<Bitmap, SnapshotError>`. The painter runs synchronously once, with the original logical size, a local origin of `(0, 0)`, and a transparent background. `CanvasPainter` and `SnapshotError` are declared in `<huxerui/bitmap.h>`. Include `<huxerui/paint.h>` to call methods on `PaintContext`.
+
+- Pass a nonempty painter, finite positive dimensions and scale, and at most 16,384 pixels on each output axis. Invalid input throws `std::invalid_argument`.
+- Balance clips and transforms before returning. An unmatched push throws `std::logic_error`. Let the framework call `Finish()` and never retain the context. Exceptions from your painter propagate.
+- Render on the application thread on Android and Web. Use any prepared text layouts on their creating thread.
+
+Check `Succeeded()` before reading the bitmap. Across rendering and capture APIs, `SnapshotError::Unavailable` means there is no frame or target to capture, `UnsupportedContent` means the target cannot reproduce the content, and `BackendFailure` means the renderer could not produce the pixels.
+
+See [preview and PNG export](/docs/guides/graphics/#preview-and-export-the-same-design) for one painter shared with a `Canvas`. For repeated exports from a single recording, use [`Drawing::RenderBitmap`](/docs/reference/paint/#record-and-replay-a-drawing).
 
 ## Load and inspect pixels
 
@@ -51,4 +70,4 @@ View ThumbnailPreview(const Bitmap& bitmap) {
 }
 ```
 
-The [Bitmap editor source](https://github.com/HuxerUI/HuxerUI/tree/58a67b511af1ea55df7630018bf8a5dccdfef38c/examples/bitmap) shows how to load, crop, and save an image to the application's temporary storage. To capture pixels from a live producer, see [ExternalTexture snapshots](/docs/reference/external-texture/#capture-pixels).
+The [Bitmap editor source](https://github.com/HuxerUI/HuxerUI/tree/06900e767fbb6ad826b4b51f978186914291459b/examples/bitmap) shows how to load, crop, and save an image to the application's temporary storage. To capture pixels from a live producer, see [ExternalTexture snapshots](/docs/reference/external-texture/#capture-pixels).
