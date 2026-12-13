@@ -28,6 +28,13 @@ export default defineConfig({
         baseUrl: "https://github.com/HuxerUI/huxerui.github.io/edit/main/",
       },
       customCss: ["./src/styles/starlight.css"],
+      expressiveCode: {
+        styleOverrides: {
+          borderRadius: "7px",
+          borderWidth: "1px",
+          borderColor: "var(--sl-color-gray-5)",
+        },
+      },
       components: {
         Header: "./src/components/DocsHeader.astro",
         PageTitle: "./src/components/DocsPageTitle.astro",
