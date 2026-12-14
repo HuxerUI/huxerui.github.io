@@ -109,6 +109,7 @@ Invalid identifiers, empty or malformed resolved descriptions, or preferred trig
 ```cpp compile="global-shortcuts"
 #include <huxerui/huxerui.h>
 #include <string>
+#include <vector>
 
 using namespace huxerui;
 
@@ -120,6 +121,24 @@ void InstallGlobalShortcuts(ApplicationContext&) {
       application.OpenWindow([] { return Text("Quick capture"); });
     }
   });
+}
+
+Task<void> BindQuickCapture(GlobalShortcutHandle shortcuts, State<std::string> status) {
+  std::vector<GlobalShortcut> desired;
+  desired.push_back(GlobalShortcut{
+      .identifier = "quick_capture",
+      .description = "Open Quick Capture",
+      .preferred_trigger = KeyCombination{
+          .key = Key::K,
+          .modifiers = {.shift = true, .control = true},
+      },
+  });
+  const auto results = co_await shortcuts.SetShortcutsAsync(desired);
+  if (!results.empty() && results.front().status == GlobalShortcutStatus::Bound) {
+    status = "Bound: " + results.front().trigger_description;
+  } else {
+    status = "Shortcut not bound";
+  }
 }
 
 [[huxerui::composable]]
@@ -134,23 +153,7 @@ View GlobalShortcutPanel() {
   return Column {
     Text(capabilities.available ? "Global shortcuts available" : "Global shortcuts unavailable"),
     Button("Bind Ctrl+Shift+K").OnClick([tasks, shortcuts, status] {
-      tasks.Launch([shortcuts, status]() -> Task<void> {
-        const auto results = co_await shortcuts.SetShortcutsAsync({
-            GlobalShortcut{
-                .identifier = "quick_capture",
-                .description = "Open Quick Capture",
-                .preferred_trigger = KeyCombination{
-                    .key = Key::K,
-                    .modifiers = {.shift = true, .control = true},
-                },
-            },
-        });
-        if (!results.empty() && results.front().status == GlobalShortcutStatus::Bound) {
-          status = "Bound: " + results.front().trigger_description;
-        } else {
-          status = "Shortcut not bound";
-        }
-      });
+      tasks.Launch(BindQuickCapture(shortcuts, status));
     }),
     Button("Clear shortcuts").OnClick([tasks, shortcuts, status] {
       tasks.Launch([shortcuts, status]() -> Task<void> {
