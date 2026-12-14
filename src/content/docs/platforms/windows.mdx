@@ -23,7 +23,7 @@ Validate custom chrome, DPI transitions, IME placement, HWND slicing, and assist
 
 ## System capability boundaries
 
-Local notifications require explicit windows::RegisterLocalNotifications before RunApplication, with a stable app ID and CLSID. URL integration similarly uses windows::RegisterUrlScheme. Both are application-entry responsibilities, not hidden CMake metadata. Notification clicks enter OnActivation, including process-launch clicks. Windows 7 compatibility does not provide notifications.
+Local notifications require explicit windows::RegisterLocalNotifications before RunApplication, with a stable app ID and CLSID. URL integration similarly uses windows::RegisterUrlScheme. Both are application-entry responsibilities, not hidden CMake metadata. Notification clicks enter OnActivation, including process-launch clicks. Windows 7 compatibility does not provide notifications. Desktop global shortcuts use Win32 `RegisterHotKey` on the application thread without installing low-level keyboard hooks.
 
 See [Local notifications](/docs/guides/local-notifications/) for shared usage and platform configuration, and [System API](/docs/reference/system/) for exact contracts.
 

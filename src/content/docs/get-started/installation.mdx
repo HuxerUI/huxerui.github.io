@@ -21,18 +21,18 @@ Platform builds also require their platform SDK: Visual Studio on Windows, Xcode
 
 Install the SDK for your **development host**. When targeting Android from a desktop, use the desktop archive. The Android arm64-v8a archive runs the CLI in Termux.
 
-The installers select the latest published release by default. To match this manual, use **0.7.0**. Download and review the appropriate installer from [the v0.7.0 release](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.7.0), then run it from the download directory.
+The installers select the latest published release by default. To match this manual, use **0.7.1**. Download and review the appropriate installer from [the v0.7.1 release](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.7.1), then run it from the download directory.
 
 **Windows PowerShell**
 
 ```powershell
-.\install.ps1 -Version 0.7.0
+.\install.ps1 -Version 0.7.1
 ```
 
 **macOS, Linux, and Android (Termux)**
 
 ```bash
-sh install.sh --version 0.7.0
+sh install.sh --version 0.7.1
 ```
 
 On Linux and Termux, the installer normally writes `HUXERUI_HOME` and the SDK path to `~/.bashrc` or `~/.zshrc`. On macOS it uses `~/.bash_profile` or `~/.zprofile`. Other shells default to `~/.profile`. Open a new terminal and check `huxerui --version`.
@@ -45,7 +45,7 @@ To build the framework from source, check out the commit used for this manual an
 
 ```bash
 git clone https://github.com/HuxerUI/HuxerUI.git
-git -C HuxerUI checkout 06900e767fbb6ad826b4b51f978186914291459b
+git -C HuxerUI checkout 1f43b857ac394ba02df8af9575bbf60acedcbc05
 ```
 
 For a host-only CMake package, configure from a supported developer environment. On Windows use an MSVC Developer PowerShell with Ninja available; on macOS use Xcode command-line tools; Linux requires the GTK/system dependencies in its platform guide:
@@ -65,7 +65,7 @@ For a C++ modules project across desktop, mobile, or Web, see [C++ Modules and m
 ## Select an SDK
 
 The CLI first honors an explicit `HUXERUI_HOME` and otherwise discovers the SDK relative to its own executable.
-Use `huxerui sdk list` and `huxerui sdk use 0.7.0` in a managed installation. Use `HUXERUI_HOME` to point the CLI at a manually extracted SDK, or `--sdk <path>` to select an SDK or source checkout for one build.
+Use `huxerui sdk list` and `huxerui sdk use 0.7.1` in a managed installation. Use `HUXERUI_HOME` to point the CLI at a manually extracted SDK, or `--sdk <path>` to select an SDK or source checkout for one build.
 
 ```powershell
 $env:HUXERUI_HOME = "D:\Environment\HuxerUI"

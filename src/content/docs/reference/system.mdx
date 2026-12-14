@@ -1,6 +1,6 @@
 ---
 title: System capabilities API
-description: Permission states, local notifications, and explicit Windows application registration.
+description: Permission states, local notifications, desktop global shortcuts, and explicit Windows application registration.
 ---
 
 Declared by `<huxerui/system.h>` in `huxerui`; Windows entry functions are in `huxerui::windows`. Shared declarations are available on every platform, but an available C++ type does not establish platform support.
@@ -40,7 +40,7 @@ Use [ApplicationHandle](/docs/reference/app/#permission-requests) to check, requ
 | Web | Browser support determines camera, microphone, and geolocation queries. Prompts for those features come from browser acquisition APIs. Notification requests require active user interaction. |
 | Linux | Standalone permission requests are unavailable. Location authorization can be part of a platform portal session. |
 
-For the full check/request/settings matrix and platform declarations, see the [framework permission contract](https://github.com/HuxerUI/HuxerUI/blob/06900e767fbb6ad826b4b51f978186914291459b/docs/design/permissions.md).
+For the full check/request/settings matrix and platform declarations, see the [framework permission contract](https://github.com/HuxerUI/HuxerUI/blob/1f43b857ac394ba02df8af9575bbf60acedcbc05/docs/design/permissions.md).
 
 `LocalNotificationCapabilities` reports five independent booleans: `can_show`, `can_schedule`, `can_cancel`, `can_activate`, and `can_use_templates`. Check the operation you intend to offer. Capabilities do not grant permission, prove a template exists, or guarantee visibility.
 
@@ -81,6 +81,90 @@ Invalid identifiers, text, payloads, or a nonfuture delivery time throw `std::in
 `NotificationActivation { identifier, data }` is an ApplicationActivation alternative for the primary notification interaction. It enters `OnActivation`, including when the interaction launches the process. Dismissals and custom actions are not represented. Validate identifiers, data shape, and authorization before routing to a document or account.
 
 See the [complete notification workflow](/docs/guides/local-notifications/).
+
+## Desktop global shortcuts
+
+Obtain `UseApplication().GlobalShortcuts()` to declare OS-sanctioned system-wide shortcuts on desktop platforms without installing low-level keyboard hooks. Global shortcuts belong to the application Runtime and remain active independently of individual `UiWindow` lifetimes, including windowless system-tray workflows.
+
+`GlobalShortcutCapabilities` reports two booleans: `available` (whether the host can register global shortcuts) and `system_managed_bindings` (whether the operating system owns and may modify bindings outside the application, such as the Linux Wayland XDG `GlobalShortcuts` portal). Both flags are false on unsupported hosts and after Runtime retirement.
+
+| Type | Key fields and contract |
+| --- | --- |
+| `GlobalShortcut` | `identifier` (unique nonempty UTF-8 string without embedded nulls), `description` (`StringVariant` resolved against the effective resource configuration when `SetShortcutsAsync` runs), and optional `preferred_trigger` (`KeyCombination` hint). |
+| `GlobalShortcutBinding` | `identifier`, `status` (`GlobalShortcutStatus`), optional `trigger` (`KeyCombination` when exposed directly by the host), and human-readable `trigger_description` for UI display. |
+| `GlobalShortcutActivation` | `identifier` for one non-repeating system-wide activation delivered on the application thread. |
+
+`GlobalShortcutStatus` is `Bound`, `Unbound`, `Conflict`, `Unsupported`, `Denied`, `Unavailable`, or `Failed`.
+
+| `GlobalShortcutHandle` method | Return and behavior |
+| --- | --- |
+| `Capabilities()` | Returns the current `GlobalShortcutCapabilities` snapshot. |
+| `Bindings()` | Returns the most recently reported `std::vector<GlobalShortcutBinding>` and subscribes the current scope during composition to updates from `SetShortcutsAsync`, `ClearAsync`, and external system-managed binding changes. |
+| `SetShortcutsAsync(shortcuts)` | Replaces the application's declared shortcut set in submission order and resolves to one `GlobalShortcutBinding` per entry. Preserves unchanged active bindings when supported. Resolves cleanly with `Unavailable` per entry on unsupported or disconnected hosts without throwing. |
+| `ClearAsync()` | Idempotently unregisters every global shortcut owned by the application. |
+| `OnActivated(handler)` | Installs the application's single non-empty activation callback, normally from an `ApplicationHook`. |
+
+Invalid identifiers, empty or malformed resolved descriptions, or preferred triggers using `Key::Unknown`, modifier/lock keys, or invalid enum values throw `std::invalid_argument`. Calling mutating or handler methods from another thread or context—or installing a second `OnActivated` handler—throws `std::logic_error`. All registered shortcuts unregister automatically when the Runtime retires.
+
+```cpp compile="global-shortcuts"
+#include <huxerui/huxerui.h>
+#include <string>
+
+using namespace huxerui;
+
+void InstallGlobalShortcuts(ApplicationContext&) {
+  auto application = UseApplication();
+  auto shortcuts = application.GlobalShortcuts();
+  shortcuts.OnActivated([application](const GlobalShortcutActivation& activation) {
+    if (activation.identifier == "quick_capture") {
+      application.OpenWindow([] { return Text("Quick capture"); });
+    }
+  });
+}
+
+[[huxerui::composable]]
+View GlobalShortcutPanel() {
+  auto application = UseApplication();
+  auto tasks = UseTaskScope();
+  auto status = UseState(std::string{"Not registered"});
+  auto shortcuts = application.GlobalShortcuts();
+  const auto capabilities = shortcuts.Capabilities();
+  const auto bindings = shortcuts.Bindings();
+
+  return Column {
+    Text(capabilities.available ? "Global shortcuts available" : "Global shortcuts unavailable"),
+    Button("Bind Ctrl+Shift+K").OnClick([tasks, shortcuts, status] {
+      tasks.Launch([shortcuts, status]() -> Task<void> {
+        const auto results = co_await shortcuts.SetShortcutsAsync({
+            GlobalShortcut{
+                .identifier = "quick_capture",
+                .description = "Open Quick Capture",
+                .preferred_trigger = KeyCombination{
+                    .key = Key::K,
+                    .modifiers = {.shift = true, .control = true},
+                },
+            },
+        });
+        if (!results.empty() && results.front().status == GlobalShortcutStatus::Bound) {
+          status = "Bound: " + results.front().trigger_description;
+        } else {
+          status = "Shortcut not bound";
+        }
+      });
+    }),
+    Button("Clear shortcuts").OnClick([tasks, shortcuts, status] {
+      tasks.Launch([shortcuts, status]() -> Task<void> {
+        co_await shortcuts.ClearAsync();
+        status = "Cleared";
+      });
+    }),
+    Text(status),
+    Text::Format("Tracked bindings: {}", bindings.size()),
+  }.With(Spacing(8.0F));
+}
+```
+
+Windows registers shortcuts through `RegisterHotKey`; macOS uses Carbon `RegisterEventHotKey` (no Accessibility permission required); Linux prefers the XDG Desktop Portal `GlobalShortcuts` interface with an X11 `XGrabKey` fallback. Android, iOS, and Web report unavailable capabilities.
 
 ## Windows registration
 

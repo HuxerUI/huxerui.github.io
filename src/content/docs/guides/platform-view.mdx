@@ -54,7 +54,7 @@ Platform differences are acceptable only when documented by the component that r
 
 On Linux, include `<huxerui/linux/platform_registry.h>` and register `linux::PlatformViewFactory<Properties, Instance>` in the application hook. The factory receives a borrowed `GtkWindow*`. In the retained instance, hold a strong GObject reference to an unparented `GtkWidget`, such as a `GtkEntry`. HuxerUI parents it and applies placement and visibility. A widget with its own `GdkSurface`, such as a `GtkWindow`, cannot be the embedded root.
 
-Keep creation, property updates, GTK signal delivery, and disposal on the application thread. The [Linux text-field example](https://github.com/HuxerUI/HuxerUI/blob/06900e767fbb6ad826b4b51f978186914291459b/examples/platform_view/platform_text_field_linux.cpp) shows how to connect a controlled text value and avoid emitting a redundant edit during a property update.
+Keep creation, property updates, GTK signal delivery, and disposal on the application thread. The [Linux text-field example](https://github.com/HuxerUI/HuxerUI/blob/1f43b857ac394ba02df8af9575bbf60acedcbc05/examples/platform_view/platform_text_field_linux.cpp) shows how to connect a controlled text value and avoid emitting a redundant edit during a property update.
 
 ## Choose PlatformView or ExternalTexture
 

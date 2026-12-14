@@ -389,4 +389,17 @@ static_assert(requires(std::vector<MenuItem> menus, std::function<void()> action
   { MenuItem("Save", std::move(action)).Shortcut(Key::S, KeyModifiers{.control = true}) } -> std::same_as<MenuItem>;
 });
 
+static_assert(KeyCombination{}.key == Key::Unknown);
+static_assert(GlobalShortcutStatus::Bound != GlobalShortcutStatus::Conflict);
+static_assert(GlobalShortcutStatus::Denied != GlobalShortcutStatus::Unavailable);
+static_assert(requires(ApplicationHandle app, GlobalShortcutHandle shortcuts, std::vector<GlobalShortcut> entries,
+                       std::function<void(const GlobalShortcutActivation&)> on_activated) {
+  { app.GlobalShortcuts() } -> std::same_as<GlobalShortcutHandle>;
+  { shortcuts.Capabilities() } -> std::same_as<GlobalShortcutCapabilities>;
+  { shortcuts.Bindings() } -> std::same_as<std::vector<GlobalShortcutBinding>>;
+  { shortcuts.SetShortcutsAsync(std::move(entries)) } -> std::same_as<Task<std::vector<GlobalShortcutBinding>>>;
+  { shortcuts.ClearAsync() } -> std::same_as<Task<void>>;
+  shortcuts.OnActivated(std::move(on_activated));
+});
+
 } // namespace

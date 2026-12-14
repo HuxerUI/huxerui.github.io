@@ -18,6 +18,7 @@ Declared by `<huxerui/event.h>`.
 - `TransformInputEvent`: one host-recognized trackpad increment with window-local `position` and `pan` in DIPs, multiplicative `scale` (default 1), clockwise `rotation` in radians, `device_kind` (default `Trackpad`), and keyboard modifiers.
 - `TransformInputPhase`: `Begin` selects the target, `Update` supplies changes, and `End` or `Cancel` closes the session. Direct touch contacts use pointer input. Applications consume [`TransformEvent`](/docs/reference/gesture/#transform-events) for both sources.
 - `Key`: portable key identity, including navigation keys such as `Tab`, `Enter`, and `ArrowLeft`, letters, digits, function keys, keypad keys, and left/right modifier keys.
+- `KeyCombination`: combines one portable `Key` (`key`, defaulting to `Key::Unknown`) with required `KeyModifiers` (`modifiers`), used by desktop APIs such as [GlobalShortcut](/docs/reference/system/#desktop-global-shortcuts).
 - `KeyEventType`: `Down` or `Up`; `KeyModifiers` carries Shift, Control, Alt, and Meta flags.
 - `KeyEvent`: type, key, text, modifiers, and repeat state.
 - `BackPhase`: `Begin`, `Update`, `Cancel`, or `Commit`; `BackEvent` carries phase and progress.

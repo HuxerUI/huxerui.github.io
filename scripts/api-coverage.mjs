@@ -57,15 +57,15 @@ export const components = [
 
 export const modules = [
   { page: "stream", headers: ["stream.h"], symbols: ["IoErrorCode", "IoError", "IoResult", "InputStream", "OutputStream", "AsyncInputStream", "AsyncOutputStream", "RandomAccessStream"] },
-  { page: "system", headers: ["system.h"], symbols: ["Permission", "PermissionStatus", "PermissionSettingsTarget", "Limited", "SystemDisabled", "LocalNotification", "LocalNotificationHandle", "NotificationActivation", "LocalNotificationCapabilities", "LocalNotificationOperationStatus", "TemplateNotificationPresentation"] },
+  { page: "system", headers: ["system.h"], symbols: ["Permission", "PermissionStatus", "PermissionSettingsTarget", "Limited", "SystemDisabled", "LocalNotification", "LocalNotificationHandle", "NotificationActivation", "LocalNotificationCapabilities", "LocalNotificationOperationStatus", "TemplateNotificationPresentation", "GlobalShortcutCapabilities", "GlobalShortcutStatus", "GlobalShortcut", "GlobalShortcutBinding", "GlobalShortcutActivation", "GlobalShortcutHandle"] },
   { page: "bitmap", headers: ["bitmap.h"], symbols: ["Bitmap", "CanvasPainter", "SnapshotError", "PixelFormat", "ImageEncodeOptions", "Render", "FromRgba8", "CopyPixels", "Crop", "Resize", "Transform", "EncodeAsync", "SaveAsync"] },
   { page: "system-task", headers: ["system_task.h"], symbols: ["BackgroundTask", "ContinuedTask", "OngoingTask", "TaskState", "TaskStopped", "ScheduleAsync", "RequestStop", "Cleanup"] },
   { page: "testing", headers: ["testing/ui_test.h"], symbols: ["UiTest", "UiTestOptions", "UiSelector", "UiSemanticSelector", "UiNodeQuery", "UiSemanticQuery", "UiSnapshot", "UiTestFailure", "UiScrollOptions", "PumpAndSettle", "SendTransform", "ScrollUntil", "UpdateWindowLifecycleState"] },
   { page: "data", headers: ["data.h"], symbols: ["Bytes", "Uri", "Result", "BufferReference"] },
   { page: "gesture", headers: ["gesture.h"], symbols: ["GestureSettings", "MultiTapGesture", "LongPressGesture", "DragGesture", "TransformGesture", "TransformEvent", "TransformEvents", "pointer_count", "DragSource", "DropTarget"] },
   { page: "animation", headers: ["animation.h"], symbols: ["Easing", "CubicBezierCurve", "AnimationSpec", "KeyframeSpec", "MotionController", "Transition", "SceneTransitionHandle", "RunFromView", "TransitionSpec", "TransitionContext", "TransitionFrame", "SharedElement", "SharedBounds", "UseSharedTransition"] },
-  { page: "app", headers: ["app.h", "window.h"], symbols: ["Application", "AppOptions", "show_composition_error_details", "ApplicationActivation", "ApplicationLifecycleState", "ApplicationHandle", "ApplicationContext", "ApplicationHook", "WindowContext", "WindowHook", "UseService", "ProcessMetrics", "Runtime", "UiWindow", "OffscreenSession", "CreateOffscreenSession", "SendTransformInput", "HandleTransformInput"] },
-  { page: "event", headers: ["event.h"], symbols: ["InteractionState", "InteractionEvent", "PointerEvent", "ScrollInputEvent", "Trackpad", "TransformInputEvent", "TransformInputPhase", "KeyEvent", "BackEvent", "ViewEvents", "EventEmitter", "UseEvents"] },
+  { page: "app", headers: ["app.h", "window.h"], symbols: ["Application", "AppOptions", "show_composition_error_details", "ApplicationActivation", "ApplicationLifecycleState", "ApplicationHandle", "ApplicationContext", "ApplicationHook", "WindowContext", "WindowHook", "UseService", "ProcessMetrics", "Runtime", "UiWindow", "OffscreenSession", "CreateOffscreenSession", "SendTransformInput", "HandleTransformInput", "GlobalShortcuts"] },
+  { page: "event", headers: ["event.h"], symbols: ["InteractionState", "InteractionEvent", "PointerEvent", "ScrollInputEvent", "Trackpad", "TransformInputEvent", "TransformInputPhase", "KeyCombination", "KeyEvent", "BackEvent", "ViewEvents", "EventEmitter", "UseEvents"] },
   { page: "external-texture", headers: ["external_texture.h"], symbols: ["ExternalTexture"] },
   { page: "file", headers: ["file.h", "file_drop.h"], symbols: ["FileType", "File", "FileReference", "FileAccessMode", "FileOpenMode", "OpenRandomAccess", "FilePickerFilter", "FilePicker", "AppDirectories"] },
   { page: "geometry", headers: ["color.h", "geometry.h"], symbols: ["Color", "Axis", "Point", "Size", "Rect", "CornerRadii", "Transform2D", "EdgeInsets", "Constraints"] },
@@ -219,6 +219,11 @@ export const declarationContracts = [
     declarations: [
       "Task<LocalNotificationOperationStatus> ShowAsync(LocalNotification notification) const;",
       "Task<LocalNotificationOperationStatus> CancelAsync(std::string_view identifier) const;",
+      "GlobalShortcutCapabilities Capabilities() const;",
+      "std::vector<GlobalShortcutBinding> Bindings() const;",
+      "Task<std::vector<GlobalShortcutBinding>> SetShortcutsAsync(std::vector<GlobalShortcut> shortcuts) const;",
+      "Task<void> ClearAsync() const;",
+      "void OnActivated(std::function<void(const GlobalShortcutActivation&)> handler) const;",
     ],
   },
   {
@@ -340,6 +345,7 @@ export const memberContracts = [
     "WindowHandle OpenWindow(ViewFactory content, WindowOptions options = {}) const;",
     "OffscreenSession CreateOffscreenSession(ViewFactory content, Size viewport, std::optional<ResourceConfiguration> resources = {}) const;",
     "const std::optional<ApplicationActivation>& StartupActivation() const noexcept;",
+    "GlobalShortcutHandle GlobalShortcuts() const;",
     "Task<bool> OpenPermissionSettingsAsync(Permission permission, PermissionSettingsTarget target = PermissionSettingsTarget::Application) const;",
   ] },
   { header: "app.h", type: "OffscreenSession", declarations: [

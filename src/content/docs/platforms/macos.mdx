@@ -21,7 +21,7 @@ The website's cross-platform contract checks do not substitute for AppKit access
 
 ## System capability boundaries
 
-Local notifications use User Notifications for authorization, showing, scheduling, cancellation and primary activation. Default presentation is supported; template requests return Unavailable. Notification clicks enter OnActivation even when launching the process.
+Local notifications use User Notifications for authorization, showing, scheduling, cancellation and primary activation. Default presentation is supported; template requests return Unavailable. Notification clicks enter OnActivation even when launching the process. Desktop global shortcuts use Carbon `RegisterEventHotKey`, so applications do not need macOS Accessibility permissions.
 
 See [Local notifications](/docs/guides/local-notifications/) for shared usage and platform configuration, and [System API](/docs/reference/system/) for exact contracts.
 

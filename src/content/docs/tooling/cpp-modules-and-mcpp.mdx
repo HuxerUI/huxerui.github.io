@@ -77,7 +77,7 @@ A project can export a component from another module unit, import it into its ap
 
 Headers libraries using `--build-system cmake,mcpp` declare their exported namespace in `[package.metadata.huxerui]` and point `[lib] path` to `modules/<package>.cppm`. `mcpp build` regenerates that interface automatically as headers change (set `cpp_modules_gen = false` to maintain it manually, or map required preprocessor macros as typed constants in a `<module>.macros` unit under `modules/macros.cppm`). Run `huxerui doctor` in a library root to inspect its exported module name without building.
 
-The maintained [module examples](https://github.com/HuxerUI/HuxerUI/tree/06900e767fbb6ad826b4b51f978186914291459b/buildtools/mcpp/examples) cover minimal imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. They are source examples rather than browser previews.
+The maintained [module examples](https://github.com/HuxerUI/HuxerUI/tree/1f43b857ac394ba02df8af9575bbf60acedcbc05/buildtools/mcpp/examples) cover minimal imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. They are source examples rather than browser previews.
 
 ## Resources and packaging
 

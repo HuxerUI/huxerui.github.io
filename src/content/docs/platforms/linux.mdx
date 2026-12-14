@@ -30,13 +30,25 @@ Use `<huxerui/linux/platform_registry.h>` to [embed GTK widgets](/docs/guides/pl
 
 `huxerui package linux` builds an AppImage. Use `--format deb` or `--format rpm` for native packages. For mcpp builds that should link the host distribution's shared GTK libraries rather than xlings payloads, pass `--sysroot path:/ --mode system` (see [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/#resources-and-packaging)). Check [format-specific prerequisites](/docs/tooling/cli/#package-artifacts) when preparing a distribution build host.
 
+The target distribution provides glibc, the ELF loader, the system C++ runtime, graphics drivers, and the desktop stack (GTK 4.14+, libepoxy, Pango, Cairo, GIO, and libsoup 3). AppImages bundle other shared libraries needed by the application or its plug-ins—even when the build host's desktop stack also uses them—while DEB and RPM leave desktop-stack transitive dependencies to the distribution. Build releases on your minimum supported environment, inspect the printed `GLIBC`, `GLIBCXX`, and `CXXABI` versions, and test an AppImage on a second distribution by extracting it (`./MyApp.AppImage --appimage-extract`) and running `env -u LD_LIBRARY_PATH LD_BIND_NOW=1 ./squashfs-root/AppRun` (exercising plug-ins as well so their shared libraries load).
+
 ## Verification boundary
 
 Linux application runtime behavior requires the matching GTK desktop environment. The website's Web and public-header checks do not certify Linux IME, display-server integration, graphics drivers, tray behavior, or assistive technology.
 
 ## System capability boundaries
 
-Official Linux SDK binaries require glibc 2.38 or later alongside the documented GTK and system dependencies. Builds on Ubuntu 24.04 do not establish validation on every distribution meeting that baseline. The shared local-notification capability is currently unavailable.
+Official Linux SDK binaries support `x86_64` and `aarch64` and require glibc 2.38 or later, a compatible C++ runtime, and GTK 4.14 or later.
+
+| Distribution | Minimum reference version | Validation |
+| --- | --- | --- |
+| Ubuntu | 24.04 LTS | Official SDK build and CI validation on both architectures |
+| Debian | 13 | Lib-Office AppImage launch verified on `x86_64` |
+| Fedora | 40 | Expected to work based on distribution packages |
+| Linux Mint | 22 | Expected to work based on the Ubuntu 24.04 package base |
+| Arch Linux | Rolling release | Expected to work with up-to-date packages |
+
+Other glibc-based distributions meeting the same requirements may also work, and packaged applications can require a newer glibc than the SDK's 2.38 floor depending on their build environment. Desktop global shortcuts prefer the XDG Desktop Portal `GlobalShortcuts` interface (where `system_managed_bindings` is true) with an X11 `XGrabKey` fallback. The shared local-notification capability is currently unavailable.
 
 See [Local notifications](/docs/guides/local-notifications/) for shared usage and platform configuration, and [System API](/docs/reference/system/) for exact contracts.
 

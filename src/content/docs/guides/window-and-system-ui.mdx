@@ -158,3 +158,9 @@ InstallTray belongs in application_hooks; TrayShell is used by the application's
 The tray presentation is shared across the application. A component cleanup should not hide a presentation that may have been replaced elsewhere. Explicitly hide it when application policy no longer needs it, or let application shutdown retire it. Keep an explicit Quit action available.
 
 Tray availability depends on the host, especially Linux desktop status-item support. Mobile and browser applications need a normal in-app entry point instead. `WindowOptions::minimum_size` requests a desktop minimum client size; it does not clamp actual WindowMetrics or pretend a mobile viewport is larger.
+
+## Register desktop global shortcuts
+
+Use `UseApplication().GlobalShortcuts()` when a desktop application needs system-wide hotkeys that work while no window is focused—or while running windowless from a system tray icon. Install the single `OnActivated` callback in an `ApplicationHook`, then declare the complete shortcut set with `SetShortcutsAsync(...)`.
+
+Inspect `GlobalShortcutHandle::Capabilities()` before offering shortcut configuration in settings, and read `Bindings()` inside composition to show the effective host-assigned trigger (`trigger_description`) and per-item status (`Bound`, `Conflict`, `Denied`, `Unbound`, `Unsupported`, `Unavailable`, or `Failed`). On Linux Wayland desktops using the XDG `GlobalShortcuts` portal (`system_managed_bindings` is true), treat `preferred_trigger` as a hint because the user may reassign or clear shortcuts in system settings. See [Desktop global shortcuts](../../reference/system/#desktop-global-shortcuts) for the full API and a compiled example.
