@@ -110,6 +110,16 @@ target_link_libraries(my_target PRIVATE HuxerUI::huxerui_static)
 Use `HuxerUI::huxerui` when the host platform and package use the shared library form.
 Application projects should prefer `huxerui_add_app`, which also enables scope code generation and resource packaging.
 
+## IDE support
+
+Official editor plugins live in [IDE-Plugins](https://github.com/HuxerUI/IDE-Plugins). They work with either an installed HuxerUI SDK or a source checkout, providing CMake and mcpp project creation, SDK management, multi-platform build/run/debug, `[[huxerui::composable]]` and resource completion, and live desktop `View` previews (SDK 0.6.0 or later with a desktop C++ toolchain).
+
+| IDE | Version | Install | Documentation |
+| --- | --- | --- | --- |
+| Visual Studio Code | 1.96+ | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=huxerui.huxerui) | [VS Code guide](https://github.com/HuxerUI/IDE-Plugins/blob/main/VSCode/README.md) |
+| CLion and Android Studio | CLion 2024.3+ / Android Studio 2024.3.1+ | Search **HuxerUI** in **Settings → Plugins → Marketplace** | [JetBrains guide](https://github.com/HuxerUI/IDE-Plugins/blob/main/JetBrains/README.md) |
+| Zed | 0.205+ | `zed: install dev extension` (or Zed Extensions once published) | [Zed guide](https://github.com/HuxerUI/IDE-Plugins/blob/main/Zed/README.md) |
+
 ## Next
 
 [Create a project](/docs/get-started/create-a-project/) with the CLI, or continue to [DSL fundamentals](/docs/dsl/fundamentals/) if an application shell already exists.

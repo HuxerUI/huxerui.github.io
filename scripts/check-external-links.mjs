@@ -41,7 +41,7 @@ async function check(url) {
   for (let attempt = 0; attempt < 2; ++attempt) {
     try {
       let response = await request(url, "HEAD");
-      if (response.status === 405 || response.status === 501) {
+      if (response.status === 404 || response.status === 405 || response.status === 501) {
         response = await request(url, "GET");
       }
       if (response.status < 500 && response.status !== 404 && response.status !== 410) {
