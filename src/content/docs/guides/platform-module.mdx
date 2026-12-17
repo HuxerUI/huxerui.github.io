@@ -106,4 +106,4 @@ Android uses HuxerUIBufferReference.wrap with a direct ByteBuffer. The current p
 
 Apple exposes HUXBufferReference (Swift BufferReference) with a retained owner and scoped unsafe-byte access. Windows/Linux C++ factories can receive BufferReference directly. Web payload bridges reject it; do not simulate zero-copy by encoding a large buffer to JSON.
 
-See [BufferReference](/docs/reference/data/#bufferreference) for construction, slicing and equality, and the [buffer analysis source](https://github.com/HuxerUI/HuxerUI/tree/1f43b857ac394ba02df8af9575bbf60acedcbc05/examples/buffer_reference) for a real platform producer.
+See [BufferReference](/docs/reference/data/#bufferreference) for construction, slicing and equality, and the [buffer analysis source](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/buffer_reference) for a real platform producer.

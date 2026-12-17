@@ -9,8 +9,11 @@ iOS support targets iOS 15 and later. The SDK and generated project configure CM
 
 ```bash
 huxerui setup ios
+huxerui signing ios
 huxerui run ios
 ```
+
+For physical devices, inspect local teams, certificates, and provisioning profiles with `huxerui signing ios`, pass `--team <team-id>` (or configure `platform/ios/Config/Local.xcconfig`), and export signed `.ipa` archives with `huxerui package ios` (see [CLI packaging](/docs/tooling/cli/#package-artifacts)).
 
 UIKit delivers touch, keyboard, `UITextInput`, accessibility, activation, lifecycle, file picking, HTTP, and display-link scheduling to the shared runtime. Safe-area, edge-to-edge, and software-keyboard policies (`WindowOptions::keyboard_avoidance`, `AvoidKeyboard`, and `WindowHandle::KeyboardBounds()`) use the same `WindowOptions`, `WindowMetrics`, `SafeAreaPadding`, and `SystemBarsAppearance` contracts as Android.
 

@@ -21,23 +21,25 @@ Platform builds also require their platform SDK: Visual Studio on Windows, Xcode
 
 Install the SDK for your **development host**. When targeting Android from a desktop, use the desktop archive. The Android arm64-v8a archive runs the CLI in Termux.
 
-The installers select the latest published release by default. To match this manual, use **0.7.1**. Download and review the appropriate installer from [the v0.7.1 release](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.7.1), then run it from the download directory.
+The installers select the latest published release by default. To match this manual, use **0.8.0**. Download and review the appropriate installer from [the v0.8.0 release](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.8.0), then run it from the download directory.
 
 **Windows PowerShell**
 
 ```powershell
-.\install.ps1 -Version 0.7.1
+.\install.ps1 -Version 0.8.0
 ```
+
+To build applications compatible with Windows 7 SP1 (with Platform Update), install the Windows 7 compatibility SDK (`huxerui-sdk-0.8.0-windows-win7-x86_64.zip`, static CRT `/MT` with YY-Thunks) using `.\install.ps1 -Version 0.8.0 -Win7` (pass a separate `-Prefix` to keep it alongside the default Windows 10+ SDK).
 
 **macOS, Linux, and Android (Termux)**
 
 ```bash
-sh install.sh --version 0.7.1
+sh install.sh --version 0.8.0
 ```
 
 On Linux and Termux, the installer normally writes `HUXERUI_HOME` and the SDK path to `~/.bashrc` or `~/.zshrc`. On macOS it uses `~/.bash_profile` or `~/.zprofile`. Other shells default to `~/.profile`. Open a new terminal and check `huxerui --version`.
 
-You can also extract an archive from [Downloads](/downloads/) and add its `bin` directory to `PATH`. Keep the archive's directory structure intact. On desktop hosts, `xlings install huxerui -y` is another installation option.
+Each release archive from [Downloads](/downloads/) also bundles its platform installer (`install.cmd` and `install.ps1` on Windows; `install.sh` on macOS, Linux, and Android). Extract the archive and run the bundled installer with no arguments for the default prefix, pass a destination path, or pass `.` to register the extracted directory in place. On desktop hosts, `xlings install huxerui -y` is another installation option.
 
 ## Build the documented revision
 
@@ -45,7 +47,7 @@ To build the framework from source, check out the commit used for this manual an
 
 ```bash
 git clone https://github.com/HuxerUI/HuxerUI.git
-git -C HuxerUI checkout 1f43b857ac394ba02df8af9575bbf60acedcbc05
+git -C HuxerUI checkout 0c263e509c9ebdf51222174e546b08bf674c5c0b
 ```
 
 For a host-only CMake package, configure from a supported developer environment. On Windows use an MSVC Developer PowerShell with Ninja available; on macOS use Xcode command-line tools; Linux requires the GTK/system dependencies in its platform guide:
@@ -65,7 +67,7 @@ For a C++ modules project across desktop, mobile, or Web, see [C++ Modules and m
 ## Select an SDK
 
 The CLI first honors an explicit `HUXERUI_HOME` and otherwise discovers the SDK relative to its own executable.
-Use `huxerui sdk list` and `huxerui sdk use 0.7.1` in a managed installation. Use `HUXERUI_HOME` to point the CLI at a manually extracted SDK, or `--sdk <path>` to select an SDK or source checkout for one build.
+Use `huxerui sdk list` and `huxerui sdk use 0.8.0` in a managed installation. Use `HUXERUI_HOME` to point the CLI at a manually extracted SDK, or `--sdk <path>` to select an SDK or source checkout for one build.
 
 ```powershell
 $env:HUXERUI_HOME = "D:\Environment\HuxerUI"

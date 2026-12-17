@@ -43,58 +43,54 @@ add_subdirectory(path/to/HuxerUI build/huxerui EXCLUDE_FROM_ALL)
 
 ## Define an application
 
-`huxerui_add_app` creates the platform-appropriate application target, links HuxerUI, enables composable code generation, and attaches resources:
+`huxerui_add_app` creates the platform-appropriate application target, links HuxerUI, and enables composable code generation. Attach one or more resource roots with `huxerui_add_resources`:
 
 ```cmake
 huxerui_add_app(notes
         SOURCES
             src/app.cpp
             src/editor.cpp
-        RESOURCES
-            resources
-        RESOURCE_NAMESPACE
-            app
         BUNDLE_NAME
             "Notes"
         BUNDLE_IDENTIFIER
             "dev.example.notes"
 )
+
+huxerui_add_resources(notes
+        ROOT "${CMAKE_CURRENT_SOURCE_DIR}/resources"
+        NAMESPACE app
+)
 ```
 
-`SOURCES` is required.
-When `RESOURCES` is present, `RESOURCE_NAMESPACE` is also required and the application currently accepts one resource root.
-`BUNDLE_NAME` and `BUNDLE_IDENTIFIER` carry product identity into supported application shells.
+`SOURCES` is required. `BUNDLE_NAME` and `BUNDLE_IDENTIFIER` carry product identity into supported application shells. Inline `RESOURCES` and `RESOURCE_NAMESPACE` arguments on `huxerui_add_app` and `huxerui_add_library` are deprecated shims that forward to `huxerui_add_resources`.
 
 Generated projects discover `.cpp`, `.cc`, and `.cxx` files under `src/` and pass that result to this function.
 Explicit source lists remain useful in hand-authored projects that prefer strict build manifests.
 
 ## Define a HuxerUI library
 
-`huxerui_add_library` creates a static, position-independent component library, links the selected framework form, and enables `[[huxerui::composable]]` transformation:
+`huxerui_add_library` creates a static, position-independent component library, links the selected framework form, registers `PUBLIC_INCLUDES` when supplied, and enables `[[huxerui::composable]]` transformation. For an existing CMake library target (including `STATIC IMPORTED GLOBAL` prebuilt libraries), call `huxerui_configure_library(<target> ...)` to attach the same HuxerUI metadata and resource propagation:
 
 ```cmake
 huxerui_add_library(charts
         SOURCES
             src/chart.cpp
             src/axis.cpp
-        RESOURCES
-            resources
-        RESOURCE_NAMESPACE
-            charts
+        PUBLIC_INCLUDES
+            "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
 
-target_include_directories(charts PUBLIC
-        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
-        "$<INSTALL_INTERFACE:include>"
+huxerui_add_resources(charts
+        ROOT "${CMAKE_CURRENT_SOURCE_DIR}/resources"
+        NAMESPACE charts
 )
 
 add_library(Charts::Charts ALIAS charts)
 ```
 
-Android library integration follows the application's reachable CMake target graph. Use huxerui_use_library and public target linkage so the generated Gradle integration can discover dependencies; do not maintain another hand-written Android list for the same libraries. Android loads only the required reachable shared application libraries. Ordinary implementation-only build graph changes do not require a second user configuration layer.
+Android library integration follows the application's reachable CMake target graph. Use `huxerui_use_library` and public target linkage so the generated Gradle integration can discover dependencies; do not maintain another hand-written Android list for the same libraries. Android loads only the required reachable shared application libraries. Library resources (both source `ROOT ... NAMESPACE ...` and precompiled `PACKAGE ...`) merge automatically onto final consuming applications through both `huxerui_use_library` and standard `target_link_libraries`.
 
-The resource namespace belongs to generated C++ identifiers and must be a valid C++ identifier.
-Libraries without resources omit both resource arguments.
+The resource namespace belongs to generated C++ identifiers and must be a valid C++ identifier. Libraries without resources simply omit `huxerui_add_resources`.
 
 ## Use a HuxerUI library
 
@@ -125,7 +121,7 @@ huxerui_use_library(notes
 )
 ```
 
-Remote URLs must use HTTPS and omit embedded credentials. Supply a full SHA with `COMMIT` for reproducible builds, or specify a release with `TAG`. `PATH` and `URL` are mutually exclusive, as are `COMMIT` and `TAG`.
+Remote URLs must use HTTPS and omit embedded credentials. Supply a full SHA with `COMMIT` for reproducible builds, or specify a release with `TAG`. `PATH` and `URL` are mutually exclusive, as are `COMMIT` and `TAG`. Both source libraries and closed-source prebuilt library packages produced by `huxerui package` use the exact same `huxerui_use_library` contract.
 The library target remains the identity used by the application; acquisition is not a second dependency model.
 
 A library can also call `huxerui_use_library` on its own target. Use `PUBLIC` when the dependency's types or headers are part of the library's public interface:
@@ -138,7 +134,7 @@ Android and iOS discover platform packages through reachable library declaration
 
 ## Add resources to an existing target
 
-Use the lower-level resource function when the target was created outside `huxerui_add_app` or `huxerui_add_library`:
+Call `huxerui_add_resources` as many times as needed on any application or library target in precedence order (later roots override matching keys while preserving others):
 
 ```cmake
 huxerui_add_resources(my_target
@@ -147,8 +143,7 @@ huxerui_add_resources(my_target
 )
 ```
 
-The resource compiler generates typed identifiers and a package consumed by the runtime.
-Registered roots for one target may not overlap, which keeps generated identifiers and packaging ownership unambiguous.
+For precompiled resource packages (such as closed-source prebuilt libraries), attach the binary package directly with `huxerui_add_resources(my_target PACKAGE path/to/resources.bin)`. The resource compiler generates typed identifiers and a package consumed by the runtime. Registered roots for one target may not overlap, which keeps generated identifiers and packaging ownership unambiguous.
 
 ## Enable scope code generation
 

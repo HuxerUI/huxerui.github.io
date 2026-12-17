@@ -69,4 +69,4 @@ Factories can be `ViewFactory` or `PopupFactory` (`View(PopupContext)`), with co
 
 `dismiss_on_outside_press` and `dismiss_on_cancel` default to true. A supplied `on_dismiss_request` owns those requests instead of automatic dismissal. `trap_focus` defaults to false; `retain_anchor_focus` also defaults to false and supports suggestions that should leave focus in their anchor editor. Choose a coherent focus policy rather than enabling both for every popup.
 
-Popup has no standard title/message surface or `PopupStyle`: your content owns padding, background, border, radius, and any content-specific presentation visuals. Use the typed Menu or Dialog service when those semantics already match the task.
+`PopupStyle` configures the themed enter and exit `PresentationMotion` (`PopupStyle::Default()`), while your content still owns its own padding, background, border, and corner radius. Use the typed Menu or Dialog service when those semantics already match the task.

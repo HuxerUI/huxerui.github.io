@@ -22,6 +22,7 @@ Declared by `<huxerui/window.h>`.
 - `WindowCaptionLabels`: localized minimize, toggle-maximize, and close labels.
 - `WindowMetrics`: logical viewport, remaining safe-area insets, optional title-bar metrics, and optional `keyboard_bounds` (host-reported occlusion in full window coordinates before any `Resize` viewport reduction).
 - `WindowTitleBarMetrics`: height, resolved left/right control reservations, and maximized state.
+- `DisplayInfo`: stable display `id`, human-readable `name`, `bounds` and `work_area` (`Rect` in logical desktop coordinates), positive `scale_factor`, and `is_primary`.
 
 ## Modifiers
 
@@ -33,6 +34,15 @@ Declared by `<huxerui/window.h>`.
 ## Title bar and commands
 
 `WindowTitleBar` is a variadic/collection `Layout` that applies drag-region and centered cross-axis behavior while reserving standard controls. `UseWindow() -> WindowHandle`; handle methods are `Show`, `Hide`, `Activate`, `Minimize`, `Maximize`, `Restore`, `ToggleMaximize`, and `Close`.
+
+## Runtime geometry and display state
+
+Desktop windows expose observable state queries (each subscribes the current scope when read during composition) and runtime setters on `WindowHandle`:
+
+- Queries: `Title()`, `IsMaximized()`, `IsMinimized()`, `ClientSize()`, `Position()` (`std::optional<Point>` outer-frame top-left in logical desktop coordinates; `std::nullopt` where unsupported such as Linux GTK 4, mobile, or Web), and `CurrentDisplay()` (`std::optional<DisplayInfo>`). Use `ApplicationHandle::Displays()` to observe all connected displays.
+- Mutators (each returns `bool` reporting whether the host accepted the request): `SetTitle(std::string)`, `SetClientSize(Size)`, `SetMinimumSize(std::optional<Size>)`, `SetMaximumSize(std::optional<Size>)` (unsupported on GTK 4), `SetResizable(bool)`, `SetPosition(Point)`, and `Center()`.
+
+Invalid UTF-8/embedded nulls in `SetTitle`, non-finite or non-positive sizes, or non-finite positions throw `std::invalid_argument`. Requests that conflict with maximized or fullscreen state, closed windows, or unsupported platforms return `false`.
 
 ## Lifetime and keyboard requests
 

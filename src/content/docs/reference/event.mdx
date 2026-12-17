@@ -31,9 +31,12 @@ A key derives from a complete function signature, such as `Event<void(int)>` for
 
 - `ViewEvents`: `Click`, `Pointer`, `PointerIntercept`, `Hover`, `ScrollInput`, `FocusChanged`, `KeyDown`, `KeyUp`, `KeyIntercept`, `ContextMenuRequested`, and `BackRequested`.
 - `ToggleEvents::Changed(bool)`.
-- `SliderEvents::Changed(float)`.
+- `SliderEvents::Changed(float)` (plus `Started`, `Committed`, `Canceled`).
+- `RangeSliderEvents`: `Started(float, float)`, `Changed(float, float)`, `Committed(float, float)`, and `Canceled()`.
+- `SpinBoxEvents`: `Changed(double)` and `Committed(double)`.
 - `SegmentedButtonEvents::Changed(std::size_t)`.
 - `TabsEvents::Changed(std::size_t)`.
+- `BreadcrumbEvents::Selected(std::size_t)`.
 - `NavigationEvents::Changed(std::size_t)`.
 - `DrawerEvents::OpenChanged(bool)`.
 - `TextFieldEvents::Changed(const TextEditingValue&)` and `Submitted()`.
@@ -57,7 +60,7 @@ Handler erasure and dispatch storage live in `huxerui::detail` and are not exten
 
 ## Raw input and policy
 
-`ViewEvents::Pointer` reports one complete Down/Move/Up-or-Cancel lifecycle without capturing or bubbling. `PointerIntercept` can take exclusive ownership by returning true; use a gesture modifier for ordinary recognition. `Hover` has independent enter/move/leave delivery, including disabled nodes, and does not join pointer ownership.
+`ViewEvents::Pointer` reports one complete Down/Move/Up-or-Cancel lifecycle without capturing or bubbling; it receives `Cancel` if another recognizer wins or an unclaimed touch ends after stopping scroll momentum. `PointerIntercept` alone makes an enabled View eligible for pointer presses and can take exclusive ownership by returning true (pending observers likewise receive `Cancel` when another recognizer wins or a touch stops scroll momentum); use a gesture modifier for ordinary recognition. `Hover` has independent enter/move/leave delivery, including disabled nodes, and does not join pointer ownership.
 
 `KeyIntercept` visits the active focus-scope path before component defaults and stops at the first true result. `KeyDown`/`KeyUp` receive otherwise unhandled keys after component handling; return true only when consuming the operation. The Key enum includes letters, digits, function keys, keypad keys, and side-specific modifiers as well as navigation keys. Do not treat `KeyEvent::text` as a replacement for IME editing.
 

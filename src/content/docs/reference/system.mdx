@@ -40,9 +40,17 @@ Use [ApplicationHandle](/docs/reference/app/#permission-requests) to check, requ
 | Web | Browser support determines camera, microphone, and geolocation queries. Prompts for those features come from browser acquisition APIs. Notification requests require active user interaction. |
 | Linux | Standalone permission requests are unavailable. Location authorization can be part of a platform portal session. |
 
-For the full check/request/settings matrix and platform declarations, see the [framework permission contract](https://github.com/HuxerUI/HuxerUI/blob/1f43b857ac394ba02df8af9575bbf60acedcbc05/docs/design/permissions.md).
+For the full check/request/settings matrix and platform declarations, see the [framework permission contract](https://github.com/HuxerUI/HuxerUI/blob/0c263e509c9ebdf51222174e546b08bf674c5c0b/docs/design/permissions.md).
 
 `LocalNotificationCapabilities` reports five independent booleans: `can_show`, `can_schedule`, `can_cancel`, `can_activate`, and `can_use_templates`. Check the operation you intend to offer. Capabilities do not grant permission, prove a template exists, or guarantee visibility.
+
+## External opening capabilities
+
+`ExternalOpenCapabilities` (queried via `ApplicationHandle::ExternalOpenSupport()`) reports three independent booleans describing host capabilities—not whether a particular URI scheme, file path, or handler will succeed:
+
+- `can_open_uri`: whether the host can ask the OS or browser to open external URIs (`https://`, `mailto:`, custom schemes).
+- `can_open_file`: whether the host can open a local `File` or `FileReference` with a default viewer or application.
+- `can_reveal_in_file_manager`: whether the host can reveal and highlight a local file or directory in the system file manager.
 
 ## LocalNotification
 

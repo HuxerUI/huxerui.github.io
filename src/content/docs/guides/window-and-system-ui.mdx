@@ -63,6 +63,8 @@ macOS traffic-light geometry and Linux window-manager behavior are not Windows c
 Responsive composition should normally use `UseViewportClass()`.
 Read complete metrics only when geometry such as an edge surface or custom title bar genuinely depends on the exact viewport or remaining insets.
 
+On desktop platforms, `ApplicationHandle::Displays()` observes connected displays (`DisplayInfo` bounds, work area, scale factor, and primary flag), while `WindowHandle` exposes live queries (`Title()`, `IsMaximized()`, `IsMinimized()`, `ClientSize()`, `Position()`, `CurrentDisplay()`) and runtime mutators (`SetTitle()`, `SetClientSize()`, `SetMinimumSize()`, `SetMaximumSize()`, `SetResizable()`, `SetPosition()`, `Center()`). Check the boolean return value of mutators because requests may be declined when maximized, fullscreen, or unsupported by the host (for example, `Position()`, `SetPosition()`, and `SetMaximumSize()` on GTK 4).
+
 ## React to the software keyboard
 
 On supported mobile hosts, `WindowOptions::keyboard_avoidance` selects how the software keyboard interacts with layout:

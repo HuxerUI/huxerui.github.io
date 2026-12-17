@@ -402,4 +402,45 @@ static_assert(requires(ApplicationHandle app, GlobalShortcutHandle shortcuts, st
   shortcuts.OnActivated(std::move(on_activated));
 });
 
+static_assert(std::same_as<decltype(AppOptions{}.single_instance), bool>);
+static_assert(ViewModifier<PreventFocusChange>);
+static_assert(std::same_as<decltype(PopupStyle::Default()), PopupStyle>);
+static_assert(std::same_as<decltype(SpinBoxStyle::Default()), SpinBoxStyle>);
+static_assert(std::same_as<decltype(BreadcrumbStyle::Default()), BreadcrumbStyle>);
+static_assert(SpinBoxButtonPlacement::Compact != SpinBoxButtonPlacement::Split);
+static_assert(PubliclyConstructible<StartDrawer>);
+static_assert(PubliclyConstructible<EndDrawer>);
+static_assert(requires(ApplicationHandle app, WindowHandle window, Uri uri, File file, FileReference file_ref,
+                       Size size, Point point) {
+  { app.Displays() } -> std::same_as<std::vector<DisplayInfo>>;
+  { app.ExternalOpenSupport() } -> std::same_as<ExternalOpenCapabilities>;
+  { app.OpenUriAsync(uri) } -> std::same_as<Task<bool>>;
+  { app.OpenFileAsync(file) } -> std::same_as<Task<bool>>;
+  { app.OpenFileAsync(file_ref) } -> std::same_as<Task<bool>>;
+  { app.RevealInFileManagerAsync(file) } -> std::same_as<Task<bool>>;
+  { app.RevealInFileManagerAsync(file_ref) } -> std::same_as<Task<bool>>;
+  { window.Title() } -> std::same_as<std::string>;
+  { window.IsMaximized() } -> std::same_as<bool>;
+  { window.IsMinimized() } -> std::same_as<bool>;
+  { window.ClientSize() } -> std::same_as<Size>;
+  { window.Position() } -> std::same_as<std::optional<Point>>;
+  { window.CurrentDisplay() } -> std::same_as<std::optional<DisplayInfo>>;
+  { window.SetTitle("Title") } -> std::same_as<bool>;
+  { window.SetClientSize(size) } -> std::same_as<bool>;
+  { window.SetMinimumSize(size) } -> std::same_as<bool>;
+  { window.SetMaximumSize(size) } -> std::same_as<bool>;
+  { window.SetResizable(true) } -> std::same_as<bool>;
+  { window.SetPosition(point) } -> std::same_as<bool>;
+  { window.Center() } -> std::same_as<bool>;
+});
+static_assert(requires(std::vector<BreadcrumbItem> items, std::function<void(std::size_t)> on_selected,
+                       std::function<void(float, float)> on_range, std::function<void(double)> on_spin) {
+  { Breadcrumb(std::move(items)).MaxVisibleItems(3).Separator("/").OnSelected(std::move(on_selected)) }
+      -> std::same_as<Breadcrumb>;
+  { RangeSlider(0.2F, 0.8F).Range(0.0F, 1.0F).Step(0.1F).MinSeparation(0.1F).OnChanged(std::move(on_range)) }
+      -> std::same_as<RangeSlider>;
+  { SpinBox(16.0).Range(0.0, 100.0).Step(1.0).Decimals(1).ButtonPlacement(SpinBoxButtonPlacement::Split)
+        .OnChanged(std::move(on_spin)) } -> std::same_as<SpinBox>;
+});
+
 } // namespace

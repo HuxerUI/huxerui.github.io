@@ -99,6 +99,8 @@ export default defineConfig({
                 { label: "RadioButton", link: "/docs/components/radio-button/" },
                 { label: "Switch", link: "/docs/components/switch/" },
                 { label: "Slider", link: "/docs/components/slider/" },
+                { label: "RangeSlider", link: "/docs/components/range-slider/" },
+                { label: "SpinBox", link: "/docs/components/spin-box/" },
                 { label: "SegmentedButton", link: "/docs/components/segmented-button/" },
                 { label: "TextField", link: "/docs/components/text-field/" },
                 { label: "Select", link: "/docs/components/select/" },
@@ -139,6 +141,7 @@ export default defineConfig({
               collapsed: true,
               items: [
                 { label: "Tabs", link: "/docs/components/tabs/" },
+                { label: "Breadcrumb", link: "/docs/components/breadcrumb/" },
                 { label: "IndexedPages", link: "/docs/components/indexed-pages/" },
                 { label: "Pager", link: "/docs/components/pager/" },
                 { label: "TopAppBar", link: "/docs/components/top-app-bar/" },

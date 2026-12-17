@@ -11,14 +11,15 @@ It discovers the SDK, validates the current host, and delegates each build to th
 ```text
 huxerui create [app <name>] [--build-system <build-system-list>] [--template <name>] [--id <project-id>] [-p|--platform <platform-list>] [--agent <agent-list>] [--yes]
 huxerui create [library <name>] [--build-system <build-system-list>] [--template <name>] [--namespace <cpp-namespace>] [--target <public-cmake-target>] [--id <project-id>] [-p|--platform <platform-list>] [--agent <agent-list>] [--yes]
-huxerui platform add <platform-list>
-huxerui doctor [platform-list] [--build-system cmake|mcpp] [--operation build|run|package|devices] [--json]
-huxerui setup <platform-list> [--build-system cmake|mcpp] [--operation build|run|package|devices] [--yes]
+huxerui platform add <platform-list> [-e|--example <name>]
+huxerui doctor [platform-list] [-e|--example <name>] [--build-system cmake|mcpp] [--operation build|run|package|devices] [--json]
+huxerui setup <platform-list> [-e|--example <name>] [--build-system cmake|mcpp] [--operation build|run|package|devices] [--yes]
 huxerui devices [platform]
-huxerui build [platform-list] [build-options]
-huxerui run <platform> [build-options] [--watch]
-huxerui package <platform-list> [build-options] [-f|--format appimage|deb|rpm]
-huxerui open ios [--build-system cmake|mcpp] [--sdk <path>]
+huxerui signing [ios] [-e|--example <name>] [--json]
+huxerui build [platform-list] [-e|--example <name>] [build-options]
+huxerui run <platform> [-e|--example <name>] [build-options] [--watch]
+huxerui package <platform-list> [-e|--example <name>] [build-options] [-f|--format <format>]
+huxerui open ios [-e|--example <name>] [--build-system cmake|mcpp] [--sdk <path>]
 huxerui sdk list
 huxerui sdk use <version> [--yes]
 huxerui sdk update [--check] [--yes]
@@ -106,11 +107,15 @@ When several devices are ready, pass the stable identifier shown by `devices`:
 
 ```bash
 huxerui run android --device emulator-5554
+huxerui signing ios
+huxerui run ios --device <id> --team <team-id>
 ```
+
+On macOS, `huxerui signing ios` (with optional `--json`) lists local Apple Developer Team IDs, Keychain code-signing certificates, and installed provisioning profiles, highlighting profiles that match the current project's bundle identifier.
 
 ## Build and run
 
-`build` accepts one or more enabled platforms and defaults to the current host platform when it is part of the project:
+`build` accepts one or more enabled platforms and defaults to the current host platform when it is part of the project. Inside a library project root, `huxerui build` compiles the library directly without an app shell; pass `-e|--example <name>` (also supported on `run`, `package`, `open ios`, `doctor`, `setup`, `platform add`, and `signing`) to target an example app discovered under `examples/` (auto-selected when only one example exists, such as `examples/preview`):
 
 ```bash
 huxerui build
@@ -174,6 +179,10 @@ The produced files are the input to the platform's signing, notarization, store,
 
 When Linux is the only selected platform, `--format` (`-f`) selects `appimage` (default), `deb`, or `rpm`. All three require `patchelf` 0.19.0 or later and binutils. AppImage requires `appimagetool`, DEB requires CPack and `dpkg-shlibdeps`, and RPM requires CPack and `rpmbuild`. Build DEBs and RPMs in the intended distribution family.
 
+On macOS, `huxerui package ios` archives for physical devices (`arm64`) and exports a signed `.ipa` by default. Select export behavior with `-f development|ad-hoc|app-store|enterprise|xcarchive|simulator`, pass `--team <team-id>`, `--sign-identity <name>`, `--provisioning-profile <name>`, or `--export-options <plist>`, or supply `APP_STORE_CONNECT_API_KEY_*` environment variables for headless signing.
+
+Running `huxerui package <platform-list>` from a library project root packages a closed-source prebuilt CMake library under `dist/<name>/` and `dist/<name>.zip`. Platform slices built on Windows, macOS, and Linux merge incrementally into one package directory, preserving public headers, precompiled `resources.bin`, transitive `huxerui_use_library` dependencies, bundled companion binaries, Android local Maven repositories, and iOS `.xcframework` companions. Consumers attach the packaged library using the standard `huxerui_use_library` syntax.
+
 Generated Android projects use a development signing configuration by default. Supply your own release signing configuration before publishing the APK.
 
 ## Open the iOS project
@@ -190,7 +199,7 @@ Use Xcode for signing, capabilities, device provisioning, and archive distributi
 
 ```bash
 huxerui sdk list
-huxerui sdk use 0.7.1
+huxerui sdk use 0.8.0
 huxerui sdk update --check
 huxerui sdk update
 ```
@@ -199,7 +208,7 @@ huxerui sdk update
 
 On Windows, the CLI hands installation to a separate process so the active executable can exit. Wait for completion and run `huxerui --version` again to confirm the selected SDK.
 
-The [module examples](https://github.com/HuxerUI/HuxerUI/tree/1f43b857ac394ba02df8af9575bbf60acedcbc05/buildtools/mcpp/examples) demonstrate module imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. See [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/) for mcpp workflows.
+The [module examples](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/buildtools/mcpp/examples) demonstrate module imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. See [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/) for mcpp workflows.
 
 ## Exit behavior
 

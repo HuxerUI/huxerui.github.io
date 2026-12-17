@@ -18,6 +18,8 @@ export const componentGroups: ComponentGroup[] = [
       "Chip",
       "SegmentedButton",
       "Slider",
+      "RangeSlider",
+      "SpinBox",
     ],
     href: "/docs/components/",
   },
@@ -36,7 +38,7 @@ export const componentGroups: ComponentGroup[] = [
   {
     name: "Navigation",
     description: "Destination controls, retained page stacks, typed routes, nested navigation, and browser history.",
-    items: ["Tabs", "TopAppBar", "NavigationBar", "NavigationPane", "NavigationStack", "IndexedPages", "Pager"],
+    items: ["Tabs", "Breadcrumb", "TopAppBar", "NavigationBar", "NavigationPane", "NavigationStack", "IndexedPages", "Pager"],
     href: "/docs/guides/navigation-and-routing/",
   },
   {

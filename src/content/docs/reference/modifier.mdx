@@ -21,7 +21,7 @@ A copyable struct providing `void Configure(ModifierContext& context) const` can
 
 ## Built-in property modifiers
 
-- `Enabled{value}` and `Focusable{value}`.
+- `Enabled{value}`, `Focusable{value}`, and `PreventFocusChange{value}` (defaults `true`; stops pointer input on the view or its descendants from automatically moving or clearing keyboard focus without blocking clicks, keyboard traversal, or explicit `ViewHandle::RequestFocus()`; the deepest explicit declaration on the hit route wins, so `PreventFocusChange(false)` restores normal behavior inside a protected subtree).
 - `Padding(float|EdgeInsets)`.
 - `Backdrop{BackdropFilter}` filters already-composited pixels inside the view's corner shape before its background fill and content.
 - `Background{VisualFill}`, `Foreground{Color}`, `InheritForeground`, `Border{color, width}`, `Shadow{color, offset, blur_radius, spread}`.
@@ -44,7 +44,7 @@ Binding a handle does not make its view focusable. Built-in controls retain thei
 
 ## `NodeExtension`
 
-Retained per-node behavior. Override only needed hooks for update, mount/unmount, interaction, frame advance, paint phases, text input/selection clients, semantics, semantic actions, focus traversal, and cancel handling. `InvalidatePaint()` marks its node paint dirty. `FrameInfo` supplies time and delta; returned `FrameResult` controls further scheduling (`needs_frame`, `wake_after`) and can supply a complete finite `presentation_transform` (`Transform2D`) composed after earlier modifiers and before layout offset, moving drawing, hit testing, and semantics together without recording unchanged drawings again.
+Retained per-node behavior. Override only needed hooks for update, mount/unmount, interaction, frame advance, paint phases, text input/selection clients, semantics, semantic actions, focus traversal, and cancel handling. `PointerResult::Ignored` rejects a pointer on `Down` with no further events; `Observe` keeps it pending (releasing per-pointer state on either `Up` or `Cancel` if another recognizer claims it); `Handled` accepts and consumes the sequence. `InvalidatePaint()` marks its node paint dirty. `FrameInfo` supplies time and delta; returned `FrameResult` controls further scheduling (`needs_frame`, `wake_after`) and can supply a complete finite `presentation_transform` (`Transform2D`) composed after earlier modifiers and before layout offset, moving drawing, hit testing, and semantics together without recording unchanged drawings again.
 
 ## Indication
 

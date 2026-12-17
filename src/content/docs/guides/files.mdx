@@ -130,6 +130,37 @@ Use `AsFile()` only when a path-based integration really needs a local path. Ret
 
 For OS drag reception, use [FileDropTarget](/docs/reference/file/#external-file-drops) and the same FileReference processing code as your picker/activation handlers. Keep a picker button available for users who cannot drag.
 
+## Open external URIs, files, and folders
+
+Query `ApplicationHandle::ExternalOpenSupport()` (`can_open_uri`, `can_open_file`, `can_reveal_in_file_manager`), then call `OpenUriAsync(Uri)`, `OpenFileAsync(File | FileReference)`, or `RevealInFileManagerAsync(File | FileReference)` from an event handler or `TaskScope`:
+
+```cpp compile="external-open-uri"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+Task<void> OpenExternalLink(ApplicationHandle application, Uri uri) {
+  co_await application.OpenUriAsync(uri);
+}
+
+[[huxerui::composable]]
+View ExternalLinkButton() {
+  auto application = UseApplication();
+  auto tasks = UseTaskScope();
+  const auto support = application.ExternalOpenSupport();
+
+  return Button("Open documentation")
+      .With(Enabled(support.can_open_uri))
+      .OnClick([application, tasks] {
+        if (const auto uri = Uri::Parse("https://huxerui.org")) {
+          tasks.Launch(OpenExternalLink(application, *uri));
+        }
+      });
+}
+```
+
+`OpenUriAsync()` rejects non-external or unsafe schemes (`file`, `content`, `javascript`, `data`, `vbscript`, `blob`, `about`) by returning `false`. Use `OpenFileAsync()` for local files or `FileReference` grants (do not pass untrusted executables). `RevealInFileManagerAsync()` highlights a file or folder in the desktop file manager (Explorer, Finder, or Linux file manager via `GtkFileLauncher`) and returns `false` on mobile and Web. On Android, `OpenFileAsync()` serves local `File` entries through a built-in read-only `ContentProvider` and forwards `FileReference` `content://` grants directly; on iOS it opens a `UIDocumentInteractionController` preview.
+
 ## Receive files from platform libraries
 
 Android HuxerUIFileReference.fromUri and iOS HUXFileReference.copy(from:) bridge provider-owned input into retained read-only file capabilities. They can block or copy, so invoke them while access is valid on an allowed background thread.

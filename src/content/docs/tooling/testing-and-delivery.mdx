@@ -184,7 +184,7 @@ Apply signing and publication after this boundary:
 | --- | --- |
 | Windows | Installer or archive creation, code signing, clean-machine launch test. |
 | macOS | Bundle signing, notarization, and distribution packaging. |
-| iOS | Xcode archive, provisioning validation, and App Store export. |
+| iOS | Signed physical-device `.ipa` (or `.xcarchive` / Simulator `.app` via `--format`), verified with `huxerui signing ios` before App Store upload. |
 | Android | Release signing and Play-compatible bundle or APK workflow. |
 | Linux | AppImage, DEB, or RPM. Verify installation and launch on the target distribution. |
 | Web | Deploy the generated site with correct MIME types, caching, and cross-origin policy. |

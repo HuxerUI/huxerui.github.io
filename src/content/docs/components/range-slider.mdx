@@ -1,0 +1,71 @@
+---
+title: RangeSlider
+description: Edit a controlled numeric interval with two non-crossing thumbs, optional steps, and minimum separation.
+---
+
+`RangeSlider` edits a controlled floating-point interval `[start, end]` using two non-crossing thumbs. Its default range is `0.0F` through `1.0F`.
+
+## Control start and end values
+
+```cpp compile="range-slider-interval"
+#include <huxerui/huxerui.h>
+#include <string>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View PriceFilter() {
+  auto min_price = UseState(20.0F);
+  auto max_price = UseState(80.0F);
+  auto summary = UseState(std::string{"Drag handles to filter"});
+
+  return Column {
+    RangeSlider(min_price, max_price)
+        .Range(0.0F, 100.0F)
+        .Step(5.0F)
+        .MinSeparation(10.0F)
+        .StartLabel("Minimum price")
+        .EndLabel("Maximum price")
+        .OnChanged([min_price, max_price](float start, float end) {
+          min_price = start;
+          max_price = end;
+        })
+        .OnCommitted([summary](float start, float end) {
+          summary = "Applied " + std::to_string(static_cast<int>(start)) + " to " +
+                    std::to_string(static_cast<int>(end));
+        }),
+    Text(summary),
+  }.With(Spacing(8.0F));
+}
+```
+
+Constructors accept plain `float` values or `State<float>` for either endpoint. Feed accepted proposals from `OnChanged(float start, float end)` back into application state on the next composition.
+
+## Validation, snapping, and accessibility
+
+Finite ordered inputs (`start <= end`) outside `[minimum, maximum]` are clamped for display and interaction. Non-finite values, `start > end`, non-increasing bounds (`minimum >= maximum`), non-positive steps, or invalid `MinSeparation` throw `std::invalid_argument`.
+
+Each thumb exposes its own focusable semantic target and range adjustment actions; use `.StartLabel(...)` and `.EndLabel(...)` to identify both endpoints clearly for assistive technology.
+
+## Adjustment lifecycle
+
+`RangeSlider` shares the same four-event adjustment lifecycle as [Slider](/docs/components/slider/#adjustment-lifecycle), delivering both `(float start, float end)` proposals:
+
+- `.OnStarted(function)` (`RangeSliderEvents::Started`)
+- `.OnChanged(function)` (`RangeSliderEvents::Changed`)
+- `.OnCommitted(function)` (`RangeSliderEvents::Committed`)
+- `.OnCanceled(function)` (`RangeSliderEvents::Canceled`)
+
+Use `OnChanged` for live visual feedback and `OnCommitted` for expensive filtering or network work.
+
+## Theme behavior
+
+`RangeSlider` reuses `SliderStyle` from the active theme, keeping track, handle, tick, and focus-ring visuals consistent with single-thumb sliders.
+
+## API
+
+- Declared in `<huxerui/view.h>` (`RangeSlider`) and `<huxerui/event.h>` (`RangeSliderEvents`).
+- Constructors: `RangeSlider(float, float)` and mixed `const State<float>&` overloads.
+- Fluent methods: `.Range(float, float)`, `.Step(float)`, `.MinSeparation(float)`, `.StartLabel(StringVariant)`, `.EndLabel(StringVariant)`.
+- Events: `.OnStarted`, `.OnChanged`, `.OnCommitted`, `.OnCanceled`.
+- Theme style: `SliderStyle`.

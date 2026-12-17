@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-Windows uses the native MSVC toolchain. The default backend targets Windows 10 and later; `HUXERUI_WINDOWS_7_COMPAT=ON` enables capability-based fallbacks for Windows 7 SP1 with Platform Update.
+Windows uses the native MSVC toolchain. The default backend targets Windows 10 and later. For Windows 7 SP1 (with Platform Update), use the dedicated Windows 7 compatibility SDK (`install.ps1 -Win7` or `huxerui-sdk-<version>-windows-win7-x86_64.zip`, shipping static CRT `/MT` libraries built with `HUXERUI_WINDOWS_7_COMPAT=ON` and bundled YY-Thunks), or configure a source build with `-DHUXERUI_WINDOWS_7_COMPAT=ON`.
 
 ```powershell
 huxerui setup windows

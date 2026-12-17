@@ -72,6 +72,8 @@ LaunchActivation, UrlActivation, FileActivation and NotificationActivation are a
 
 There is one application activation handler. Put fan-out, deduplication and destination-window selection in application policy. Inspect variant alternatives explicitly; a URI, display name or submitted notification payload is not proof that the requested action is authorized.
 
+On desktop platforms, set `AppOptions::single_instance = true` to enforce one running process per user session and executable identity. Subsequent launches forward their normalized `ApplicationActivation` (including `LaunchActivation`, `UrlActivation`, and `FileActivation`) to the running instance's `ApplicationContext::OnActivation` handler and exit with code `0`; the option is ignored on Android, iOS, and Web.
+
 ## Route requests into a model
 
 Keep URL decoding independent of rendering:

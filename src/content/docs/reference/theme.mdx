@@ -36,13 +36,15 @@ The component-level style structures are equality-comparable and provide `Defaul
 - `DividerStyle`: color and thickness.
 - `SegmentedButtonStyle`: segment surfaces, labels, borders, padding, geometry, indication.
 - `TabsStyle`: labels, indicator/divider geometry, item geometry, expansion, indication, and animation duration; `TabIndicatorSizing` is `Item` or `Content`.
+- `BreadcrumbStyle`: ancestor and current text styles, hover/press/disabled colors, separator tint and size, item padding, spacing, `maximum_item_width` elision cap, corner radii, and optional `indication`.
 - `TextFieldVariantStyle` and `TextFieldStyle`: standard/filled/outlined surfaces and borders, typography, icons, selection/caret/composition, geometry, timing, and validation treatment.
+- `SpinBoxStyle`: default field `variant`, `button_placement` (`Compact`, `Split`, `Hidden`), step-button and affix geometry/colors, and `repeat_delay` / `repeat_interval` timing (outer field surface inherits `TextFieldStyle`).
 - `CheckboxStyle`, `RadioButtonStyle`, and `SwitchStyle`: state colors and control geometry.
 - `ProgressCircleStyle`; `ProgressCircleIndeterminateMotion` is `Sweep` or `PulsingArc`.
 - `ProgressBarStyle`; `ProgressBarIndeterminateMotion` is `Sweep` or `Segmented`.
 - `SelectStyle`, `ComboBoxStyle`, `DatePickerStyle`, and `TimePickerStyle`: field/popup appearance without changing controlled value contracts.
 - `TreeViewStyle`: fixed row/disclosure/selection geometry; `RefreshBoxStyle`: pull-to-refresh appearance, thresholds, and `move_content_on_pull`.
-- `SliderStyle`: track, thumb, tick, disabled, focus, and animation values.
+- `SliderStyle`: track, thumb, tick, disabled, focus, and animation values (shared by `Slider` and `RangeSlider`).
 
 Navigation styles (`TopAppBarStyle`, `NavigationBarStyle`, `NavigationPaneStyle`, `DrawerStyle`) are declared by `navigation.h`; presentation styles by `presentation.h`.
 

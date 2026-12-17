@@ -1,0 +1,64 @@
+---
+title: Breadcrumb
+description: Display a hierarchical navigation trail with custom separators and automatic overflow collapsing.
+---
+
+`Breadcrumb` renders a horizontal navigation trail where ancestor items emit `OnSelected` with their zero-based index and the trailing item represents the current location.
+
+## Declare a trail
+
+```cpp compile="breadcrumb-trail"
+#include <huxerui/huxerui.h>
+#include <cstddef>
+#include <string>
+#include <vector>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View FileBreadcrumb() {
+  auto segments = UseState(std::vector<std::string>{"Home", "Projects", "HuxerUI", "src", "main.cpp"});
+  const std::vector<std::string>& current = segments;
+  std::vector<StringVariant> labels;
+  labels.reserve(current.size());
+  for (const auto& segment : current) {
+    labels.emplace_back(segment);
+  }
+
+  return Breadcrumb(labels)
+      .MaxVisibleItems(4)
+      .Label("Current path")
+      .OnSelected([segments](std::size_t index) {
+        std::vector<std::string> next = segments;
+        if (index + 1 < next.size()) {
+          next.resize(index + 1);
+          segments = next;
+        }
+      });
+}
+```
+
+Simple constructors accept an initializer list or `std::vector<StringVariant>`. Use `std::vector<BreadcrumbItem>` when segments need icons, icon-only entries (`BreadcrumbItem::IconOnly(icon, semantic_label)`), or per-item `.Enabled(false)`.
+
+An empty item list renders cleanly with zero size. The trailing item is non-interactive; preceding enabled items activate on click, keyboard, or accessibility action.
+
+## Overflow collapsing and separators
+
+When the trail exceeds the available width or `.MaxVisibleItems(maximum)` (minimum `2`), intermediate segments collapse into an overflow trigger button. Opening that button shows an anchored [Menu](/docs/components/menu/) whose entries still emit their original zero-based indices through `OnSelected`.
+
+- `.Separator(StringVariant text)` replaces the default chevron separator with text such as `"/"`.
+- `.SeparatorIcon(ImageVariant icon)` replaces the separator with a raster or vector icon.
+- `.Label(StringVariant label)` sets the accessible name for the navigation group.
+
+## Theme behavior
+
+`BreadcrumbStyle` controls ancestor and current text styles, hover/press colors, separator tint and size, item padding, minimum height, icon sizing, `maximum_item_width` (elision cap; `0` disables clamping), corner radii, and optional `indication`.
+
+## API
+
+- Declared in `<huxerui/view.h>` (`Breadcrumb`, `BreadcrumbItem`), `<huxerui/event.h>` (`BreadcrumbEvents::Selected`), and `<huxerui/theme.h>` (`BreadcrumbStyle`).
+- Constructors: `Breadcrumb(std::initializer_list<StringVariant>)`, `Breadcrumb(std::vector<StringVariant>)`, `Breadcrumb(std::vector<BreadcrumbItem>)`.
+- `BreadcrumbItem`: `BreadcrumbItem(StringVariant)`, `BreadcrumbItem(ImageVariant, StringVariant)`, `BreadcrumbItem::IconOnly(ImageVariant, StringVariant)`, `.Enabled(bool)`.
+- Fluent methods: `.MaxVisibleItems(std::size_t)`, `.Separator(StringVariant)`, `.SeparatorIcon(ImageVariant)`, `.Label(StringVariant)`.
+- Event: `.OnSelected(function)` (`BreadcrumbEvents::Selected` with `std::size_t`).
+- Theme style: `BreadcrumbStyle`.

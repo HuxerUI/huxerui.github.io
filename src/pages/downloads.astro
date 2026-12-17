@@ -41,6 +41,13 @@ const labels: Record<string, string> = {
   linux: "Linux",
   android: "Android (Termux)",
 };
+
+function assetHeading(asset: ReleaseAsset) {
+  if (asset.platform === "windows" && asset.architecture.startsWith("win7-")) {
+    return `Windows 7 compatibility · ${asset.architecture.slice("win7-".length)}`;
+  }
+  return `${labels[asset.platform] ?? asset.platform} · ${asset.architecture}`;
+}
 ---
 
 <BaseLayout title="Downloads" description="Download verified HuxerUI SDK archives and installation scripts.">
@@ -63,7 +70,7 @@ const labels: Record<string, string> = {
           {release.assets.map((asset) => (
             <article class="download-asset">
               <div>
-                <h3>{labels[asset.platform] ?? asset.platform} · {asset.architecture}</h3>
+                <h3>{assetHeading(asset)}</h3>
                 <p>{asset.name} · {formatBytes(asset.bytes)}</p>
                 {asset.sha256 && <div class="checksum">SHA-256 {asset.sha256}</div>}
               </div>

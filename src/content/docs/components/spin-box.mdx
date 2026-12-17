@@ -1,0 +1,68 @@
+---
+title: SpinBox
+description: Edit a controlled numeric value with step buttons, keyboard stepping, optional affixes, and draft confirmation.
+---
+
+`SpinBox` edits a controlled `double` value using direct text input, step buttons, keyboard stepping (`ArrowUp`, `ArrowDown`, `PageUp`, `PageDown`), semantic actions, and optional mouse-wheel stepping.
+
+## Control value, bounds, and affixes
+
+```cpp compile="spin-box-controlled"
+#include <huxerui/huxerui.h>
+#include <string>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View FontSizePicker() {
+  auto font_size = UseState(16.0);
+  auto committed = UseState(std::string{"16 px"});
+
+  return Column {
+    SpinBox(font_size)
+        .Label("Font size")
+        .Range(8.0, 72.0)
+        .Step(1.0)
+        .PageStep(4.0)
+        .Decimals(0)
+        .Suffix("px")
+        .WheelStep(true)
+        .OnChanged([font_size](double next) {
+          font_size = next;
+        })
+        .OnCommitted([committed](double value) {
+          committed = std::to_string(static_cast<int>(value)) + " px";
+        }),
+    Text(committed),
+  }.With(Spacing(8.0F));
+}
+```
+
+## Draft editing and validation
+
+The application owns the authoritative `double` value. Direct text edits remain in a mounted draft until confirmed by pressing `Enter`, leaving focus, or invoking a step action; pressing `Escape` reverts an uncommitted draft.
+
+Finite out-of-range inputs are clamped to `[minimum, maximum]` for display and stepping. Non-finite values, inverted bounds, non-positive `Step` or `PageStep`, or `Decimals` greater than `15` throw `std::invalid_argument`.
+
+Pass application-owned domain feedback through `.Validation(ValidationResult)` without filtering user edits.
+
+## Layout and stepping options
+
+- `.Range(min, max)`, `.Minimum(min)`, `.Maximum(max)`: inclusive finite bounds.
+- `.Step(step)` and `.PageStep(step)`: increment sizes for buttons/arrow keys/wheel and `PageUp`/`PageDown` (defaults to `10 * Step`).
+- `.Decimals(digits)`: fixes displayed fractional digits (`0` through `15`) and rounds committed/stepped values to that precision.
+- `.Prefix(text)` and `.Suffix(text)`: non-editable affixes rendered inside the field.
+- `.ButtonPlacement(SpinBoxButtonPlacement)`: `Compact` (stacked trailing buttons), `Split` (leading decrement, trailing increment), or `Hidden` (keyboard/wheel/semantic stepping only).
+- `.Variant(TextFieldVariant)` and `.Align(TextAlign)`: outer field visual style and numeric alignment.
+- `.Wrap(bool)` and `.WheelStep(bool)`: wrap across finite bounds and allow mouse-wheel stepping while focused.
+
+## Theme behavior
+
+`SpinBox` inherits its editable field surface from `TextFieldStyle` and configures step buttons, affixes, and hold-to-repeat timing (`repeat_delay`, `repeat_interval`) through `SpinBoxStyle`.
+
+## API
+
+- Declared in `<huxerui/view.h>` (`SpinBox`, `SpinBoxButtonPlacement`), `<huxerui/event.h>` (`SpinBoxEvents::Changed`, `SpinBoxEvents::Committed`), and `<huxerui/theme.h>` (`SpinBoxStyle`).
+- Constructors: `SpinBox(double)` and `SpinBox(const State<double>&)`.
+- Events: `.OnChanged(function)` (`double`), `.OnCommitted(function)` (`double`).
+- Theme styles: `SpinBoxStyle` and `TextFieldStyle`.
