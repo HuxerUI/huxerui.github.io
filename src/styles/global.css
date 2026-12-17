@@ -149,8 +149,64 @@ button {
 }
 
 .theme-toggle:hover,
-.nav-toggle:hover {
+.nav-toggle:hover,
+.lang-select:hover {
   background: var(--canvas-soft);
+}
+
+.lang-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--ink);
+  background: var(--canvas);
+}
+
+.lang-select select {
+  appearance: none;
+  height: 100%;
+  padding: 0 26px 0 30px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 540;
+  cursor: pointer;
+}
+
+.lang-select option {
+  color: var(--ink);
+  background: var(--canvas);
+}
+
+.lang-select .lang-icon,
+.lang-select .lang-caret {
+  position: absolute;
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lang-select .lang-icon {
+  left: 9px;
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.65;
+  color: var(--ink-muted);
+}
+
+.lang-select .lang-caret {
+  right: 8px;
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.8;
+  color: var(--ink-muted);
 }
 
 .theme-toggle svg {

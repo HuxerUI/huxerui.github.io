@@ -1,0 +1,210 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import galleryDark from "../assets/ui-gallery-dark.webp";
+import galleryLight from "../assets/ui-gallery-light.webp";
+import { getPlatforms, localizePath, type SiteLocale } from "../data/i18n";
+
+interface Props {
+  locale?: SiteLocale;
+}
+
+const { locale = "en" } = Astro.props;
+const isZh = locale === "zh-CN";
+const supportedPlatforms = getPlatforms(locale).filter((platform) => platform.status === "Supported");
+
+const counter = `<span class="code-attribute">[[huxerui::composable]]</span>
+<span class="code-type">View</span> Counter() {
+  <span class="code-keyword">auto</span> count = UseState(<span class="code-number">0</span>);
+
+  <span class="code-keyword">return</span> <span class="code-type">Column</span> {
+    Text::Format(<span class="code-string">"Count: {}"</span>, count),
+    <span class="code-type">Button</span>(<span class="code-string">"Increment"</span>).OnClick([count] {
+      count += <span class="code-number">1</span>;
+    }),
+  }.With(Padding(<span class="code-number">24.0F</span>), Spacing(<span class="code-number">12.0F</span>));
+}`;
+
+const libraryGroups = isZh
+  ? [
+      {
+        title: "UI、编辑器与文档",
+        href: "/zh-cn/docs/libraries/#ui编辑器与文档",
+        description: "代码/富文本/节点编辑器、图表、表格、取色器、数学公式、矢量图标、Office/PDF/Markdown 文档、终端、CSS 样式与 WebView。",
+      },
+      {
+        title: "图形、媒体与采集",
+        href: "/zh-cn/docs/libraries/#图形媒体与采集",
+        description: "音视频播放、短视频流、相机、麦克风与屏幕采集、语音识别与合成、Live2D、Lottie、LiquidGlass、地图与二维码。",
+      },
+      {
+        title: "AI、插件与运行时",
+        href: "/zh-cn/docs/libraries/#ai插件与运行时",
+        description: "AgentKit、A2UI 渲染、TSX/JSX 运行时、类型安全插件框架与交互式远程渲染。",
+      },
+      {
+        title: "数据、存储与工作流",
+        href: "/zh-cn/docs/libraries/#数据存储与工作流",
+        description: "SQLite 持久化、钥匙串与生物识别安全存储、OAuth/PKCE 登录、应用内购买、压缩归档、Git 操作与跨平台打印。",
+      },
+      {
+        title: "系统、连接与硬件",
+        href: "/zh-cn/docs/libraries/#系统连接与硬件",
+        description: "远程推送、WebSocket、网络与电源状态、蓝牙、局域网发现、定位、桌面自动更新、系统日历/通讯录/分享、USB/串口、NFC、触觉反馈、传感器与实时活动。",
+      },
+    ]
+  : [
+      {
+        title: "UI, editors, and documents",
+        href: "/docs/libraries/#ui-editors-and-documents",
+        description: "Code, rich-text, and node editors, charts, tables, color pickers, math formulas, vector icons, Office/PDF/Markdown documents, terminal, CSS styling, and WebView.",
+      },
+      {
+        title: "Graphics, media, and capture",
+        href: "/docs/libraries/#graphics-media-and-capture",
+        description: "Audio/video playback, vertical video feeds, camera, microphone and screen capture, speech recognition and synthesis, Live2D, Lottie, LiquidGlass, maps, and QR codes.",
+      },
+      {
+        title: "AI, plugins, and runtime",
+        href: "/docs/libraries/#ai-plugins-and-runtime",
+        description: "AgentKit, A2UI rendering, TSX/JSX runtime, typed plugins, and interactive remote rendering.",
+      },
+      {
+        title: "Data, storage, and workflow",
+        href: "/docs/libraries/#data-storage-and-workflow",
+        description: "SQLite persistence, keychain and biometric credential storage, OAuth/PKCE sign-in, in-app purchases, archive compression, Git operations, and cross-platform printing.",
+      },
+      {
+        title: "System, connectivity, and hardware",
+        href: "/docs/libraries/#system-connectivity-and-hardware",
+        description: "Push notifications, WebSockets, network/power status, Bluetooth, LAN discovery, location, desktop auto-updates, system calendar/contacts/share, USB/serial I/O, NFC, haptics, sensors, and Live Activities.",
+      },
+    ];
+---
+
+<BaseLayout locale={locale}>
+  <div class="page-shell">
+    <section class="hero" aria-labelledby="intro">
+      <div class="hero-copy">
+        {isZh ? (
+          <>
+            <h1 id="intro">面向 C++20 的<br />声明式 UI</h1>
+            <p>HuxerUI 是一个覆盖桌面、移动端与 Web 的开源框架。用普通 C++ 函数组合界面，跨平台共享应用代码。</p>
+            <div class="button-row">
+              <a class="button button--primary" href={localizePath("/docs/get-started/installation/", locale)}>快速开始</a>
+              <a class="button" href={localizePath("/examples/", locale)}>打开 UI Gallery</a>
+            </div>
+          </>
+        ) : (
+          <>
+            <h1 id="intro">Declarative UI<br />for C++20</h1>
+            <p>HuxerUI is an open-source framework for desktop, mobile, and Web. Write views as C++ functions and share application code across platforms.</p>
+            <div class="button-row">
+              <a class="button button--primary" href="/docs/get-started/installation/">Get started</a>
+              <a class="button" href="/examples/">Open UI Gallery</a>
+            </div>
+          </>
+        )}
+      </div>
+      <figure class="code-window">
+        <figcaption>counter.cpp</figcaption>
+        <pre><code set:html={counter}></code></pre>
+      </figure>
+    </section>
+
+    <nav class="platform-list" aria-label={isZh ? "支持平台" : "Supported platforms"}>
+      <span>{isZh ? "支持平台" : "Supported platforms"}</span>
+      <ul>
+        {supportedPlatforms.map((platform) => (
+          <li><a href={localizePath(`/docs/platforms/${platform.name.toLowerCase()}/`, locale)}>{platform.name}</a></li>
+        ))}
+      </ul>
+    </nav>
+
+    <section class="section" aria-labelledby="gallery">
+      <div class="section-heading">
+        <div>
+          <h2 id="gallery">UI Gallery</h2>
+          <p>{isZh ? "直接在浏览器中体验由 C++ 编译为 WebAssembly 的控件、布局与主题切换。" : "Try the controls, layouts, and themes in a C++ application running in your browser."}</p>
+        </div>
+        <a class="card-link" href={localizePath("/examples/", locale)}>{isZh ? "运行 Web 示例" : "Run the Web demo"}</a>
+      </div>
+      <figure class="gallery-figure">
+        <div class="gallery-images">
+          <img
+            class="gallery-image gallery-image--light"
+            src={galleryLight.src}
+            alt={isZh ? "包含开关、标签页与主题选择器的 HuxerUI UI Gallery 浅色界面" : "HuxerUI UI Gallery with toggles, tabs, and a theme selector"}
+            width={galleryLight.width}
+            height={galleryLight.height}
+            loading="lazy"
+            decoding="async"
+          />
+          <img
+            class="gallery-image gallery-image--dark"
+            src={galleryDark.src}
+            alt={isZh ? "包含开关、标签页与主题选择器的 HuxerUI UI Gallery 深色界面" : "HuxerUI UI Gallery with toggles, tabs, and a theme selector"}
+            width={galleryDark.width}
+            height={galleryDark.height}
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <figcaption>{isZh ? "WebAssembly 构建中的 Material 主题" : "Material theme in the WebAssembly build"}</figcaption>
+      </figure>
+    </section>
+
+    <section class="section framework" aria-labelledby="official-libraries">
+      <div>
+        <h2 id="official-libraries">{isZh ? "官方库" : "Official libraries"}</h2>
+        <p>{isZh ? "按需为现有 HuxerUI 项目接入官方扩展库，并通过各自独立的 C++ API 使用。" : "Add a library to an existing HuxerUI project and use it through its own C++ API."}</p>
+        <p><a class="card-link" href={localizePath("/docs/libraries/", locale)}>{isZh ? "浏览全部官方库" : "Browse official libraries"}</a></p>
+      </div>
+      <dl class="framework-list">
+        {libraryGroups.map((group) => (
+          <div>
+            <dt><a href={group.href}>{group.title}</a></dt>
+            <dd>{group.description}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="section framework" aria-labelledby="architecture">
+      <div>
+        <h2 id="architecture">{isZh ? "框架架构" : "Framework architecture"}</h2>
+        <p>{isZh ? "统一的共享运行时驱动整个界面，各平台后端负责对接宿主的窗口、输入、文本与图形能力。" : "A shared runtime drives the interface. Each backend connects it to the host's windowing, input, text, and graphics APIs."}</p>
+      </div>
+      <dl class="framework-list">
+        <div>
+          <dt><a href={localizePath("/docs/dsl/fundamentals/", locale)}>{isZh ? "声明式组合" : "Composition"}</a></dt>
+          <dd>{isZh ? "通过强类型修饰符与事件组合视图；状态变化仅重组读取了该状态的作用域。" : "Compose views with typed modifiers and events. State changes recompose the scopes that read them."}</dd>
+        </div>
+        <div>
+          <dt><a href={localizePath("/docs/guides/extensions/", locale)}>{isZh ? "保留式运行时" : "Retained runtime"}</a></dt>
+          <dd>{isZh ? "运行时维护已挂载节点树，并统一协调布局、输入、动画与绘制命令。" : "The runtime keeps mounted nodes and coordinates layout, input, animation, and drawing."}</dd>
+        </div>
+        <div>
+          <dt><a href={localizePath("/docs/platforms/", locale)}>{isZh ? "平台集成" : "Platform integration"}</a></dt>
+          <dd>{isZh ? "使用类型安全 API 嵌入原生视图、调用平台服务或接入外部纹理帧。" : "Use typed APIs to embed platform views, access services, or present frames from a texture producer."}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="section framework" aria-labelledby="first-app">
+      <div>
+        <h2 id="first-app">{isZh ? "创建第一个应用" : "Build your first app"}</h2>
+        <p>{isZh ? "安装 SDK 与 Web 依赖，创建并运行一个起步项目。" : "Install the SDK and Web prerequisites, then create and run a starter project."}</p>
+        <div class="button-row">
+          <a class="button button--primary" href={localizePath("/downloads/", locale)}>{isZh ? "下载 SDK" : "Download SDK"}</a>
+          <a class="button" href={localizePath("/docs/get-started/create-a-project/", locale)}>{isZh ? "阅读快速开始" : "Read the quick start"}</a>
+        </div>
+      </div>
+      <figure class="code-window">
+        <figcaption>{isZh ? "终端" : "Terminal"}</figcaption>
+        <pre><code>huxerui create app hello --platform web
+cd hello
+huxerui run web</code></pre>
+      </figure>
+    </section>
+  </div>
+</BaseLayout>

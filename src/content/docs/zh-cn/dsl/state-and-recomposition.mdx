@@ -1,0 +1,150 @@
+---
+title: 状态与重组
+description: 在作用域中持有可观察状态，并在不保留 View 对象的前提下驱动受控组件更新。
+sidebar:
+  order: 2
+---
+
+`State<T>` 是指向可观察状态单元的可拷贝句柄。`UseState` 在当前组件作用域中记住该状态单元；应用数据模型也可以跨窗口共享 `State` 单元。在组合期间读取值会自动订阅当前作用域，写入新值则会触发局部重组。
+
+## 在作用域中声明状态
+
+```cpp fragment
+[[huxerui::composable]]
+View Counter() {
+  auto count = UseState(0);
+
+  return Column {
+    Text::Format("Count: {}", count),
+    Button("Increment").OnClick([count] {
+      count += 1;
+    }),
+  }.With(Spacing(12.0F));
+}
+```
+
+当可复用组件直接调用组合绑定钩子（`UseXxx`）或需要独立重组作用域时，在经代码生成器处理的源文件/模块单元中的**定义处**标注 `[[huxerui::composable]]`；头文件或前向声明保持普通形式（例如 `View Counter();`）。应用根函数已自带作用域，不得标注该属性。
+
+## 自然读取
+
+`State<T>` 可隐式转换为 `const T&`，因此普通表达式即可直接读取当前值并注册订阅：
+
+```cpp fragment
+auto expanded = UseState(false);
+auto profile = UseState(Profile{});
+
+if (expanded) {
+  ShowDetails();
+}
+
+Text(profile->display_name)
+```
+
+在类型明确的上下文中优先使用隐式转换与 `operator->`。仅在重载决议歧义或需要显式引用时再使用 `Get()`，不要将其作为日常写法。
+
+`Text` 与多数受控组件均直接接收 `State<T>`：
+
+```cpp fragment
+Text(count)
+Switch("Notifications", enabled)
+Slider(volume).Range(0.0F, 100.0F)
+```
+
+传入 `State` 句柄只表示读取当前值，不会转移所有权，也不会隐式安装写回事件。
+
+## 通过句柄更新
+
+赋值和受支持的 C++ 运算符会发布新的权威值：
+
+```cpp fragment
+count = 10;
+count += 2;
+++count;
+enabled = !enabled;
+```
+
+需要对结构体执行原地修改并合并为一次观察通知时，使用 `Update`：
+
+```cpp fragment
+profile.Update([](Profile& value) {
+  value.display_name = "Ada";
+  value.signed_in = true;
+});
+```
+
+对于支持相等比较的类型，写入相等的值不会通知订阅者。
+
+## 受控组件模型
+
+用户拥有的数据始终以应用状态为准。组件渲染当前值，并在交互时通过事件发出“请求变更的下一个值”：
+
+```cpp fragment
+[[huxerui::composable]]
+View Settings() {
+  auto enabled = UseState(false);
+
+  return Switch("Notifications", enabled)
+      .OnChanged([enabled](bool next) {
+        enabled = next;
+      });
+}
+```
+
+复选框、单选框、开关、滑块、标签页、分段按钮、文本编辑值、导航选中项、进度与声明式可见性均遵循这一模型。务必在事件回调中把接受的新值写回状态；组件不会擅自修改应用状态。
+
+## 可观察列表
+
+`UseStateList<T>` 持有类似 `std::vector` 的集合，其结构性变更会自动通知订阅作用域：
+
+```cpp fragment
+auto items = UseStateList<Item>({
+    {1, "Alpha"},
+    {2, "Bravo"},
+});
+
+items.PushBack({3, "Charlie"});
+items.Insert(1, {4, "Delta"});
+items.Set(0, {1, "Updated"});
+items.Move(2, 0);
+items.Erase(1);
+```
+
+同时提供 `Size`、`Empty`、`At`、`operator[]`、只读遍历、`PopBack`、`Clear` 与 `Update(index, function)`。
+
+## 保持状态身份稳定
+
+状态身份由「当前组合作用域 + `UseState` 源码位置 + 该位置出现序号」共同决定，请保持组件内的状态调用结构稳定。
+
+未设置 Key 的兄弟节点按声明位置协调；对于可能插入、删除或重排的有状态动态列表项，请赋予稳定的语义 Key：
+
+```cpp fragment
+Column {
+  ForEach(items, [](const Item& item) {
+    return ItemRow(item).Key(item.id);
+  }),
+}
+```
+
+同一父节点下的兄弟 Key 必须唯一，支持整数、枚举、字符串、`string_view` 与字符串字面量。
+
+## 重组保持局部化
+
+仅读取了已变更状态的作用域会失效。重组生成新的临时声明，协调器会就地更新兼容的已挂载节点并替换不兼容节点。悬停、按压、焦点、滚动惯性、光标闪烁与进行中的动画属于运行时保留状态，无需用应用 `State` 驱动每帧重组。
+
+## 跨窗口共享应用状态
+
+应用服务可直接持有 `State` 成员：在 `ApplicationHook` 中构造模型并通过 `ApplicationContext::Provide` 安装，各窗口通过 `UseService` 读取。模型状态在窗口关闭后仍随应用存活。所有 `State` 读写必须在原应用线程执行；工作线程应接收普通数据快照并在返回应用线程后再更新 `State`。
+
+## 按值捕获句柄
+
+`State<T>` 与 `StateList<T>` 都是轻量共享句柄，在事件回调与异步任务中直接按值捕获即可：
+
+```cpp fragment
+Button("Clear").OnClick([items] {
+  items.Clear();
+})
+```
+
+默认构造的空句柄无效。`UseState` 与 `UseStateList` 用于组件局部作用域；跨窗口共享模型请在 `application_hooks` 或后续应用线程回调中构造 `State`（详见[应用与窗口](/zh-cn/docs/guides/application-and-windows/)），切勿在组合函数内直接裸构造 `State`（否则每次重组都会创建全新单元）。
+
+延伸阅读：[Scope](/zh-cn/docs/components/scope/)、[组合与节点身份](/zh-cn/docs/dsl/composition-and-identity/)、[State 与 Environment API](/zh-cn/docs/reference/state-and-environment/)。

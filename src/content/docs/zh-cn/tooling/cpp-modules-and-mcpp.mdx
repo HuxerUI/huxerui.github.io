@@ -1,0 +1,92 @@
+---
+title: C++ 模块与 mcpp
+description: 使用 mcpp 在桌面、移动端与 Web 上构建 C++20/23 模块应用与双模扩展库。
+---
+
+HuxerUI 通过 `import huxerui;` 与 `#include <huxerui/huxerui.h>` 暴露完全相同的公开 API。模块不会引入另一套组件模型或运行时 ABI，同一构建内的不同翻译单元可以自由混用头文件与模块导入。
+
+CMake 与 mcpp 均支持全部六大平台（Windows、macOS、Linux、Android、iOS、Web）。在 Android 与 iOS 上，标准 Gradle 与 Xcode 壳工程均可直接消费任意一套构建系统产出的核心库。mcpp 会自行管理目标工具链，安装 mcpp（`xlings install mcpp -y`）后即可在创建项目时通过 `--build-system` 选择。
+
+## 创建并构建模块项目
+
+```bash
+huxerui create app notes --build-system mcpp
+cd notes
+huxerui build windows
+huxerui run windows
+```
+
+使用 `--template navigation` 可选择带导航模板，用 `--platform` 选择目标平台壳。你既可以通过 `huxerui build`、`run`、`package` 统一驱动，也可以直接运行 `mcpp build`、`mcpp run`、`mcpp test` 与 `mcpp pack`。在 Android 与 iOS 上，传入 `--no-shell` 可绕过 Gradle/Xcode 仅由 mcpp 执行构建、运行与打包。
+
+对于库项目，`huxerui create library widgets` 默认采用 `--build-system cmake,mcpp`：继续在 `include/` 中维护普通头文件，由 `mcpp build` 自动生成 `modules/<package>.cppm`，使消费端既能 `#include` 也能 `import`。传入 `--build-system mcpp` 则创建根接口位于 `src/<package>.cppm` 的纯模块库。
+
+请保持 `mcpp.toml` 中 `[build] sources = []`，以便 `huxerui.rules` 统一接管源码发现与可组合函数变换而不产生重复符号。编译后的资源通过 `import <namespace>.resources;`（应用默认 `import app.resources;`）直接导入，无需生成头文件。
+
+## 模块化应用示例
+
+在经代码生成器处理的模块单元中，将 `[[huxerui::composable]]` 标注在函数定义处，前向声明保持不标注。在实例化 HuxerUI 模板或使用标准库的单元中导入 `import std;`：
+
+```cpp compile="modules-app" module
+export module documentation_app;
+
+import std;
+import huxerui;
+
+using namespace huxerui;
+
+View App() {
+  auto count = UseState(0);
+  return Column {
+    Text::Format("Count: {}", count),
+    Button("Increment").OnClick([count] { ++count; }),
+  }.With(Padding(24.0F), Spacing(12.0F));
+}
+
+const Application application{
+    App,
+    {.window = {.title = "Module application", .initial_size = {520.0F, 360.0F}}},
+};
+```
+
+应用根函数已自带作用域；持有局部状态的可复用组件仍照常使用 `[[huxerui::composable]]`。
+
+入口单元仅负责启动应用：
+
+```cpp compile="modules-entry" module
+import huxerui;
+import documentation_app;
+
+int main() {
+  return huxerui::RunApplication();
+}
+```
+
+实际应用请保留模板生成的入口文件（包含 Windows GUI 子系统入口等平台设置）。导入 `huxerui` 不会自动导入应用自定义模块。
+
+## 语言标准与源码归属
+
+当前 mcpp 模板使用 C++23 以配合 `import std;` 工具链路径；头文件/CMake 路径保持 C++20，不会强行抬高所有应用的语言标准要求。
+
+`build.mcpp` 导入 `huxerui.rules` 并调用 `configure`，负责源码发现、代码生成与资源编译。宏定义无法跨越模块边界；若手工编写显式作用域，请直接使用导出的 `Scope` 与 `View` API。
+
+## 拆分模块单元并使用扩展库
+
+项目可将组件拆分到独立模块单元并在应用模块中导入。库模块名应以包标识命名（`<package_namespace>.<package_name>` 或 `<package_name>`，将 `-` 替换为 `_`），即使多个库共享同一 C++ 命名空间也能保证模块名全局唯一。
+
+使用 `--build-system cmake,mcpp` 的头文件库在 `[package.metadata.huxerui]` 中声明导出命名空间并将 `[lib] path` 指向 `modules/<package>.cppm`，`mcpp build` 会在头文件变动时自动重新生成接口（设置 `cpp_modules_gen = false` 可改为手动维护，或在 `modules/macros.cppm` 中以 `<module>.macros` 单元暴露必要的常量）。在库根目录运行 `huxerui doctor` 可直接查看其导出的模块名。
+
+仓库维护的[模块示例](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/buildtools/mcpp/examples)覆盖了最小导入、多模块单元、纯模块库与双模头文件库。
+
+## 资源与打包
+
+构建规则自动运行 `hrc`，按契约顺序合并框架、库与应用资源并部署到目标产物旁（桌面 `<program>.resources/`、Apple Bundle、Android APK 资产或 Web 预加载资产）。继续直接将 `StringResource`/`ImageResource` 传递给组件。
+
+`huxerui package`（底层调用 `mcpp pack --pkg-format <format>`）支持 Linux AppImage/DEB/RPM、Windows Setup/MSI、macOS DMG/App、iOS App、Web 包以及 Android APK/AAB。
+
+在 Linux 上，mcpp 默认通过 xlings 包解析 GTK 依赖；如需在原生 Linux 环境下链接宿主发行版共享 GTK 库，请在构建与打包时均传入 `--sysroot path:/ --mode system` 以使用系统 `pkg-config` 与共享库。
+
+## 验证模块示例
+
+本站点标有 `module` 的示例代码会在 CI 中以真实模块单元配合 MSVC C++23 工具链编译验证；头文件示例继续作为独立的 C++20 契约编译校验。
+
+延伸阅读：[CLI 参考](/zh-cn/docs/tooling/cli/)、[CMake 集成](/zh-cn/docs/tooling/cmake/)、[DSL 基础](/zh-cn/docs/dsl/fundamentals/)、[资源与本地化](/zh-cn/docs/guides/resources-and-localization/)。

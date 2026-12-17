@@ -1,0 +1,68 @@
+---
+title: 创建项目
+description: 生成 HuxerUI 应用工程并按需添加目标平台壳工程。
+sidebar:
+  order: 2
+---
+
+`huxerui` CLI 会创建一个共享 C++ 源码的统一应用工程，并为每个启用的目标生成受版本控制的平台壳目录。
+
+## 创建 CMake 应用
+
+```bash
+huxerui create app hello_huxer --id dev.example.hello --platform windows,web,android
+cd hello_huxer
+```
+
+生成的项目结构包含：
+
+- `src/`：跨平台共享的应用 C++ 源码。
+- `resources/`：本地化字符串、图像、矢量图与原始资源文件。
+- `platform/<id>/`：每个启用平台各自的宿主壳目录。
+- 根目录 `CMakeLists.txt`：同时支持源码构建与已安装 SDK 构建。
+
+后续可随时添加新平台，无需重新生成应用：
+
+```bash
+huxerui platform add ios
+```
+
+## 构建与运行
+
+```bash
+huxerui build windows --config debug
+huxerui run windows
+```
+
+Web 目标通过平台驱动直接启动本地预览：
+
+```bash
+huxerui run web
+```
+
+移动端目标可显式指定已发现的设备或模拟器：
+
+```bash
+huxerui devices ios
+huxerui run ios --device <id>
+```
+
+将发布产物打包到 `dist/<platform>`：
+
+```bash
+huxerui package windows,web
+```
+
+## 源码归属约定
+
+根构建脚本会自动扫描 `src/` 下受支持的 C++ 源文件；Android 或 Web 壳工程无需再维护第二份源文件列表。仅平台专用的入口、清单与原生配置保留在各自平台目录中，可复用的界面与业务代码保留在共享源码中。
+
+生成的工程会自动按平台链接合适的 HuxerUI 库形式，并为应用源码启用 `[[huxerui::composable]]` 代码变换。
+
+## 下一步
+
+打开生成的 `src/app.cpp`，继续阅读[第一个应用](/zh-cn/docs/get-started/first-application/)，将初始 `Text` 替换为带状态的交互界面。
+
+## 选择 C++ 模块与 mcpp
+
+运行 `huxerui create app hello_modules --build-system mcpp` 可创建跨桌面、移动端与 Web 的纯 C++ 模块项目（`import huxerui;`）；传入 `--build-system cmake,mcpp` 则同时生成双构建声明（`huxerui create library` 的默认模式）。在交互式终端中，`huxerui create` 会逐项询问未指定的选项，传入 `--yes` 可直接接受默认值。完整模板、目录结构与资源规则请参阅 [C++ 模块与 mcpp](/zh-cn/docs/tooling/cpp-modules-and-mcpp/)。

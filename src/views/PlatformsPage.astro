@@ -1,0 +1,57 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { getPlatforms, localizePath, type SiteLocale } from "../data/i18n";
+
+interface Props {
+  locale?: SiteLocale;
+}
+
+const { locale = "en" } = Astro.props;
+const isZh = locale === "zh-CN";
+const platforms = getPlatforms(locale);
+---
+
+<BaseLayout
+  locale={locale}
+  title={isZh ? "支持平台" : "Platforms"}
+  description={isZh ? "了解 HuxerUI 在 Windows、macOS、Linux、Web、Android 与 iOS 上的后端支持。" : "HuxerUI platform support across Windows, macOS, Linux, Web, Android, and iOS."}
+>
+  <div class="page-shell">
+    <header class="page-hero">
+      <div>
+        <h1>{isZh ? "支持平台" : "Platforms"}</h1>
+      </div>
+      <p>
+        {isZh
+          ? "共享运行时负责组合与布局；各平台后端负责对接宿主的窗口、输入、文本服务与图形渲染器。"
+          : "The shared runtime handles composition and layout. Each backend connects it to the platform's windowing, input, text services, and renderer."}
+      </p>
+    </header>
+    <section class="section" aria-label={isZh ? "平台支持" : "Platform support"}>
+      <div class="platform-grid">
+        {platforms.map((platform) => (
+          <article class="platform-card">
+            <h2>
+              {platform.status === "Supported" ? (
+                <a href={localizePath(`/docs/platforms/${platform.name.toLowerCase()}/`, locale)}>{platform.name}</a>
+              ) : (
+                platform.name
+              )}
+            </h2>
+            {platform.stack && <p class="platform-stack">{platform.stack}</p>}
+            <p>{platform.detail}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+    <aside class="callout">
+      <h2>{isZh ? "平台能力对比" : "Platform capabilities"}</h2>
+      <p>
+        {isZh
+          ? "对比各平台支持的特性、环境限制与构建前提条件。"
+          : "Compare supported features, platform restrictions, and setup requirements."}
+      </p>
+      <a class="card-link" href={localizePath("/docs/platforms/", locale)}>{isZh ? "阅读平台指南" : "Read platform guides"}</a>
+    </aside>
+  </div>
+</BaseLayout>

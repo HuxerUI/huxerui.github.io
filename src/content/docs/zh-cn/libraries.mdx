@@ -1,0 +1,100 @@
+---
+title: 官方库
+description: 按场景查找 HuxerUI 官方扩展库（UI、编辑器、图形媒体、AI、存储与系统硬件集成）及引入方法。
+---
+
+按应用需求单独引入所需扩展库。每个库各自维护公开头文件、支持平台列表与构建前提说明。
+
+**Release** 指向已发布的 GitHub Release；**Source** 表示当前通过源码提交或本地路径引入。与 HuxerUI SDK 搭配使用前，请确认所选库版本的兼容要求。
+
+## UI、编辑器与文档
+
+| 扩展库 | 用途 | 获取方式 |
+| --- | --- | --- |
+| [Lib-Charts](https://github.com/HuxerUI/Lib-Charts) | 展示带提示框、选中状态与动画更新的交互式图表。 | [Release](https://github.com/HuxerUI/Lib-Charts/releases) |
+| [Lib-CodeEditor](https://github.com/HuxerUI/Lib-CodeEditor) | 提供支持语法高亮、代码补全与搜索的源码编辑器。 | [Release](https://github.com/HuxerUI/Lib-CodeEditor/releases) |
+| [Lib-ColorPicker](https://github.com/HuxerUI/Lib-ColorPicker) | 提供色彩空间转换、WCAG 对比度工具以及受控取色器与调色板组件。 | Source |
+| [Lib-CSS](https://github.com/HuxerUI/Lib-CSS) | 通过 `.With(Css("..."))` 将 CSS 样式声明应用到 HuxerUI 视图。 | Source |
+| [Lib-DataTable](https://github.com/HuxerUI/Lib-DataTable) | 展示支持虚拟化行、可调列宽及应用受控排序/选择/编辑的大型数据表格。 | Source |
+| [Lib-Formula](https://github.com/HuxerUI/Lib-Formula) | 解析 TeX/LaTeX 数学公式并基于 OpenType MATH 度量渲染原生矢量公式。 | Source |
+| [Lib-Icons](https://github.com/HuxerUI/Lib-Icons) | 内置 Lucide 矢量图标库，支持链接期死代码裁剪与主题色集成。 | Source |
+| [Lib-Interaction](https://github.com/HuxerUI/Lib-Interaction) | 组合按压反馈、悬停抬升、脉冲与波纹等交互动画控件。 | Source |
+| [Lib-Markdown](https://github.com/HuxerUI/Lib-Markdown) | 解析 CommonMark 与 GFM 扩展并渲染跟随主题的 HuxerUI 文档视图。 | [Release](https://github.com/HuxerUI/Lib-Markdown/releases) |
+| [Lib-NodeEditor](https://github.com/HuxerUI/Lib-NodeEditor) | 构建带连线路由、端口、选择与小地图的无限画布受控节点图编辑器。 | Source |
+| [Lib-Office](https://github.com/HuxerUI/Lib-Office) | 读取、展示与导出 DOCX、XLSX、PPTX 文档，支持大型工作表流式解析。 | [Release](https://github.com/HuxerUI/Lib-Office/releases) |
+| [Lib-PDF](https://github.com/HuxerUI/Lib-PDF) | 打开 PDF、异步渲染页面以及搜索或提取文本。 | [Release](https://github.com/HuxerUI/Lib-PDF/releases) |
+| [Lib-RichEditor](https://github.com/HuxerUI/Lib-RichEditor) | 编辑结构化富文本文档并支持 Markdown 与 JSON 导入导出。 | [Release](https://github.com/HuxerUI/Lib-RichEditor/releases) |
+| [Lib-Terminal](https://github.com/HuxerUI/Lib-Terminal) | 嵌入支持桌面 Shell 会话、应用自定义命令与自定义 I/O 传输的跨平台终端。 | Source |
+| [Lib-WebView](https://github.com/HuxerUI/Lib-WebView) | 嵌入支持导航、JavaScript 执行与页面-应用双向通信的 Web 视图。 | [Release](https://github.com/HuxerUI/Lib-WebView/releases) |
+
+## 图形、媒体与采集
+
+| 扩展库 | 用途 | 获取方式 |
+| --- | --- | --- |
+| [Lib-AudioCapture](https://github.com/HuxerUI/Lib-AudioCapture) | 采集带时间戳的麦克风 PCM 音频用于录音或同步媒体管线。 | Source |
+| [Lib-Camera](https://github.com/HuxerUI/Lib-Camera) | 展示原生相机预览、拍照与视频录制。 | Source |
+| [Lib-LiquidGlass](https://github.com/HuxerUI/Lib-LiquidGlass) | 渲染带折射与模糊效果的实时液态玻璃背景。 | Source |
+| [Lib-Live2D](https://github.com/HuxerUI/Lib-Live2D) | 渲染支持动作与表情控制的交互式 Live2D Cubism 角色。 | [Release](https://github.com/HuxerUI/Lib-Live2D/releases) |
+| [Lib-Lottie](https://github.com/HuxerUI/Lib-Lottie) | 播放支持播放控制、进度跳转与循环的 Lottie 动画。 | Source |
+| [Lib-Map](https://github.com/HuxerUI/Lib-Map) | 在 Android 与 iOS 上嵌入原生高德或百度地图视图。 | Source |
+| [Lib-Media](https://github.com/HuxerUI/Lib-Media) | 播放并处理音视频，支持编解码与容器 I/O。 | Source |
+| [Lib-QRCode](https://github.com/HuxerUI/Lib-QRCode) | 生成和识别二维码与条形码，提供声明式视图与 SVG 导出。 | Source |
+| [Lib-ScreenCapture](https://github.com/HuxerUI/Lib-ScreenCapture) | 捕获屏幕与窗口用于截图或录屏。 | Source |
+| [Lib-Speech](https://github.com/HuxerUI/Lib-Speech) | 跨平台调用原生语音识别（STT）与语音合成（TTS）。 | Source |
+| [Lib-VideoFeed](https://github.com/HuxerUI/Lib-VideoFeed) | 竖屏滑动视频流组件，支持播放器复用池、预加载、平滑切换与自定义浮层。 | Source |
+
+## AI、插件与运行时
+
+| 扩展库 | 用途 | 获取方式 |
+| --- | --- | --- |
+| [Lib-A2UI](https://github.com/HuxerUI/Lib-A2UI) | 将 A2UI 1.0 Agent 生成的界面描述渲染为支持增量更新、数据绑定与双向 RPC 的 HuxerUI 视图。 | Source |
+| [Lib-AgentKit](https://github.com/HuxerUI/Lib-AgentKit) | 构建支持流式对话、交互 UI、多智能体编排、自定义工具、MCP 与 Agent Skills 的 AI 应用。 | Source |
+| [Lib-JSRuntime](https://github.com/HuxerUI/Lib-JSRuntime) | 基于内置 QuickJS 与固定版本 esbuild 跨平台运行 TSX/JSX 界面。 | Source |
+| [Lib-PluginKit](https://github.com/HuxerUI/Lib-PluginKit) | 定义强类型 C++20 插件接口、管理插件包、隔离运行扩展并承载远程插件视图。 | Source |
+| [Lib-RemoteRender](https://github.com/HuxerUI/Lib-RemoteRender) | 跨进程或跨设备流式传输交互式远程 UI 帧并转发指针、键盘与 IME 输入。 | Source |
+
+## 数据、存储与工作流
+
+| 扩展库 | 用途 | 获取方式 |
+| --- | --- | --- |
+| [Lib-Archive](https://github.com/HuxerUI/Lib-Archive) | 读写 ZIP、TAR、tar.gz、tar.zst 归档以及流式 gzip/Zstandard 压缩。 | [Release](https://github.com/HuxerUI/Lib-Archive/releases) |
+| [Lib-Git](https://github.com/HuxerUI/Lib-Git) | 在 HuxerUI 应用中执行协程友好的 Git 仓库操作。 | Source |
+| [Lib-InAppPurchase](https://github.com/HuxerUI/Lib-InAppPurchase) | 管理应用商店内购与订阅，支持可插拔商店提供方（更多 Android 商店见 [Lib-InAppPurchase-Providers](https://github.com/HuxerUI/Lib-InAppPurchase-Providers)）。 | Source |
+| [Lib-Print](https://github.com/HuxerUI/Lib-Print) | 跨平台打印 PDF、图片与应用生成文档。 | Source |
+| [Lib-SecureStorage](https://github.com/HuxerUI/Lib-SecureStorage) | 结合平台钥匙串与生物识别认证安全存储凭据。 | Source |
+| [Lib-SQLite](https://github.com/HuxerUI/Lib-SQLite) | 将 C++ 记录映射到 SQLite，支持类型安全查询、事务与 Schema 迁移。 | [Release](https://github.com/HuxerUI/Lib-SQLite/releases) |
+| [Lib-WebAuth](https://github.com/HuxerUI/Lib-WebAuth) | 跨平台运行系统可信浏览器 OAuth 2.0（RFC 8252）与 PKCE（RFC 7636）认证流程。 | Source |
+
+## 系统、连接与硬件
+
+| 扩展库 | 用途 | 获取方式 |
+| --- | --- | --- |
+| [Lib-Bluetooth](https://github.com/HuxerUI/Lib-Bluetooth) | 发现设备并通过 BLE GATT 或经典蓝牙 RFCOMM/SPP 通信。 | Source |
+| [Lib-DesktopUpdater](https://github.com/HuxerUI/Lib-DesktopUpdater) | 为 Windows、macOS 与 Linux 桌面应用提供自动更新能力。 | Source |
+| [Lib-DeviceIO](https://github.com/HuxerUI/Lib-DeviceIO) | 跨平台访问 USB 主机设备与串口通信。 | Source |
+| [Lib-Haptics](https://github.com/HuxerUI/Lib-Haptics) | 触发平台触觉反馈与振动模式。 | Source |
+| [Lib-LiveActivities](https://github.com/HuxerUI/Lib-LiveActivities) | 通过 iOS Live Activities 与 Android Live Updates 展示进行中的任务进度。 | Source |
+| [Lib-LocalNetwork](https://github.com/HuxerUI/Lib-LocalNetwork) | 提供局域网双向流、服务发现、Wi-Fi 热点访问与安全设备配对。 | Source |
+| [Lib-Location](https://github.com/HuxerUI/Lib-Location) | 查询定位能力、获取单次定位以及订阅跟随生命周期的持续位置更新。 | Source |
+| [Lib-NFC](https://github.com/HuxerUI/Lib-NFC) | 在跨平台应用中读写并与 NFC 标签交互。 | Source |
+| [Lib-Push](https://github.com/HuxerUI/Lib-Push) | 跨平台管理远程推送注册、消息送达与通知点击路由。 | Source |
+| [Lib-Sensors](https://github.com/HuxerUI/Lib-Sensors) | 读取跨平台加速度计与陀螺仪传感器数据流。 | Source |
+| [Lib-SystemCalendar](https://github.com/HuxerUI/Lib-SystemCalendar) | 通过 Apple EventKit 与 Android CalendarContract 访问原生系统日历。 | Source |
+| [Lib-SystemContacts](https://github.com/HuxerUI/Lib-SystemContacts) | 访问原生系统通讯录并提供隐私友好的联系人选择器。 | Source |
+| [Lib-SystemShare](https://github.com/HuxerUI/Lib-SystemShare) | 跨平台拉起原生系统分享面板。 | Source |
+| [Lib-SystemStatus](https://github.com/HuxerUI/Lib-SystemStatus) | 监听系统网络连接与电池/电源状态，并提供 RAII 屏幕常亮锁。 | Source |
+| [Lib-WebSocket](https://github.com/HuxerUI/Lib-WebSocket) | 使用跨平台双向 WebSocket 客户端进行实时通信。 | Source |
+
+## 添加扩展库
+
+在 CMake 应用中，创建应用目标后调用 `huxerui_use_library`。以下示例将已发布的 SQLite 库添加到名为 `notes` 的应用中：
+
+```cmake
+huxerui_use_library(notes
+        TARGET HuxerUI::SQLite
+        URL "https://github.com/HuxerUI/Lib-SQLite.git"
+        TAG "v0.1.0"
+)
+```
+
+在需要使用 SQLite 的源文件中包含 `<huxerui/sqlite.h>`。该版本支持桌面与移动端目标。若扩展库仅以源码提供，请使用 `COMMIT` 指定完整提交 SHA，或使用 `PATH` 指定本地目录。详见 [CMake 库集成](/zh-cn/docs/tooling/cmake/#使用-huxerui-库)，或在 [C++ 模块与 mcpp](/zh-cn/docs/tooling/cpp-modules-and-mcpp/#拆分模块单元并使用扩展库)中通过 `mcpp.toml` 添加并以模块形式 `import`。

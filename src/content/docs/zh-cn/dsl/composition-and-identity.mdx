@@ -1,0 +1,125 @@
+---
+title: 组合与节点身份
+description: 拆分可复用组件、在动态列表中保持子节点身份，并通过 Environment 传递继承值。
+sidebar:
+  order: 5
+---
+
+函数组合是 HuxerUI 最核心的复用方式。用显式参数编写小而清晰的组件函数，再用普通 C++ 控制流拼装界面。
+
+## 无状态组合
+
+```cpp fragment
+View StatusBadge(std::string_view label, Color color) {
+  return Text(label, TextRole::Label)
+      .With(
+          Padding(EdgeInsets::Symmetric(10.0F, 4.0F)),
+          Background(color),
+          CornerRadius(100.0F)
+      );
+}
+```
+
+无状态函数不需要标注 `[[huxerui::composable]]`，它返回的声明会直接融入调用方的子节点树中。
+
+## 独立作用域组合
+
+当组件需要持有 `UseState`、`UseStateList`、`UseEvents`、`UseTaskScope` 或绑定作用域生命周期的 `Lifecycle` 时，添加 `[[huxerui::composable]]`：
+
+```cpp fragment
+[[huxerui::composable]]
+View ExpandableSection(std::string_view title, View content) {
+  auto expanded = UseState(false);
+
+  return Column {
+    Button(title).OnClick([expanded] {
+      expanded = !expanded;
+    }),
+    expanded ? content : View{},
+  };
+}
+```
+
+保持组件调用结构稳定；当动态的有状态子节点可能重排时，务必为其根节点指定稳定的 Key。
+
+## 稳定 Key
+
+无 Key 的兄弟节点按声明槽位位置协调，因此条件表达式中的空 `View{}` 占位不会导致后续兄弟节点移位或状态重置。对于固定结构这是理想行为，但对于会插入、删除或重排的有状态集合，必须提供语义 Key：
+
+```cpp fragment
+ForEach(messages, [](const Message& message) {
+  return MessageRow(message).Key(message.id);
+})
+```
+
+Key 应代表业务语义身份（而非当前数组下标），在条目生命周期内保持不变且在同一父节点下唯一。
+
+## 强类型继承值（Environment）
+
+定义一个带静态 `Default()` 的值类型：
+
+```cpp fragment
+struct EditorSettings {
+  bool show_line_numbers = true;
+
+  bool operator==(const EditorSettings&) const = default;
+
+  static EditorSettings Default() {
+    return {};
+  }
+};
+```
+
+向子树提供该值并在后代中读取最近一层的值：
+
+```cpp fragment
+View Editor() {
+  const auto& settings = UseEnvironment<EditorSettings>();
+  return Text(settings.show_line_numbers ? "Line numbers on" : "Line numbers off");
+}
+
+View AppContent() {
+  return ProvideEnvironment(
+      EditorSettings{.show_line_numbers = false},
+      Editor()
+  );
+}
+```
+
+`UseEnvironment` 不分配有序状态槽；最近的提供者生效，缺失时回退到 `Value::Default()`。
+
+## Theme 是特化的 Environment
+
+`UseTheme()` 读取当前 `ThemeSpec`；`Theme`、`MaterialTheme` 与 `FlatTheme` 沿用相同的层级继承模型：
+
+```cpp fragment
+View Surface() {
+  const ThemeSpec& theme = UseTheme();
+  return Column {
+    Text("Settings", TextRole::Title),
+  }.With(
+      Padding(theme.spacing.large),
+      Background(theme.colors.surface),
+      CornerRadius(theme.shapes.medium)
+  );
+}
+```
+
+## 作用域生命周期（Lifecycle）
+
+对于需要在依赖变化时重建、并在组件卸载时清理的外部订阅或资源，使用 `Lifecycle`：
+
+```cpp fragment
+Lifecycle([channel] {
+  auto connection = Connect(channel);
+  return [connection] {
+    connection->Disconnect();
+  };
+}, channel);
+```
+
+初始化回调在组合提交后运行；捕获的依赖变更时会先运行旧清理回调再运行新初始化；卸载时清理回调恰好运行一次。
+
+## 不要长期持有 View
+
+不要把 `View` 对象存进应用状态来代表页面或可变控件。应用状态应保存驱动界面的数据或路由，由组件函数在组合时声明当前视图树。需要保留式协调时，请使用 `NavigationStack`、浮层服务、控制器或根服务。

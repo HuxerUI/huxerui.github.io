@@ -2,23 +2,31 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
+import type { SiteLocale } from "../data/i18n";
+
 interface Props {
   slug: string;
   title: string;
+  locale?: SiteLocale;
 }
 
-const { slug, title } = Astro.props;
+const { slug, title, locale = "en" } = Astro.props;
+const isZh = locale === "zh-CN";
 const entry = `/demos/${slug}/index.html`;
 const available = existsSync(path.join(process.cwd(), "public", "demos", slug, "index.html"));
 ---
 
 <div class="demo-frame">
-  {available && <div class="demo-toolbar"><a href={entry}>Open full screen</a></div>}
+  {available && <div class="demo-toolbar"><a href={entry}>{isZh ? "全屏打开" : "Open full screen"}</a></div>}
   {available ? (
-    <iframe src={entry} title={`${title} interactive HuxerUI Web example`} loading="lazy"></iframe>
+    <iframe
+      src={entry}
+      title={isZh ? `${title} HuxerUI 交互式 Web 示例` : `${title} interactive HuxerUI Web example`}
+      loading="lazy"
+    ></iframe>
   ) : (
     <div class="demo-placeholder">
-      <p>The WebAssembly build is unavailable in this preview.</p>
+      <p>{isZh ? "当前预览环境未包含 WebAssembly 构建产物。" : "The WebAssembly build is unavailable in this preview."}</p>
     </div>
   )}
 </div>

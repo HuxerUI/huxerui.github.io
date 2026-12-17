@@ -1,0 +1,181 @@
+---
+title: 测试与交付
+description: 验证 HuxerUI 应用逻辑与界面、诊断平台环境、采集性能跟踪并打包可分发产物。
+---
+
+HuxerUI 将应用单测、平台诊断、编译检查与打包分发分开处理，各层只验证各自负责的契约。
+
+## 测试应用逻辑
+
+尽量让状态归约器、解析器、路由编解码、表单校验与业务服务独立于原生窗口，直接用项目常用的 C++ 测试框架测试即可。对于 UI 行为，应验证受控输出而非内部实现细节：
+
+- 传入权威状态值，验证组件发出的期望变更事件。
+- 同时覆盖禁用态与取消路径，不只测成功路径。
+- 在动态增删或重排有状态兄弟项的测试中使用稳定 Key。
+- 动画测试通过虚拟时钟推进，不要 `sleep`。
+- 对无障碍关键控件校验语义角色、标签、值与动作。
+
+原生文本输入、无障碍桥接、剪贴板、窗口与图形后端仍需在真实宿主平台上执行集成测试。
+
+## 测试受控编辑器
+
+在独立测试可执行程序中包含 `<huxerui/testing/ui_test.h>`。`UiTest` 夹具在不创建 OS 窗口的情况下运行真实共享 `Runtime` 与 `UiWindow`（应用根已自带作用域，无需标注）：
+
+```cpp compile="ui-test-editor"
+#include <huxerui/huxerui.h>
+#include <huxerui/testing/ui_test.h>
+#include <stdexcept>
+
+using namespace huxerui;
+using namespace huxerui::testing;
+
+View EditorApp() {
+  auto value = UseState(TextEditingValue::FromText(""));
+  return Column {
+    TextField(value).OnChanged([value](TextEditingValue next) { value = next; }).Key("editor"),
+    Text(value->text).Key("preview"),
+  }.With(Padding(16.0F));
+}
+
+int main() {
+  const Application application{EditorApp, {.show_debug_overlay = false}};
+  UiTest ui(application, {.viewport = {390.0F, 844.0F}});
+  auto editor = ui.Find(UiSelector::Key("editor"));
+  editor.Tap();
+  editor.ReplaceText("Ada");
+  const auto preview = ui.Find(UiSelector::AllOf(UiSelector::Key("preview"), UiSelector::Text("Ada")));
+  if (!preview.Exists()) {
+    throw std::runtime_error("The controlled editor did not update its preview");
+  }
+}
+```
+
+将其保存为 `editor_test.cpp` 并配置 CMake：
+
+```cmake
+cmake_minimum_required(VERSION 3.20)
+project(editor_tests LANGUAGES CXX)
+
+find_package(HuxerUI CONFIG REQUIRED COMPONENTS testing)
+add_executable(editor_test editor_test.cpp)
+target_compile_features(editor_test PRIVATE cxx_std_20)
+target_link_libraries(editor_test PRIVATE HuxerUI::testing)
+
+enable_testing()
+add_test(NAME editor_test COMMAND editor_test)
+```
+
+源码消费方需开启 `HUXERUI_BUILD_TESTING_LIBRARY`。可复用组件仍需启用常规代码生成，测试 `main` 与应用平台入口保持分离。
+
+## 测试动画、语义与响应式状态
+
+高层输入与编辑辅助方法会自动推进帧；原始输入或直接配置变更后需要显式 `Pump`。动画测试请推进虚拟时间而非睡眠：
+
+```cpp fragment
+const auto before = ui.CaptureSnapshot();
+ui.Pump(std::chrono::milliseconds(100));
+const auto during = ui.CaptureSnapshot();
+ui.PumpUntil([&] { return ui.Find(UiSelector::Text("Done")).Exists(); });
+```
+
+通过 `FindSemantics` 与 `UiSemanticSelector` 独立校验无障碍标签、角色、状态与动作。快照比对的是共享结构与绘制意图，而非原生像素。详见 [UI 测试 API](/zh-cn/docs/reference/testing/)。
+
+## 验证生命周期与结构变化
+
+```cpp compile="ui-test-window-lifecycle"
+#include <huxerui/huxerui.h>
+#include <huxerui/testing/ui_test.h>
+#include <stdexcept>
+
+using namespace huxerui;
+using namespace huxerui::testing;
+
+View VisibilityApp() {
+  const auto window = UseWindow();
+  return Text(window.LifecycleState() == WindowLifecycleState::Background ? "Paused" : "Visible");
+}
+
+int main() {
+  const Application application{VisibilityApp, {.show_debug_overlay = false}};
+  UiTest ui(application);
+  ui.UpdateWindowLifecycleState(WindowLifecycleState::Active);
+  ui.Pump();
+  const auto before = ui.CaptureSnapshot();
+  ui.UpdateWindowLifecycleState(WindowLifecycleState::Background);
+  ui.Pump();
+  if (!ui.Find(UiSelector::Text("Paused")).Exists()) {
+    throw std::runtime_error("Window lifecycle did not update the UI");
+  }
+  const auto after = ui.CaptureSnapshot();
+  if (after == before || after.Diff(before).empty()) {
+    throw std::runtime_error("Snapshot did not report the structural change");
+  }
+}
+```
+
+使用 `ScrollUntil` 通过真实滚动查找虚拟化列表项，用 `PumpAndSettle` 等待有限动画收敛：
+
+```cpp fragment
+auto list = ui.Find(UiSelector::Key("messages"));
+auto row = list.ScrollUntil(UiSelector::Key("message.100"), {.step = {0.0F, 240.0F}});
+row.Tap();
+ui.PumpAndSettle({.timeout = std::chrono::seconds(1)});
+```
+
+## 构建前诊断与构建配置
+
+在 CI 或新开发机上先运行无副作用的 `huxerui doctor windows,web`；仅在允许安装工具的初始化任务中运行 `huxerui setup`。调试使用 `--config debug`，性能验证与分发打包使用 `--config release`：
+
+```bash
+huxerui build windows --config debug
+huxerui build windows --config release
+```
+
+## 运行期性能分析
+
+排查布局问题时，可在窗口中打开 `DEBUG` 浮层并开启 **Layout guides** 查看边界、内边距、间距、裁剪与滚动视口。
+
+如需采集性能跟踪（Perfetto），请指定 HuxerUI 源码目录并启用 Release 插桩：
+
+```bash
+huxerui run windows --config release --sdk ../HuxerUI --profile
+```
+
+如 Release 构建隐藏了 DEBUG 面板，请开启 `AppOptions::show_debug_overlay`。在面板中点击 **Start recording**、复现交互，随后点击 **Stop recording** 与 **Export trace** 并在 Perfetto 中打开。源码 CMake 构建可直接开启 `HUXERUI_ENABLE_PROFILING=ON`。
+
+## 各平台打包与交付
+
+使用 `huxerui package <platform-list>` 在 `dist/<platform>` 生成分发产物，随后衔接各平台签名与上架流程：
+
+| 平台 | 典型后续步骤 |
+| --- | --- |
+| Windows | 安装包或压缩包制作、代码签名、纯净机器启动验证。 |
+| macOS | 应用包签名、公证（Notarization）与分发打包。 |
+| iOS | 已签名真机 `.ipa`（或通过 `--format` 导出 `.xcarchive` / 模拟器 `.app`），上传 App Store 前可用 `huxerui signing ios` 检查签名环境。 |
+| Android | 正式发布签名与 Google Play 兼容的 AAB / APK 流程。 |
+| Linux | AppImage、DEB 或 RPM，并在目标发行版验证安装与启动。 |
+| Web | 配合正确的 MIME 类型、缓存与跨域策略部署静态站点。 |
+
+## 发布检查清单
+
+- 运行专项测试与项目共享测试套件。
+- 在所有可用受支持主机上构建受影响的平台目标。
+- 校验资源编译结果与多语言回退字符串。
+- 覆盖冷启动激活、热激活、前后台切换与路由恢复。
+- 在真实设备上验证键盘、指针、触摸、文本输入法、选区与无障碍功能。
+- 在 `PATH` 中移除开发 SDK 的环境下运行打包产物，排查隐式运行时依赖。
+- 记录发布所用 HuxerUI SDK 及外部工具链版本；未在本地或 CI 执行验证的平台应明确标注为未验证。
+
+## 常见问题
+
+- **找不到 `HUXERUI_HOME`**：设置 `HUXERUI_HOME` 指向解压后的 SDK 根目录或将 `bin/` 加入 `PATH`，重新运行 `huxerui doctor`。
+- **作用域未经过代码变换**：确保 `[[huxerui::composable]]` 定义在 `.cpp`/`.cc`/`.cxx` 文件中，且 `huxerui_enable_codegen` 在目标添加完源码后调用。
+- **资源编译通过但运行期加载不到**：使用 `huxerui_add_app`、`huxerui_add_library` 或 `huxerui_add_resources` 统一管理生成头文件与二进制包，切勿只复制头文件。
+- **设备命令存在歧义**：运行 `huxerui devices <platform>` 后通过 `--device <id>` 明确指定。
+
+## 相关文档
+
+- [CLI 参考](/zh-cn/docs/tooling/cli/)
+- [CMake 集成](/zh-cn/docs/tooling/cmake/)
+- [SDK 目录结构](/zh-cn/docs/tooling/sdk/)
+- [无障碍支持](/zh-cn/docs/guides/accessibility/)

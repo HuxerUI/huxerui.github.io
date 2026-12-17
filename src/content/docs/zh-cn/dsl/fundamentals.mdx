@@ -1,0 +1,128 @@
+---
+title: DSL 基础
+description: 理解组件函数、花括号子视图、链式配置与临时 View 值模型。
+sidebar:
+  order: 1
+---
+
+HuxerUI 是一个纯 C++ 库，而非独立的标记语言。它的 DSL 由一小组普通 C++ 类型与约定构成，用于直接表达声明式界面树。
+
+## 组件就是函数
+
+任何返回值可转换为 `View` 的函数都是组件：
+
+```cpp fragment
+View ProfileHeader(std::string_view name) {
+  return Row {
+    Image(images::avatar)
+        .Fit(ImageFit::Cover)
+        .With(Frame{.width = 48.0F, .height = 48.0F}, CornerRadius(24.0F)),
+    Column {
+      Text(name, TextRole::Title),
+      Text("Online", TextRole::Label),
+    }.With(Spacing(4.0F)),
+  }.With(
+      Spacing(12.0F),
+      CrossAlign(CrossAxisAlignment::Center)
+  );
+}
+```
+
+必填输入通过函数参数传入，函数可以直接返回内置组件，或将多个子组件组合进布局容器。
+
+## 花括号子视图
+
+布局容器通过花括号接收子视图：
+
+```cpp fragment
+Column {
+  Text("First"),
+  Text("Second"),
+  Row {
+    Button("Back"),
+    Button("Continue"),
+  },
+}
+```
+
+花括号构造的是普通 C++ 对象。除非组件文档另有说明，子视图按声明顺序求值，并在布局、绘制、命中测试与无障碍语义中保持该顺序。
+
+`ForEach` 返回 `Views` 集合，花括号容器会将其展平为直接子视图：
+
+```cpp fragment
+Column {
+  ForEach(items, [](const Item& item) {
+    return Text(item.title).Key(item.id);
+  }),
+}
+```
+
+## 组件专属链式配置
+
+必填值放在构造函数中；仅单个组件理解的专属行为通过强类型链式方法配置：
+
+```cpp fragment
+TextField(value)
+    .Label("Email")
+    .Placeholder("name@example.com")
+    .Variant(TextFieldVariant::Outlined)
+    .OnChanged([value](const TextEditingValue& next) {
+      value = next;
+    })
+```
+
+这些方法带有右值引用限定（`&&`），应在构建声明式表达式时一次性完成配置，而非将组件对象长期持有后再修改。
+
+## 可复用修饰符
+
+`.With(...)` 用于应用跨组件通用的修饰符：
+
+```cpp fragment
+Text("Status")
+    .With(
+        Padding(8.0F),
+        Background(Color::Rgb(240, 244, 255)),
+        CornerRadius(8.0F),
+        Foreground(Color::Rgb(30, 80, 180))
+    )
+```
+
+修饰符按从左到右顺序配置同一个节点，不会额外插入隐藏包裹视图。详见[修饰符](/zh-cn/docs/dsl/modifiers/)。
+
+## 强类型事件
+
+`.OnClick(...)`、`.OnChanged(...)` 等便捷方法绑定内置强类型事件；通用形式使用事件 Key 类型：
+
+```cpp fragment
+Button("Save")
+    .On<ViewEvents::FocusChanged>([](bool focused) {
+      // 无需字符串事件名即可响应焦点变化。
+    })
+```
+
+详见[事件与交互](/zh-cn/docs/dsl/events-and-interaction/)。
+
+## View 值只是声明
+
+`View` 是临时的写时复制（copy-on-write）声明值，仅描述本次组合期望呈现的结构。不要在 `View` 中存放可变应用状态，也不要把 `View` 当作长期存活的控件句柄保留。
+
+应使用：
+
+- `State<T>`：应用拥有的可观察状态。
+- 控制器（Controller）：API 显式提供的命令式协调对象（如 `ScrollController`）。
+- `Lifecycle`：需要挂载初始化与卸载清理的副作用资源。
+- 根服务（Root services）：窗口级能力。
+
+运行时负责将每次新声明与保留的已挂载节点进行协调（reconciliation）。这种分离使 C++ 界面代码保持简洁，同时让焦点、滚动、动画、文本编辑会话与平台资源在重组之间完整保留。
+
+## 头文件与命名空间
+
+多数应用源文件使用聚合头文件：
+
+```cpp fragment
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+```
+
+库代码可按需包含细分头文件（如 `<huxerui/view.h>` 或 `<huxerui/navigation.h>`）以明确依赖边界。

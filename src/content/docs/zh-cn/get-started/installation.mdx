@@ -1,0 +1,124 @@
+---
+title: 安装
+description: 安装 HuxerUI SDK 并检查目标平台所需的构建工具链。
+sidebar:
+  order: 1
+---
+
+HuxerUI 以可重定位 SDK 形式分发，内置 `huxerui` 命令行工具、CMake 包、主机代码生成器、内置资源以及预编译平台产物。
+
+## 环境要求
+
+使用 CMake / SDK 工作流需要准备：
+
+- 目标平台工具链支持的 C++20 编译器。
+- CMake 3.20 及以上版本。
+- 当前开发主机对应的 HuxerUI SDK。
+
+构建各平台目标还需对应平台 SDK：Windows 需 Visual Studio，Apple 平台需 Xcode，Android 需 Android SDK 与 NDK，Web 需 Emscripten。
+
+## 安装 SDK
+
+请下载与**开发主机**对应的 SDK。例如在桌面端构建 Android 应用时使用桌面版压缩包；Android `arm64-v8a` 压缩包用于在 Termux 中运行 CLI。
+
+安装脚本默认选择最新正式版。要与本手册版本一致，请使用 **0.8.0**。从 [v0.8.0 Release 页面](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.8.0)下载并审阅对应安装脚本后在下载目录运行：
+
+**Windows PowerShell**
+
+```powershell
+.\install.ps1 -Version 0.8.0
+```
+
+如需构建兼容 Windows 7 SP1（含 Platform Update）的应用，请安装 Windows 7 兼容版 SDK（`huxerui-sdk-0.8.0-windows-win7-x86_64.zip`，采用静态 CRT `/MT` 并内置 YY-Thunks）：运行 `.\install.ps1 -Version 0.8.0 -Win7`（指定独立的 `-Prefix` 可与默认 Windows 10+ SDK 共存）。
+
+**macOS、Linux 与 Android（Termux）**
+
+```bash
+sh install.sh --version 0.8.0
+```
+
+在 Linux 与 Termux 上，安装脚本默认将 `HUXERUI_HOME` 与 SDK 路径写入 `~/.bashrc` 或 `~/.zshrc`；macOS 写入 `~/.bash_profile` 或 `~/.zprofile`；其余 Shell 默认写入 `~/.profile`。重新打开终端并执行 `huxerui --version` 验证。
+
+从[下载页](/zh-cn/downloads/)获取的每个发行压缩包均内置了平台安装脚本（Windows 为 `install.cmd` 与 `install.ps1`；macOS、Linux 与 Android 为 `install.sh`）。解压后直接运行内置脚本即可安装到默认目录，也可传入目标目录，或传入 `.` 将当前解压目录就地注册为 SDK。桌面主机也可通过 `xlings install huxerui -y` 安装。
+
+## 从源码构建文档对应提交
+
+如需从源码编译框架，请检出本手册及在线 Web 示例对应的提交：
+
+```bash
+git clone https://github.com/HuxerUI/HuxerUI.git
+git -C HuxerUI checkout 0c263e509c9ebdf51222174e546b08bf674c5c0b
+```
+
+仅构建当前主机的 CMake 包时，请在受支持的开发者环境中配置（Windows 使用带 Ninja 的 MSVC Developer PowerShell，macOS 使用 Xcode 命令行工具，Linux 需安装[平台指南](/zh-cn/docs/platforms/linux/)列出的 GTK 系统开发包）：
+
+```bash
+cmake -S HuxerUI -B build/huxerui -G Ninja -DCMAKE_BUILD_TYPE=Release -DHUXERUI_BUILD_SHARED=OFF -DHUXERUI_BUILD_STATIC=ON -DHUXERUI_BUILD_TESTS=OFF -DHUXERUI_BUILD_EXAMPLES=OFF
+cmake --build build/huxerui --parallel 4
+cmake --install build/huxerui --prefix build/huxerui-install
+```
+
+将 `CMAKE_PREFIX_PATH` 指向该安装目录即可在自定义桌面 CMake 项目中使用，也可按 [CMake 集成](/zh-cn/docs/tooling/cmake/)直接通过 `add_subdirectory` 引入源码。仅主机安装不会生成 Android/Web SDK 产物。
+
+构建完整 SDK 请使用源码仓库中的 `scripts/package_sdk.ps1` 或 `scripts/package_sdk.sh`，它们会编译目标平台产物，需要完整的 Android/Java/Emscripten 环境（macOS 打包同时使用 Xcode 构建 iOS）。请将构建与输出留在独立构建目录中，脚本不会自动安装缺失的外部 SDK。
+
+如需使用跨桌面、移动端与 Web 的 C++ 模块（`import huxerui;`）项目，请参阅 [C++ 模块与 mcpp](/zh-cn/docs/tooling/cpp-modules-and-mcpp/)。
+
+## 选择 SDK 版本
+
+CLI 优先使用显式设置的 `HUXERUI_HOME`，否则相对自身可执行文件位置自动发现 SDK。在托管安装中可使用 `huxerui sdk list` 与 `huxerui sdk use 0.8.0` 切换版本；手动解压时可设置 `HUXERUI_HOME`，或通过 `--sdk <path>` 为单次构建指定 SDK 或源码目录：
+
+```powershell
+$env:HUXERUI_HOME = "D:\Environment\HuxerUI"
+$env:Path = "$env:HUXERUI_HOME\bin;$env:Path"
+```
+
+```bash
+export HUXERUI_HOME=/opt/huxerui
+export PATH="$HUXERUI_HOME/bin:$PATH"
+```
+
+## 诊断开发环境
+
+创建或构建应用前，建议先运行只读诊断命令：
+
+```bash
+huxerui doctor
+```
+
+可按需限定要检查的平台列表：
+
+```bash
+huxerui doctor windows,web
+```
+
+`doctor` 仅报告当前选中的 SDK 与缺失的外部工具，不会修改机器配置。如需自动安装或配置受支持的平台依赖，可运行 `setup`：
+
+```bash
+huxerui setup android,web
+```
+
+## 直接使用 CMake 包
+
+未使用 CLI 生成壳工程的项目可直接查找已安装的 CMake 包：
+
+```cmake
+find_package(HuxerUI CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE HuxerUI::huxerui_static)
+```
+
+当宿主平台与 SDK 包提供动态库形式时，可链接 `HuxerUI::huxerui`。应用项目建议优先使用 `huxerui_add_app`，它会自动启用作用域代码生成与资源打包支持。
+
+## IDE 支持
+
+官方编辑器插件托管在 [IDE-Plugins](https://github.com/HuxerUI/IDE-Plugins)，同时兼容已安装的 HuxerUI SDK 与源码目录，提供 CMake / mcpp 项目向导、SDK 管理、多平台构建/运行/调试、`[[huxerui::composable]]` 与资源补全，以及实时桌面 `View` 预览（需 SDK 0.6.0 及以上与桌面 C++ 工具链）。
+
+| IDE | 版本要求 | 安装方式 | 使用文档 |
+| --- | --- | --- | --- |
+| Visual Studio Code | 1.96+ | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=huxerui.huxerui) | [VS Code 指南](https://github.com/HuxerUI/IDE-Plugins/blob/main/VSCode/README.md) |
+| CLion 与 Android Studio | CLion 2024.3+ / Android Studio 2024.3.1+ | 在 **Settings → Plugins → Marketplace** 中搜索 **HuxerUI** | [JetBrains 指南](https://github.com/HuxerUI/IDE-Plugins/blob/main/JetBrains/README.md) |
+| Zed | 0.205+ | 使用 `zed: install dev extension`（正式上架后可通过 Zed Extensions 安装） | [Zed 指南](https://github.com/HuxerUI/IDE-Plugins/blob/main/Zed/README.md) |
+
+## 下一步
+
+使用 CLI [创建项目](/zh-cn/docs/get-started/create-a-project/)；如果已有应用壳工程，可直接阅读 [DSL 基础](/zh-cn/docs/dsl/fundamentals/)。

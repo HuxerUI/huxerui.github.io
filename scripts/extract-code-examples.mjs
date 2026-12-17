@@ -3,6 +3,7 @@ import path from "node:path";
 
 const docsRoot = path.resolve("src/content/docs");
 const outputRoot = path.resolve(process.argv[2] ?? ".cache/docs-examples");
+const localeDirectories = new Set(["zh-cn"]);
 const failures = [];
 const examples = [];
 const reviewedMoves = new Map([
@@ -20,6 +21,18 @@ const reviewedMoves = new Map([
 ]);
 const observedMoves = new Map();
 
+function normalizeLineEndings(text) {
+  return text.replace(/\r\n/g, "\n");
+}
+
+function splitLocale(relative) {
+  const [first, ...rest] = relative.split("/");
+  if (localeDirectories.has(first)) {
+    return { locale: first, canonical: rest.join("/") };
+  }
+  return { locale: null, canonical: relative };
+}
+
 async function collectDocuments(directory) {
   const documents = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -34,10 +47,15 @@ async function collectDocuments(directory) {
 }
 
 const identifiers = new Set();
+const canonicalExamples = new Map();
+const translatedCompiledBlocks = [];
 let fragmentCount = 0;
+let translatedFragmentCount = 0;
+
 for (const document of await collectDocuments(docsRoot)) {
   const content = await readFile(document, "utf8");
   const relative = path.relative(docsRoot, document).split(path.sep).join("/");
+  const { locale, canonical } = splitLocale(relative);
   let blockIndex = 0;
   for (const match of content.matchAll(/```(?:cpp|c\+\+)([^\n]*)\n([\s\S]*?)```/g)) {
     ++blockIndex;
@@ -49,13 +67,15 @@ for (const document of await collectDocuments(docsRoot)) {
       );
     }
     for (const move of source.matchAll(/std::move\([^\n)]+\)/g)) {
-      const key = `${relative}:${move[0]}`;
+      const key = `${canonical}:${move[0]}`;
       if (!reviewedMoves.has(key)) {
         failures.push(
           `${relative} C++ block ${blockIndex} contains unreviewed ownership transfer ${move[0]}; remove teaching noise or add a reasoned audit entry`,
         );
       }
-      observedMoves.set(key, (observedMoves.get(key) ?? 0) + 1);
+      if (!locale) {
+        observedMoves.set(key, (observedMoves.get(key) ?? 0) + 1);
+      }
     }
     const compileMatch = metadata.match(/(?:^|\s)compile="([a-z0-9_-]+)"(?:\s|$)/);
     const isFragment = /(?:^|\s)fragment(?:\s|$)/.test(metadata);
@@ -65,11 +85,19 @@ for (const document of await collectDocuments(docsRoot)) {
       continue;
     }
     if (isFragment) {
-      ++fragmentCount;
+      if (locale) {
+        ++translatedFragmentCount;
+      } else {
+        ++fragmentCount;
+      }
       continue;
     }
 
     const identifier = compileMatch[1];
+    if (locale) {
+      translatedCompiledBlocks.push({ identifier, document: relative, block: blockIndex, source });
+      continue;
+    }
     if (identifiers.has(identifier)) {
       failures.push(`Duplicate compiled example identifier: ${identifier}`);
       continue;
@@ -81,7 +109,21 @@ for (const document of await collectDocuments(docsRoot)) {
     if (isModule && !/^import huxerui;$/m.test(source)) {
       failures.push(`${relative} module example ${identifier} must import huxerui`);
     }
+    canonicalExamples.set(identifier, normalizeLineEndings(source));
     examples.push({ identifier, document: relative, block: blockIndex, kind: isModule ? "module" : "header", source });
+  }
+}
+
+for (const block of translatedCompiledBlocks) {
+  const authoritative = canonicalExamples.get(block.identifier);
+  if (!authoritative) {
+    failures.push(`${block.document} C++ block ${block.block} references unknown compiled example "${block.identifier}"`);
+    continue;
+  }
+  if (normalizeLineEndings(block.source) !== authoritative) {
+    failures.push(
+      `${block.document} C++ block ${block.block} ("${block.identifier}") differs from the authoritative English example; keep compiled code identical`,
+    );
   }
 }
 
@@ -116,5 +158,5 @@ await writeFile(
 );
 
 console.log(
-  `Classified ${fragmentCount} fragments, extracted ${examples.length} complete C++ examples (${examples.filter(({ kind }) => kind === "module").length} module units), and reviewed ${reviewedMoves.size} ownership transfers.`,
+  `Classified ${fragmentCount} English fragments (${translatedFragmentCount} localized), extracted ${examples.length} complete C++ examples (${examples.filter(({ kind }) => kind === "module").length} module units, ${translatedCompiledBlocks.length} localized mirrors verified), and reviewed ${reviewedMoves.size} ownership transfers.`,
 );

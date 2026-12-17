@@ -1,0 +1,79 @@
+---
+title: 第一个应用
+description: 声明 Application、编写带状态的组件，并理解 HuxerUI 的首次渲染与局部重组。
+sidebar:
+  order: 3
+---
+
+每个 HuxerUI 应用对外暴露一个 `Application` 声明，其根工厂函数返回声明式的初始 `View` 树：
+
+```cpp compile="first-application"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View Counter() {
+  auto count = UseState(0);
+
+  return Column {
+    Text("Counter", TextRole::Title),
+    Text::Format("Current value: {}", count),
+    Row {
+      Button("Decrease").OnClick([count] {
+        count -= 1;
+      }),
+      Button("Increase").OnClick([count] {
+        count += 1;
+      }),
+    }.With(Spacing(8.0F)),
+  }.With(
+      Padding(24.0F),
+      Spacing(12.0F)
+  );
+}
+
+View App() {
+  return Counter();
+}
+
+const Application application{
+    App,
+    {
+        .window = {
+            .title = "Counter",
+            .initial_size = {480.0F, 320.0F},
+        },
+    }
+};
+```
+
+## 理解这段声明
+
+`Application` 为平台壳工程保存根工厂函数与 `AppOptions`。应用根节点本身已拥有组合作用域，因此 `App` 不需要标注 `[[huxerui::composable]]`。
+
+`Counter` 持有局部 `State`，需要独立的作用域边界，因此必须标注 `[[huxerui::composable]]`。代码生成器会将该属性改写为运行时作用域边界，使状态在多次重组之间保持存活。
+
+生成的起始工程默认不强行绑定视觉风格。当应用准备指定主题家族时，可用 `MaterialTheme`、`FlatTheme` 或自定义 `ThemeDefinition` 包裹 `Counter`。
+
+`Column` 与 `Row` 通过花括号 DSL 接收子 `View`；`.With(...)` 从左到右应用可复用修饰符，`.OnClick(...)` 绑定强类型点击事件。
+
+修改 `count` 会使订阅该状态的作用域失效。HuxerUI 仅重新调用 `Counter`，将新的临时 `View` 声明与已挂载节点协调（reconcile），只更新受影响的部分。
+
+## 平台入口
+
+CLI 生成的壳工程已经包含各原生平台与 Web 的入口代码。最小桌面入口最终调用：
+
+```cpp fragment
+int main() {
+  return huxerui::RunApplication();
+}
+```
+
+应用界面代码不应自行调用 `RunApplication()`，也不应直接构造 `Runtime` 或 `UiWindow` 宿主实现。
+
+## 继续学习
+
+- [DSL 基础](/zh-cn/docs/dsl/fundamentals/)：详解上述声明语法。
+- [状态与重组](/zh-cn/docs/dsl/state-and-recomposition/)：理解状态身份、订阅与受控组件。
+- [组件总览](/zh-cn/docs/components/)：查阅全部内置组件。

@@ -1,0 +1,24 @@
+{
+  "locales": {
+    "zh-cn": {
+      "components/index.mdx": "be023672b51d28e216c8a659ea674414f075ffc9d62e8571ba1ebd8a18c67e1f",
+      "dsl/composition-and-identity.mdx": "0f5efc0b2a9c39d7dc9fad0c528a595408a6a0169964fe3781bc4ccfc2c10013",
+      "dsl/events-and-interaction.mdx": "a7353ac961b0ac468dde38bed4a9c95f5592d854c10ae09e4d55c0173ec60d90",
+      "dsl/fundamentals.mdx": "1350e706822a306289b49a7e6eec0653775fa27d83a6d70d6f5169eeaa2a5fc3",
+      "dsl/modifiers.mdx": "4c54130b87f9dbdd1d954684697ddf440328227898ecadbb046342d8a471303b",
+      "dsl/state-and-recomposition.mdx": "d07cd80ddc08958eb9792a75fd15804eca8a26e8d6295e54b306338690875b38",
+      "get-started/create-a-project.mdx": "5a42c0be284020ab6ccd6f5eb642b34e151c0087ca864a44904430dbf81e6449",
+      "get-started/first-application.mdx": "8bd2ab0b02240e55d21d6c16026477a64ec4ba8cd3a0dce628ba71fca5f9e6aa",
+      "get-started/installation.mdx": "aa068e5fd9a2aabb0a2326e1c6fa13e2760d0f93ea4eb89f9e087981f2ca4a39",
+      "index.mdx": "1094c331c6653abc2db7fc3337779a0094f75dc967bab28fc58fe1136b127a4e",
+      "layout/index.mdx": "1b053b33856b96f9c9274f98255332a9521b3f39537a852675abdf2a3fc21df1",
+      "libraries.mdx": "3e50fc832f19c77b756f342859e753c3e7029aae7f9dee03e0f3a670cb162d0c",
+      "platforms/index.mdx": "e6430dd610c9a8bfcb9d7c2722573820e78e0bb50b5d86d4b786acaa1c065962",
+      "tooling/cli.mdx": "3f60f109afb78cf0af4bcef21dbe37450cf6dd38568ba7cf99a35c25ee3f8611",
+      "tooling/cmake.mdx": "0f6588fb53a8a72ebd405786d44ccef414f6c66e8852d39a2a87389ad3f4f5f6",
+      "tooling/cpp-modules-and-mcpp.mdx": "22cdc0098ca6518b7f2d84f0a6c79f86aaa8ceb8040ab2ff3aa81548b23d6fd0",
+      "tooling/sdk.mdx": "c08a4534de6af4dec9d0cd48abb9b494b674255c6a4ab37015f444f5d980e1e2",
+      "tooling/testing-and-delivery.mdx": "0ac7ce9b6ae5843b5504f2439050381d9b06343916b6c99ff326043873b1e9ff"
+    }
+  }
+}

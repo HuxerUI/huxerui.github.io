@@ -1,0 +1,123 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { localizePath, type SiteLocale } from "../data/i18n";
+import rawRelease from "../generated/release.json";
+
+interface Props {
+  locale?: SiteLocale;
+}
+
+interface ReleaseAsset {
+  name: string;
+  url: string;
+  bytes: number;
+  sha256?: string;
+  platform: string;
+  architecture: string;
+  format: string;
+}
+
+type ReleaseData =
+  | {
+      available: true;
+      releasesUrl: string;
+      tag: string;
+      name?: string;
+      publishedAt: string;
+      releaseUrl: string;
+      assets: ReleaseAsset[];
+    }
+  | {
+      available: false;
+      releasesUrl: string;
+      message: string;
+    };
+
+const { locale = "en" } = Astro.props;
+const isZh = locale === "zh-CN";
+const release = rawRelease as ReleaseData;
+
+function formatBytes(bytes: number) {
+  const mebibytes = bytes / (1024 * 1024);
+  return `${mebibytes.toFixed(mebibytes >= 10 ? 1 : 2)} MiB`;
+}
+
+const labels: Record<string, string> = {
+  windows: "Windows",
+  macos: "macOS",
+  linux: "Linux",
+  android: "Android (Termux)",
+};
+
+function assetHeading(asset: ReleaseAsset) {
+  if (asset.platform === "windows" && asset.architecture.startsWith("win7-")) {
+    const arch = asset.architecture.slice("win7-".length);
+    return isZh ? `Windows 7 兼容版 · ${arch}` : `Windows 7 compatibility · ${arch}`;
+  }
+  return `${labels[asset.platform] ?? asset.platform} · ${asset.architecture}`;
+}
+---
+
+<BaseLayout
+  locale={locale}
+  title={isZh ? "SDK 下载" : "Downloads"}
+  description={isZh ? "下载经过校验的 HuxerUI SDK 压缩包与平台安装脚本。" : "Download verified HuxerUI SDK archives and installation scripts."}
+>
+  <div class="page-shell">
+    <header class="page-hero">
+      <h1>{isZh ? "SDK 下载" : "SDK downloads"}</h1>
+      <p>
+        {isZh
+          ? "请按当前运行 CLI 的开发主机选择对应压缩包。桌面端 SDK 已包含 Android 与 Web 目标产物；Android arm64-v8a 压缩包供 Termux 环境使用。"
+          : "Choose the archive for the machine where you run the CLI. Desktop SDKs include Android and Web target artifacts. The Android arm64-v8a archive is a development SDK for Termux."}
+      </p>
+    </header>
+
+    <section class="section">
+      {release.available ? (
+        <div class="download-panel">
+          <div>
+            <h2>{release.name || release.tag}</h2>
+            <p>
+              {isZh ? "发布于 " : "Published "}
+              {new Date(release.publishedAt).toLocaleDateString(isZh ? "zh-CN" : "en-US", { dateStyle: "long" })}
+            </p>
+          </div>
+          {release.assets.map((asset) => (
+            <article class="download-asset">
+              <div>
+                <h3>{assetHeading(asset)}</h3>
+                <p>{asset.name} · {formatBytes(asset.bytes)}</p>
+                {asset.sha256 && <div class="checksum">SHA-256 {asset.sha256}</div>}
+              </div>
+              <a class="button button--primary" href={asset.url}>{isZh ? "下载" : "Download"}</a>
+            </article>
+          ))}
+          <a class="card-link" href={release.releaseUrl}>{isZh ? "发布说明与安装脚本" : "Release notes and installers"}</a>
+        </div>
+      ) : (
+        <div class="callout">
+          <h2>{isZh ? "尚未发布 SDK 压缩包。" : "SDK archives are not published yet."}</h2>
+          <p>
+            {isZh
+              ? "完成正式版 SDK 构建流程后，版本压缩包将自动展示在此页面。"
+              : `${release.message} Tagged releases will appear here automatically after the verified SDK workflow completes.`}
+          </p>
+          <a class="card-link" href={release.releasesUrl}>{isZh ? "查看全部 Releases" : "View all Releases"}</a>
+        </div>
+      )}
+    </section>
+
+    <section class="section section-heading">
+      <div>
+        <h2>{isZh ? "从源码构建 SDK" : "Build the SDK from source"}</h2>
+      </div>
+      <div>
+        <p>{isZh ? "构建完整 SDK 压缩包需要当前主机工具链、Android 工具链以及固定版本的 Emscripten。" : "The current host, Android, and pinned Emscripten toolchains are required for a complete SDK archive."}</p>
+        <div class="command">.\scripts\package_sdk.ps1</div>
+        <div class="command">sh scripts/package_sdk.sh</div>
+        <a class="card-link" href={localizePath("/docs/get-started/installation/", locale)}>{isZh ? "查看安装环境要求" : "Read installation requirements"}</a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

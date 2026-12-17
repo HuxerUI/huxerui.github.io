@@ -1,14 +1,28 @@
 ---
 import sourceConfig from "../../huxerui-source.json";
+import { localeFromPath, localizePath } from "../data/i18n";
 import releaseData from "../generated/release.json";
+
 const release: { available: boolean; tag?: string } = releaseData;
 const revision = sourceConfig.ref.slice(0, 8);
+const locale = localeFromPath(Astro.url.pathname);
+const isZh = locale === "zh-CN";
 ---
 
-<aside class="documentation-version" aria-label="Documentation version">
-  <span>Documentation · <a href={`https://github.com/HuxerUI/HuxerUI/commit/${sourceConfig.ref}`}>framework {revision}</a></span>
-  <span><a href="/docs/get-started/installation/">Install the SDK or build this revision</a>.</span>
-  {release.available && <a href="/downloads/">Latest released SDK: {release.tag}</a>}
+<aside class="documentation-version" aria-label={isZh ? "文档版本" : "Documentation version"}>
+  {isZh ? (
+    <>
+      <span>文档 · <a href={`https://github.com/HuxerUI/HuxerUI/commit/${sourceConfig.ref}`}>框架 {revision}</a></span>
+      <span><a href={localizePath("/docs/get-started/installation/", locale)}>安装 SDK 或构建此提交</a>。</span>
+      {release.available && <a href={localizePath("/downloads/", locale)}>最新正式版 SDK：{release.tag}</a>}
+    </>
+  ) : (
+    <>
+      <span>Documentation · <a href={`https://github.com/HuxerUI/HuxerUI/commit/${sourceConfig.ref}`}>framework {revision}</a></span>
+      <span><a href="/docs/get-started/installation/">Install the SDK or build this revision</a>.</span>
+      {release.available && <a href="/downloads/">Latest released SDK: {release.tag}</a>}
+    </>
+  )}
 </aside>
 
 <style>

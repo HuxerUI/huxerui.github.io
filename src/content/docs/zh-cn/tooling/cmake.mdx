@@ -1,0 +1,171 @@
+---
+title: CMake 集成
+description: 在已安装 SDK 与源码目录之间使用统一的 CMake 函数管理应用、库、资源与代码生成。
+---
+
+HuxerUI 对已安装 SDK 和源码目录暴露完全一致的 CMake 包接口。CLI 生成的项目已内置查找逻辑，自定义 CMake 工程也可以直接调用这些公开目标与函数。
+
+## 查找 HuxerUI
+
+已安装 SDK 导出 `HuxerUIConfig.cmake`：
+
+```cmake
+find_package(HuxerUI CONFIG REQUIRED)
+```
+
+需要显式指定静态形式时：
+
+```cmake
+find_package(HuxerUI CONFIG REQUIRED COMPONENTS static)
+```
+
+公开 CMake 目标：
+
+| 目标 | 用途 |
+| --- | --- |
+| `HuxerUI::huxerui` | 平台包提供动态库时指向动态库，否则指向该平台主要形式。 |
+| `HuxerUI::huxerui_static` | 显式静态链接。 |
+| `HuxerUI::testing` | 通过 `COMPONENTS testing` 启用的无窗口 UI 测试库。 |
+
+Web 与 iOS 仅支持静态链接形式。请勿链接内部实现目标或直接包含 `src/` 下的私有头文件。
+
+使用源码目录时，先配置所需库形式再调用 `add_subdirectory`：
+
+```cmake
+set(HUXERUI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(HUXERUI_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(HUXERUI_BUILD_SHARED OFF CACHE BOOL "" FORCE)
+set(HUXERUI_BUILD_STATIC ON CACHE BOOL "" FORCE)
+add_subdirectory(path/to/HuxerUI build/huxerui EXCLUDE_FROM_ALL)
+```
+
+## 定义应用
+
+`huxerui_add_app` 创建适配当前平台的应用目标、链接 HuxerUI 并启用可组合函数代码生成；使用 `huxerui_add_resources` 挂载一个或多个资源根目录：
+
+```cmake
+huxerui_add_app(notes
+        SOURCES
+            src/app.cpp
+            src/editor.cpp
+        BUNDLE_NAME
+            "Notes"
+        BUNDLE_IDENTIFIER
+            "dev.example.notes"
+)
+
+huxerui_add_resources(notes
+        ROOT "${CMAKE_CURRENT_SOURCE_DIR}/resources"
+        NAMESPACE app
+)
+```
+
+`SOURCES` 为必填参数；`BUNDLE_NAME` 与 `BUNDLE_IDENTIFIER` 将产品标识传递至受支持的平台壳。`huxerui_add_app` 与 `huxerui_add_library` 原先的内联 `RESOURCES` / `RESOURCE_NAMESPACE` 参数已废弃，仅作为转发到 `huxerui_add_resources` 的兼容层。
+
+## 定义 HuxerUI 库
+
+`huxerui_add_library` 创建带位置无关代码的静态组件库、链接选定的框架形式、在提供 `PUBLIC_INCLUDES` 时注册公开头目录并启用 `[[huxerui::composable]]` 变换。对于已存在的 CMake 库目标（包括 `STATIC IMPORTED GLOBAL` 预编译库），可调用 `huxerui_configure_library(<target> ...)` 附加相同的 HuxerUI 元数据与资源传递能力：
+
+```cmake
+huxerui_add_library(charts
+        SOURCES
+            src/chart.cpp
+            src/axis.cpp
+        PUBLIC_INCLUDES
+            "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
+huxerui_add_resources(charts
+        ROOT "${CMAKE_CURRENT_SOURCE_DIR}/resources"
+        NAMESPACE charts
+)
+
+add_library(Charts::Charts ALIAS charts)
+```
+
+Android 集成会自动依据应用可达的 CMake 目标图发现依赖，无需另行手写重复清单。库资源（无论是源码 `ROOT ... NAMESPACE ...` 还是预编译 `PACKAGE ...`）均可通过 `huxerui_use_library` 或标准 `target_link_libraries` 自动向上游消费应用合并。没有资源的库无需调用 `huxerui_add_resources`。
+
+## 使用 HuxerUI 库
+
+浏览[官方库目录](/zh-cn/docs/libraries/)了解第一方扩展库及其 Release / 源码地址。
+
+链接构建中已存在的目标：
+
+```cmake
+huxerui_use_library(notes TARGET Charts::Charts)
+```
+
+从本地目录获取并挂载导出目标：
+
+```cmake
+huxerui_use_library(notes
+        TARGET Charts::Charts
+        PATH ../charts
+)
+```
+
+从不可变 Git 版本获取远程库：
+
+```cmake
+huxerui_use_library(notes
+        TARGET Charts::Charts
+        URL https://github.com/example/charts.git
+        COMMIT 0123456789abcdef0123456789abcdef01234567
+)
+```
+
+远程 `URL` 必须使用 HTTPS 且不含内嵌凭据；使用 `COMMIT` 固定完整 SHA 或使用 `TAG` 指定发布版本。`PATH` 与 `URL` 互斥，`COMMIT` 与 `TAG` 互斥。源码库与 `huxerui package` 生成的闭源预编译库包采用完全相同的 `huxerui_use_library` 契约。
+
+库本身也可依赖其他库；若公开头文件暴露了该依赖，请附加 `PUBLIC`：
+
+```cmake
+huxerui_use_library(charts TARGET PlotData::PlotData PATH ../plot_data PUBLIC)
+```
+
+Android 与 iOS 会在编译前通过 `HUXERUI_LIBRARY_GRAPH_ONLY` 阶段发现平台依赖包。请确保目标声明、别名与 `huxerui_use_library` 在该阶段保持可见，并用 `if (NOT HUXERUI_LIBRARY_GRAPH_ONLY)` 包裹依赖编译器或平台 SDK 的逻辑。iOS Swift 包位于 `platform/ios/<Swift product>/`（如 `Charts::Charts` 对应 `platform/ios/Charts/Package.swift`）。修改依赖后请重新运行平台构建或 `huxerui open ios`。
+
+## 向已有目标添加资源
+
+可在任意应用或库目标上按优先级顺序多次调用 `huxerui_add_resources`（靠后的根目录覆盖同名 Key，保留其余条目）：
+
+```cmake
+huxerui_add_resources(my_target
+        ROOT resources
+        NAMESPACE app
+)
+```
+
+如需挂载预编译资源包（例如闭源预编译库），请使用 `huxerui_add_resources(my_target PACKAGE path/to/resources.bin)`。同一目标下的多个资源根目录不得重叠。
+
+## 启用作用域代码生成
+
+对包含 `[[huxerui::composable]]` 组件的普通目标，可在添加完所有源文件后手动调用：
+
+```cmake
+add_library(custom_widgets STATIC src/widgets.cpp)
+target_link_libraries(custom_widgets PRIVATE HuxerUI::huxerui_static)
+huxerui_enable_codegen(custom_widgets)
+```
+
+标注的定义需位于 `.cpp`、`.cc` 或 `.cxx` 文件中；生成文件属于构建产物，请勿手工编辑或提交。`huxerui_add_app` 与 `huxerui_add_library` 已自动调用该函数。
+
+## 源码与 SDK 一致性
+
+公开 CMake 函数同时随 SDK 安装并在源码构建中生效。应用 `CMakeLists.txt` 只需一次声明共享源码、资源与依赖，避免按平台复制构建清单。
+
+## 发布优化
+
+`HUXERUI_OPTIMIZATION` 支持 `default`、`size` 或 `minsize`；`HUXERUI_ENABLE_LTO` 默认关闭。两者适用于通过 HuxerUI 辅助函数创建的源码目标 Release 配置：
+
+```bash
+cmake -S . -B build -DHUXERUI_OPTIMIZATION=size -DHUXERUI_ENABLE_LTO=ON
+```
+
+预编译 SDK 库保持发布时的优化选项；源码构建下 `HUXERUI_ENABLE_PROFILING` 默认关闭，需要采集运行时跟踪时再显式开启。
+
+## 相关文档
+
+- [SDK 目录结构](/zh-cn/docs/tooling/sdk/)
+- [资源与本地化](/zh-cn/docs/guides/resources-and-localization/)
+- [CLI 参考](/zh-cn/docs/tooling/cli/)
+- [测试与交付](/zh-cn/docs/tooling/testing-and-delivery/)

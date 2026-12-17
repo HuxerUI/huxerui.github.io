@@ -1,0 +1,92 @@
+---
+title: 布局与约束
+description: 使用行列、流式、层叠、滚动与虚拟化容器编排跨平台界面。
+sidebar:
+  order: 1
+---
+
+HuxerUI 采用基于约束（constraint-based）的布局模型：父容器向每个子节点传递最小/最大尺寸边界，综合测量结果确定自身受约束尺寸，并在局部坐标系中摆放子节点。
+
+## 核心布局容器
+
+| 组件 | 行为 |
+|---|---|
+| [`Column`](/zh-cn/docs/components/column/) | 垂直排列子视图。 |
+| [`Row`](/zh-cn/docs/components/row/) | 水平排列子视图。 |
+| [`Flow`](/zh-cn/docs/components/flow/) | 空间不足时自动换行排列子视图。 |
+| [`Stack`](/zh-cn/docs/components/stack/) | 按声明顺序叠加摆放子视图。 |
+
+```cpp fragment
+Row {
+  Column {
+    Text("Project", TextRole::Label),
+    Text(project_name, TextRole::Title),
+  }.With(Grow()),
+  Button("Open"),
+}.With(
+    Padding(16.0F),
+    Spacing(12.0F),
+    CrossAlign(CrossAxisAlignment::Center)
+)
+```
+
+## 对齐与弹性分配
+
+`MainAlign` 控制主轴分布，可选 `Start`、`Center`、`End`、`SpaceBetween`、`SpaceAround` 或 `SpaceEvenly`。`CrossAlign` 控制交叉轴上的 `Start`、`Center`、`End` 或 `Stretch`；`Align` 在节点的富余空间内同时指定水平与垂直对齐。
+
+`Grow(factor)` 指示兼容父布局按权重分配剩余主轴空间；`Spacer()` 是空的弹性占位元素，适合需要显式拉开两端间距的场景。
+
+## Frame 与 Padding
+
+`Frame` 施加精确或有界的尺寸约束：
+
+```cpp fragment
+Image(images::banner)
+    .Fit(ImageFit::Cover)
+    .With(Frame{
+        .height = 180.0F,
+        .min_width = 240.0F,
+        .max_width = 960.0F,
+    })
+```
+
+`Padding` 会先从传递给内容的约束中扣减内边距，再把内边距加回最终测量尺寸。常用边距可使用 `EdgeInsets::All` 或 `EdgeInsets::Symmetric`，也可直接初始化 `top`、`right`、`bottom`、`left`。
+
+## 滚动
+
+`ScrollView` 承载单个内容视图，默认垂直滚动：
+
+```cpp fragment
+auto scroll = UseScrollController();
+
+return ScrollView {
+  Column {
+    ForEach(rows, RenderRow),
+  }.With(Spacing(8.0F)),
+}.Controller(scroll)
+  .With(ScrollBar());
+```
+
+通过 `.ScrollAxis(Axis::Horizontal)` 切换水平滚动，或使用 [`.ScrollBothAxes()`](/zh-cn/docs/components/scroll-view/#scroll-in-two-dimensions) 启用二维滚动（两个轴可各自绑定独立控制器）。`ScrollController` 提供当前 `ScrollMetrics`、直接偏移、相对滚动以及虚拟化列表的 `ScrollToItem`。
+
+## 虚拟化集合
+
+当数据量过大不适合一次性挂载全部条目时，使用 `VirtualList` 与 `VirtualGrid`，它们仅按可见范围加缓存区间按需实例化条目：
+
+```cpp fragment
+VirtualList(items, [](const Item& item) {
+  return ItemRow(item).Key(item.id);
+})
+    .EstimatedItemExtent(56.0F)
+    .CacheExtent(240.0F)
+```
+
+`VirtualGrid` 支持固定或自适应列数、行高/预估行高、行列间距、缓存范围与跨列配置。
+
+## 自定义布局
+
+应用可以继承 `Layout<Derived>` 并实现静态 `Measure` 方法。仅通过 `LayoutContext` 测量子节点，返回满足父约束的 `LayoutResult` 并在局部坐标中放置子节点。仅在需要全新排布策略时编写自定义布局，无需为 `Row`/`Column`/`Flow`/`Stack` 已能表达的组合额外封装布局类。
+
+## 可调分栏与停靠工作区
+
+使用 [SplitLayout](/zh-cn/docs/components/split-layout/) 实现受控分栏拖拽，使用 [DockLayout](/zh-cn/docs/components/dock-layout/) 构建可拖拽重组的多标签页工作区。它们的事件均向应用提出建议值，由应用状态决定最终排布。

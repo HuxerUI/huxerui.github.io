@@ -1,0 +1,92 @@
+---
+title: SDK 目录结构
+description: 了解主机 SDK 目录组成、静态/动态库变体、目标平台产物以及安全升级方法。
+---
+
+HuxerUI SDK 是面向特定开发主机系统与架构的可重定位开发套件，打包了主机 CLI、代码生成器、CMake 元数据、公开头文件、主机库、内置资源以及目标平台产物。
+
+## 目录布局
+
+完整安装的逻辑结构如下：
+
+```text
+HuxerUI/
+├── bin/                         # huxerui CLI 与主机共享运行时文件
+├── include/huxerui/             # 公开 C++ 头文件
+├── lib/                         # 主机导入库 / 静态库
+│   └── cmake/HuxerUI/           # CMake 包配置与公开函数
+├── share/huxerui/
+│   ├── resources/               # HuxerUI 内置资源包
+│   ├── tools/<host>/<arch>/     # 主机端 hcg 与 hrc 可执行程序
+│   └── platform/
+│       ├── android/             # AAR 与各 ABI 库
+│       └── web/emscripten-*/    # Emscripten 静态库
+└── LICENSE
+```
+
+应用应通过 CMake 与 CLI 自动发现内部文件，切勿在项目中硬编码 SDK 内部子路径。
+
+## 主机工具与目标产物
+
+`hcg` 在开发主机上变换 `[[huxerui::composable]]` 源码，`hrc` 在开发主机上编译资源包，因此它们的目录按**开发主机 OS 与架构**划分而非目标 ABI。Android 与 Web 目标产物随主机 SDK 一同分发，使一套主机工具即可直接交叉构建这些平台；Web 产物绑定到目录名所示的 Emscripten 版本。
+
+## 动态库与静态库
+
+桌面 SDK 可同时提供两种链接形式：
+
+- `HuxerUI::huxerui`：包内提供动态库时选用动态运行时，否则回退到主要形式。
+- `HuxerUI::huxerui_static`：显式静态链接。
+- iOS 与 Web 仅提供静态链接形式。
+- 生成的 Android 应用默认将 `HuxerUI::huxerui_static` 静态链入应用自身的共享库，由 Java 宿主加载。
+
+Windows SDK 可同时包含 Release 与 Debug 库以避免混用 C 运行时。请勿手工拷贝 `.dll`、`.so` 或 `.a`，始终使用导出的 CMake 目标以保证传递依赖正确。已安装库保持发布时的优化级别；如需自定义框架优化等级，请使用[源码构建发布优化](/zh-cn/docs/tooling/cmake/#发布优化)。
+
+## 定位 SDK
+
+CLI 优先读取显式环境变量 `HUXERUI_HOME`，其次按自身可执行文件位置向上定位：
+
+```powershell
+$env:HUXERUI_HOME = "D:\Environment\HuxerUI"
+$env:Path = "$env:HUXERUI_HOME\bin;$env:Path"
+```
+
+```bash
+export HUXERUI_HOME=/opt/huxerui
+export PATH="$HUXERUI_HOME/bin:$PATH"
+```
+
+CLI 生成的 CMake 项目采用相同规则：若路径为源码仓库则自动 `add_subdirectory`，否则解析已安装 CMake 包。
+
+## 安装与验证
+
+解压官方压缩包时请保留顶层目录结构，运行内置安装脚本或手动将 `bin/` 加入 `PATH` 并设置 `HUXERUI_HOME`，随后运行：
+
+```bash
+huxerui --version
+huxerui doctor
+```
+
+## 安全升级
+
+托管安装请使用 `huxerui sdk list`、`huxerui sdk use <version>` 或 `huxerui sdk update`（详见 [CLI SDK 管理](/zh-cn/docs/tooling/cli/#管理与更新已安装-sdk)）。手动解压升级时请解压到独立新目录并切换 `HUXERUI_HOME`，切勿将不同版本文件直接覆盖混合在同一目录中。请勿将 `.huxerui/` 构建中间态或拷贝出的 SDK 文件提交进代码库。
+
+## 从源码打包 SDK
+
+仓库维护者使用打包脚本先行构建 Android 与 Web 目标产物，再生成主机压缩包：
+
+```powershell
+scripts\package_sdk.ps1 -Configuration Release
+```
+
+```bash
+./scripts/package_sdk.sh
+```
+
+应用开发者日常直接使用正式发布的 SDK 压缩包即可。
+
+## 相关文档
+
+- [安装](/zh-cn/docs/get-started/installation/)
+- [CMake 集成](/zh-cn/docs/tooling/cmake/)
+- [CLI 参考](/zh-cn/docs/tooling/cli/)
+- [平台指南](/zh-cn/docs/platforms/)

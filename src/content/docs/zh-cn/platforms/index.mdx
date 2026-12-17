@@ -1,0 +1,59 @@
+---
+title: 平台指南
+description: 对比各平台集成边界、能力支持矩阵以及当前验证范围。
+sidebar:
+  order: 1
+---
+
+HuxerUI 在全部平台共享同一套 C++ 应用模型、DSL、状态系统、布局引擎、交互系统、语义树与绘制场景。各平台 `Runtime` 负责应用服务与线程调度，`UiWindow` 负责各自窗口的挂载、帧调度、输入、文本服务与渲染呈现。
+
+## 状态术语说明
+
+- **已支持（Supported）**：当前固定提交包含仓库维护的完整后端实现。
+- **受限（Limited）**：已有实现，但存在对应平台指南中说明的系统或合成限制。
+- **平台 API（Platform API）**：提供显式平台集成头文件，由应用或嵌入层提供具体生产者/工厂。
+- **未暴露（Not exposed）**：当前提交尚未暴露该后端能力。
+- **本站未验证（Not validated here）**：官网构建流程未运行该原生后端，不代表其实现缺失。
+
+## 能力支持矩阵
+
+| 能力 | Windows | macOS | Linux | Web | Android | iOS |
+| --- | --- | --- | --- | --- | --- | --- |
+| 场景渲染与文本排版 | 已支持 | 已支持 | 已支持 | 已支持 | 已支持 | 已支持 |
+| 指针、键盘与文本输入 | 已支持 | 已支持 | 通过 GTK / `GtkIMContext` | 通过 DOM 输入 | 通过 View / JNI | 通过 UIKit / `UITextInput` |
+| [缩放与旋转手势](/zh-cn/docs/guides/gestures/#zoom-and-rotate-a-preview) | Windows 10+ 精确触控板缩放 | AppKit 捏合与旋转 | GTK 缩放与旋转 | Safari 手势、可用时 Ctrl + 滚轮缩放 | 原生多点触控 | 原生多点触控 |
+| 无障碍桥接 | UI Automation | AppKit Accessibility | 未暴露 | 未暴露（Canvas 不在 DOM 语义树中） | 无障碍节点提供方 | UIKit Accessibility |
+| 应用文件 | 已支持 | 已支持 | 已支持 | 受浏览器存储与权限限制 | 已支持 | 已支持 |
+| 文件选择器 | 已支持 | 已支持 | 依赖桌面 Portal | 受浏览器选择器能力限制 | 已支持 | 已支持 |
+| HTTP | 已支持 | 已支持 | 已支持 | 受浏览器同源/CORS 限制 | 已支持 | 已支持 |
+| PlatformView | 受限（HWND 子窗口切片） | `NSView` 平台 API | `GtkWidget` 平台 API | DOM 对象平台 API | Android View 平台 API | `UIView` 平台 API |
+| PlatformModule | 强类型 C++ 注册 | 共享 C++ 注册 | 共享 C++ 注册 | 共享 C++ 注册 | 强类型注册 + Java/JNI 工厂 | 共享 C++ 注册 |
+| ExternalTexture | `PixelTexture` / `D3D11Texture` | `PixelBufferTexture` / `MetalTexture` | `PixelTexture` / `GlTexture` / `GdkTexture` | `VideoFrameTexture` | `BitmapTexture` / `GlTexture` / `SurfaceStreamTexture` | `PixelBufferTexture` / `MetalTexture` |
+| 编程式多窗口 | 已支持 | 已支持 | 已支持 | 不可用 | 不可用 | 配置后支持异步 UIKit Scene 请求 |
+| [持久化文件授权](/zh-cn/docs/guides/files/#reopen-a-file-next-time) | 不可用 | Security-scoped bookmark | 不可用 | 浏览器支持时保存文件句柄 | 持久化 Provider 授权 | Security-scoped bookmark |
+| [系统后台任务](/zh-cn/docs/reference/system-task/#platform-admission) | 进程内延续与进行中任务 | 进程内调度、延续与进行中任务 | 进程内延续与进行中任务 | 不可用 | JobScheduler 与前台服务 | `BGProcessingTask` 与合规延续任务 |
+| 系统主题偏好 | 窗口级 | 窗口级 | 窗口级 | 浏览器偏好 | 窗口级 | 窗口级 |
+| 自定义静态字体 | 已支持 | 已支持 | 已支持 | 支持（受 Canvas 塑形限制） | 已支持 | 已支持 |
+| 窗口与系统 UI | 系统/自定义桌面标题栏 | AppKit 窗口集成 | GTK 窗口集成 | 仅浏览器视口 | 安全区、边到边与系统栏 | 安全区、边到边与系统栏 |
+| 本地通知 | 显式注册 Win32 通知 | User Notifications（无模板） | 不可用 | 不可用 | 配置 NotificationManager | User Notifications 与可选内容扩展 |
+| 保留式 CPU 缓冲负载 | C++ `BufferReference` | Apple 缓冲桥接 | C++ `BufferReference` | 未暴露 | 直接 `ByteBuffer` 桥接 | Apple 缓冲桥接 |
+| 系统托盘 | 已支持 | 已支持 | 依赖桌面状态栏宿主 | 未暴露 | 未暴露 | 未暴露 |
+| [应用权限](/zh-cn/docs/reference/system/#authorization-and-capabilities) | 受支持的相机/麦克风/定位/通知权限 | 框架权限 + 应用描述声明 | 无独立权限通道 | 浏览器查询与手势触发的通知请求 | 依赖 Manifest 与 API 级别 | 框架权限 + Usage Descriptions |
+| [强类型剪贴板](/zh-cn/docs/reference/text-and-input/#clipboard) | 平台格式 | 平台格式 | GDK 格式 | 安全上下文下异步文本/HTML/PNG | 平台格式与 URI 授权 | Pasteboard 与 Provider 访问 |
+| 类型安全 URL/历史路由 | 仅应用内导航 | 仅应用内导航 | 仅应用内导航 | 支持 `BrowserNavigationStack` | 仅应用内导航 | 仅应用内导航 |
+| 应用激活与生命周期 | 已支持 | 已支持 | 已支持 | 通过地址与可见性事件支持 | 已支持 | 已支持 |
+
+在展示“打开新窗口”入口前，请在桌面端先查询 `SupportsMultipleWindows()`，在 iOS/iPadOS 上查询 `CanOpenWindow()`。
+
+## 选择平台专项指南
+
+| 平台 | 应用壳 | 原生集成重点 |
+| --- | --- | --- |
+| [Windows](/zh-cn/docs/platforms/windows/) | CMake 与 MSVC 可执行文件 | Win32 窗口、Win7 兼容 SDK、HWND PlatformView 边界、UI Automation、外部纹理 |
+| [macOS](/zh-cn/docs/platforms/macos/) | CMake / Xcode 可执行文件 | AppKit、`NSTextInputClient`、无障碍、`NSView` 集成、系统菜单栏 |
+| [Linux](/zh-cn/docs/platforms/linux/) | CMake GTK 4 可执行文件 | Pango、Cairo/GSK、`GtkIMContext`、GTK 控件嵌入、发行版基线与 AppImage |
+| [Web](/zh-cn/docs/platforms/web/) | Emscripten 静态应用 | 浏览器策略、URL 历史路由、DOM 视图、当前无障碍限制 |
+| [Android](/zh-cn/docs/platforms/android/) | Gradle 库与应用模块 | Java/JNI 宿主、无障碍、系统栏与安全区、Android View 嵌入 |
+| [iOS](/zh-cn/docs/platforms/ios/) | CMake / Xcode 应用壳 | UIKit、`UITextInput`、签名与 `.ipa` 打包、安全区、`UIView` 集成 |
+
+运行 `huxerui setup <platform>` 准备工具链，使用 `huxerui run <platform>` 启动开发运行。平台元数据和原生配置归平台壳所有，`src/` 下的 C++ 代码保持跨平台共享。

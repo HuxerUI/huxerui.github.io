@@ -1,0 +1,141 @@
+---
+title: 事件与交互
+description: 绑定强类型组件事件、观察底层输入以及从可复用组件发出自定义事件。
+sidebar:
+  order: 3
+---
+
+事件描述 `View` 向外发出的语义输出。事件处理器以声明方式绑定，并在节点重组时同步更新。
+
+## 便捷事件方法
+
+```cpp fragment
+Button("Save").OnClick([] {
+  SaveDocument();
+})
+```
+
+内置控件为主要输出提供类型安全的便捷方法：
+
+```cpp fragment
+Checkbox("Autosave", autosave)
+    .OnChanged([autosave](bool checked) {
+      autosave = checked;
+    })
+
+Slider(volume)
+    .Range(0.0F, 100.0F)
+    .Step(1.0F)
+    .OnChanged([volume](float next) {
+      volume = next;
+    })
+```
+
+这些便捷方法底层全部委托给 `.On<Key>(...)` 使用的强类型事件 Key。
+
+## 内置事件家族
+
+| 事件家族 | 主要事件 Key |
+|---|---|
+| `ViewEvents` | `Click`、指针 down/move/up/cancel、`FocusChanged`、按键 down/up、`BackRequested` |
+| `ToggleEvents` | `Changed(bool)` |
+| `SliderEvents` | `Changed(float)` |
+| `SegmentedButtonEvents` | `Changed(std::size_t)` |
+| `TabsEvents` | `Changed(std::size_t)` |
+| `NavigationEvents` | `Changed(std::size_t)` |
+| `DrawerEvents` | `OpenChanged(bool)` |
+| `TextFieldEvents` | `Changed(const TextEditingValue&)`、`Submitted` |
+
+显式绑定非常用事件：
+
+```cpp fragment
+View content = Canvas(DrawScene)
+    .On<ViewEvents::Pointer>([](const PointerEvent& event) {
+      UpdatePointer(event.position);
+    });
+```
+
+`ViewEvents::Pointer` 的坐标为窗口局部逻辑坐标（DIP）；手势回调则提供各自文档定义的节点局部坐标。`PointerEvent` 同时包含事件类型、指针 ID、设备类型、按键与修饰键；多次点击请使用 `MultiTapGesture`。
+
+## 键盘与返回请求
+
+`KeyEvent` 报告 `Down` 或 `Up`、规范化的 `Key`、文本、修饰键以及重复状态。自定义节点需要键盘焦点时请附加 `Focusable`。
+
+`ViewEvents::BackRequested` 表示已提交的返回请求；导航栈与平台集成内部还会使用分阶段的 `BackEvent` 支持预测性返回动画。
+
+## 禁用交互
+
+应用 `Enabled(false)` 可同时屏蔽语义激活与常规交互，主题也会据此切换禁用态外观：
+
+```cpp fragment
+Button("Delete")
+    .OnClick(DeleteSelection)
+    .With(Enabled(has_selection))
+```
+
+## 自定义组件事件
+
+通过继承 `Event<Result(Arguments...)>` 定义强类型事件 Key：
+
+```cpp fragment
+struct SearchRequested : Event<void(std::string)> {};
+```
+
+作用域组件通过 `UseEvents()` 获取发射器并发出事件：
+
+```cpp fragment
+[[huxerui::composable]]
+View SearchBox() {
+  auto value = UseState(TextEditingValue{});
+  auto events = UseEvents();
+
+  return Row {
+    TextField(value).OnChanged([value](const TextEditingValue& next) {
+      value = next;
+    }),
+    Button("Search").OnClick([events, value] {
+      events.Emit<SearchRequested>(value->text);
+    }),
+  };
+}
+```
+
+调用方使用与内置事件完全一致的 `.On<Key>(...)` 语法监听：
+
+```cpp fragment
+SearchBox().On<SearchRequested>([](std::string query) {
+  BeginSearch(std::move(query));
+})
+```
+
+`EventEmitter` 弱连接至组件当前作用域的事件通道，可通过 `IsConnected()` 查询该通道是否仍存活。
+
+## 主动聚焦已挂载控件
+
+通过 `UseViewHandle()` 绑定目标控件，并在事件中直接请求焦点：
+
+```cpp compile="request-view-focus"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View SearchForm() {
+  auto query = UseState(TextEditingValue{});
+  auto editor = UseViewHandle();
+
+  return Column {
+    TextField(query)
+        .Label("Search")
+        .OnChanged([query](const TextEditingValue& next) { query = next; })
+        .With(editor),
+    Button("Focus search").OnClick([editor] { editor.RequestFocus(true); }),
+  }.With(Spacing(8.0F));
+}
+```
+
+同一个 `ViewHandle` 还可用于锚定 [Popup](/zh-cn/docs/components/popup/) 或指定[场景转场起点](/zh-cn/docs/guides/animation/#run-a-scene-transition)。生命周期与聚焦资格细则见 [Mounted view handles](/zh-cn/docs/reference/modifier/#mounted-view-handles)。
+
+## 交互视觉反馈
+
+悬停、聚焦、可见焦点、按压与启用状态属于运行时交互状态。主题会将其自动映射为 `Indication`、焦点环、控件颜色与过渡动画，无需为每个交互状态单独建 `State`。手势识别请优先使用[手势修饰符](/zh-cn/docs/guides/gestures/)，不要重复实现内置点击激活。

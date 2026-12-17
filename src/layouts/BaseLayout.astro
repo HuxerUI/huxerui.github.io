@@ -3,7 +3,7 @@ import "@fontsource-variable/geist/wght.css";
 
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
-import { site } from "../data/site";
+import { getSiteMeta, type SiteLocale } from "../data/i18n";
 import "../styles/global.css";
 
 interface Props {
@@ -11,24 +11,28 @@ interface Props {
   description?: string;
   image?: string;
   noIndex?: boolean;
+  locale?: SiteLocale;
 }
 
 const {
   title,
-  description = site.description,
+  description,
   image = new URL("/social-card.png", Astro.site).href,
   noIndex = false,
+  locale = "en",
 } = Astro.props;
-const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · Declarative C++ UI`;
+const meta = getSiteMeta(locale);
+const pageDescription = description ?? meta.description;
+const pageTitle = title ? `${title} · ${meta.name}` : meta.defaultTitle;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={locale}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content={description} />
+    <meta name="description" content={pageDescription} />
     {noIndex && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#0c111b" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f7f8fa" media="(prefers-color-scheme: light)" />
@@ -37,7 +41,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="HuxerUI" />
     <meta property="og:title" content={pageTitle} />
-    <meta property="og:description" content={description} />
+    <meta property="og:description" content={pageDescription} />
     {!noIndex && <meta property="og:url" content={canonical} />}
     <meta property="og:image" content={image} />
     <meta name="twitter:card" content="summary" />
@@ -51,9 +55,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     </script>
   </head>
   <body>
-    <a class="skip-link" href="#main-content">Skip to content</a>
-    <SiteHeader />
+    <a class="skip-link" href="#main-content">{meta.skipToContent}</a>
+    <SiteHeader locale={locale} />
     <main id="main-content"><slot /></main>
-    <SiteFooter />
+    <SiteFooter locale={locale} />
   </body>
 </html>

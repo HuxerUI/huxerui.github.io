@@ -1,0 +1,52 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { getComponentGroups, localizePath, type SiteLocale } from "../data/i18n";
+
+interface Props {
+  locale?: SiteLocale;
+}
+
+const { locale = "en" } = Astro.props;
+const isZh = locale === "zh-CN";
+const groups = getComponentGroups(locale);
+---
+
+<BaseLayout
+  locale={locale}
+  title={isZh ? "内置组件" : "Components"}
+  description={isZh ? "浏览 HuxerUI 内置控件、布局、输入、导航、浮层展示与图形 API。" : "Explore HuxerUI controls, layouts, input, navigation, presentation, and graphics APIs."}
+>
+  <div class="page-shell">
+    <header class="page-hero">
+      <div>
+        <h1>{isZh ? "内置组件" : "Components"}</h1>
+      </div>
+      <p>
+        {isZh
+          ? "浏览 HuxerUI 提供的声明式控件、布局容器、导航与浮层 API。"
+          : "Browse the controls, layouts, and presentation APIs included in HuxerUI."}
+      </p>
+    </header>
+    <section class="section" aria-label={isZh ? "组件分组" : "Component groups"}>
+      <div class="card-grid">
+        {groups.map((group) => (
+          <article class="content-card">
+            <h2>{group.name}</h2>
+            <p>{group.description}</p>
+            <ul>{group.items.map((item) => <li>{item}</li>)}</ul>
+            <a class="card-link" href={group.href}>{isZh ? "查看组件文档" : "View component documentation"}</a>
+          </article>
+        ))}
+      </div>
+    </section>
+    <aside class="callout">
+      <h2>{isZh ? "自定义组件" : "Custom components"}</h2>
+      <p>
+        {isZh
+          ? "使用普通 C++ 函数即可自由组合控件；需要自定义布局、绘制或保留式节点行为时，可使用框架扩展 API。"
+          : "Use ordinary C++ functions to compose controls. When you need a custom layout, drawing, or retained behavior, use the framework's extension APIs."}
+      </p>
+      <a class="card-link" href={localizePath("/docs/guides/extensions/", locale)}>{isZh ? "阅读扩展指南" : "Read the extension guide"}</a>
+    </aside>
+  </div>
+</BaseLayout>

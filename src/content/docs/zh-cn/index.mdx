@@ -1,0 +1,78 @@
+---
+title: HuxerUI 文档
+description: 使用现代 C++20 构建跨平台声明式用户界面。
+template: splash
+hero:
+  title: 用强类型 C++ 值构建界面
+  tagline: 学习 HuxerUI DSL、组合可复用组件，并在桌面、移动端与 Web 上共享一套应用模型。
+  actions:
+    - text: 安装 HuxerUI
+      link: /zh-cn/docs/get-started/installation/
+      icon: right-arrow
+      variant: primary
+    - text: 学习 DSL
+      link: /zh-cn/docs/dsl/fundamentals/
+      icon: open-book
+      variant: secondary
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+import DocumentationVersion from "../../../components/DocumentationVersion.astro";
+
+<DocumentationVersion />
+
+## 从界面声明语言开始
+
+HuxerUI 界面就是返回 `View` 值的普通 C++ 函数。花括号容器表达子视图层级，强类型修饰符配置可复用的外观与行为，强类型事件连接交互逻辑，不依赖字符串属性表。
+
+```cpp fragment
+[[huxerui::composable]]
+View Counter() {
+  auto count = UseState(0);
+
+  return Column {
+    Text::Format("Count: {}", count),
+    Button("Increment").OnClick([count] {
+      count += 1;
+    }),
+  }.With(
+      Padding(24.0F),
+      Spacing(12.0F)
+  );
+}
+```
+
+<CardGrid>
+  <Card title="HuxerUI DSL" icon="seti:cpp">
+    学习组件函数、花括号子视图、`.With(...)`、强类型事件、作用域、状态、Key 与受控值。
+    [从 DSL 基础开始](/zh-cn/docs/dsl/fundamentals/)
+  </Card>
+  <Card title="内置组件" icon="puzzle">
+    查阅每个内置控件、布局容器、导航组件与平台集成视图的专项文档。
+    [浏览全部组件](/zh-cn/docs/components/)
+  </Card>
+  <Card title="构建应用" icon="rocket">
+    接入导航、浮层展示、资源本地化、异步任务、文件、HTTP、生命周期与多窗口管理。
+    [创建第一个应用](/zh-cn/docs/get-started/first-application/)
+  </Card>
+  <Card title="API 参考" icon="document">
+    按模块查阅所有公开类型、函数、枚举、字段与重载签名。
+    [打开 API 参考](/zh-cn/docs/reference/)
+  </Card>
+  <Card title="扩展 HuxerUI" icon="puzzle">
+    在组件函数、自定义布局、虚拟化布局、保留式节点扩展、应用/窗口服务与平台集成之间选择合适边界。
+    [选择扩展点](/zh-cn/docs/guides/extensions/)
+  </Card>
+  <Card title="工具链与交付" icon="setting">
+    使用统一的 CLI、CMake 包、C++20/23 模块、SDK 产物、环境诊断、测试与打包流程。
+    [打开 CLI 参考](/zh-cn/docs/tooling/cli/)
+  </Card>
+</CardGrid>
+
+浏览[官方库目录](/zh-cn/docs/libraries/)获取编辑器、文档渲染、数据存储、音视频与硬件集成扩展，或安装 [IDE 插件](/zh-cn/docs/get-started/installation/#ide-支持)（支持 Visual Studio Code、CLion、Android Studio 与 Zed）。
+
+## 一套共享的应用模型
+
+应用层负责管理共享服务、`State` 数据模型与通用异步任务；每个窗口独立管理自身的组合树、布局、焦点、导航与浮层展示，同时观察同一份应用模型。各平台宿主将这些共享契约对接到 Windows、macOS、Linux、Web、Android 与 iOS。构建多窗口应用前，请先阅读[应用与窗口所有权](/zh-cn/docs/guides/application-and-windows/)。
+
+本站点文档面向应用开发者契约；框架仓库中的架构设计笔记记录内部实现决策，不在此重复。

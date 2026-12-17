@@ -1,0 +1,46 @@
+---
+import DemoFrame from "../components/DemoFrame.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { localizePath, type SiteLocale } from "../data/i18n";
+import { site } from "../data/site";
+import sourceConfig from "../../huxerui-source.json";
+
+interface Props {
+  locale?: SiteLocale;
+}
+
+const { locale = "en" } = Astro.props;
+const isZh = locale === "zh-CN";
+const source = `${site.repository}/tree/${sourceConfig.ref}/examples`;
+---
+
+<BaseLayout
+  locale={locale}
+  title="UI Gallery"
+  description={isZh ? "在浏览器中交互体验 HuxerUI 控件、布局、主题与动效。" : "Try HuxerUI controls, layouts, themes, and motion in the browser."}
+>
+  <div class="page-shell">
+    <header class="page-hero">
+      <h1>UI Gallery</h1>
+      <div>
+        <p>
+          {isZh
+            ? "体验各类内置控件、缩放布局并在 Material 与 Flat 主题之间切换。该示例由 HuxerUI C++ 代码编译为 WebAssembly 直接运行。"
+            : "Try the controls, resize the layout, and switch between Material and Flat. The gallery runs HuxerUI compiled to WebAssembly."}
+        </p>
+        <div class="button-row">
+          <a class="card-link" href={`${site.repository}/blob/${sourceConfig.ref}/examples/ui_gallery/main.cpp`}>
+            {isZh ? "查看 C++ 源码" : "View C++ source"}
+          </a>
+          <a class="card-link" href={localizePath("/docs/components/", locale)}>
+            {isZh ? "组件文档" : "Component reference"}
+          </a>
+        </div>
+      </div>
+    </header>
+    <DemoFrame slug="ui_gallery" title="UI Gallery" locale={locale} />
+    <div class="button-row gallery-source">
+      <a class="card-link" href={source}>{isZh ? "浏览全部示例源码" : "Browse example source"}</a>
+    </div>
+  </div>
+</BaseLayout>

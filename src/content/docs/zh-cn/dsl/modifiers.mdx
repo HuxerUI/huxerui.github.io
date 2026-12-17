@@ -1,0 +1,112 @@
+---
+title: 修饰符
+description: 使用强类型节点修饰符配置布局、外观展示、交互、动画、滚动与无障碍语义。
+sidebar:
+  order: 4
+---
+
+修饰符是传递给 `View::With` 的强类型值，从左到右作用于同一个节点，不会额外生成包裹视图。
+
+```cpp fragment
+Text("Ready")
+    .With(
+        Padding(12.0F),
+        Background(Color::Rgb(235, 248, 240)),
+        Border(Color::Rgb(80, 160, 105), 1.0F),
+        CornerRadius(8.0F)
+    )
+```
+
+## 布局修饰符
+
+| 修饰符 | 用途 |
+|---|---|
+| `Padding` | 使用单一数值或 `EdgeInsets` 为节点内容增加内边距。 |
+| `Frame` | 设置精确、最小或最大宽高约束。 |
+| `Spacing` | 设置兼容容器的子项间距。 |
+| `MainAlign` | 控制行或列主轴方向的子项分布。 |
+| `CrossAlign` | 控制交叉轴对齐或拉伸。 |
+| `Align` | 在节点可用空间内对齐内容。 |
+| `Grow` | 向兼容父布局提供弹性伸缩权重。 |
+
+```cpp fragment
+Row {
+  Text("Name"),
+  TextField(name).OnChanged([name](const TextEditingValue& next) { name = next; }).With(Grow()),
+}.With(
+    Spacing(12.0F),
+    CrossAlign(CrossAxisAlignment::Center)
+)
+```
+
+## 展示修饰符
+
+| 修饰符 | 用途 |
+|---|---|
+| `Backdrop` | 在节点圆角形状内对已合成的背景像素执行滤镜（`BackdropFilter::GaussianBlur` 或 `BackdropFilter::FromShader`）。 |
+| `Background` | 在内容背后绘制纯色或 `VisualFill`。 |
+| `Border` | 绘制带颜色、宽度与可选圆角的边框。 |
+| `Shadow` | 绘制矩形表面阴影。 |
+| `Foreground` | 覆盖兼容文本的前景色，并为声明 `InheritForeground` 的后代提供默认前景色。 |
+| `InheritForeground` | 让文本或矢量 `Image` 继承最近的祖先 `Foreground` 或激活态 `IndicationLayer::foreground`。 |
+| `FontSize` | 覆盖兼容文本的字号。 |
+| `CornerRadius` | 设置统一圆角或完整 `CornerRadii`。 |
+| `ClipChildren` | 将后代绘制与交互裁剪到当前节点形状内。 |
+| `Opacity` | 对节点及其后代应用静态或动画透明度。 |
+| `Offset`、`Scale`、`Rotation` | 在不改变布局测量的前提下应用展示变换。 |
+| `AvoidKeyboard` | 在 `KeyboardAvoidance::Overlay` 模式下将视图平移到重叠的软键盘上方而不影响父布局。 |
+
+展示变换会同步影响绘制与指针命中测试，但不会改变父布局测量结果。
+
+## 交互修饰符
+
+`Enabled` 控制节点是否参与语义激活；`Focusable` 让自定义节点加入焦点系统；`PreventFocusChange` 可阻止指针交互自动移动或清除键盘焦点；`Indication` 与 `FocusRing` 用于定制交互视觉反馈：
+
+```cpp fragment
+custom_view.With(
+    Enabled(can_activate),
+    Focusable(true),
+    Semantics{
+        .role = SemanticRole::Button,
+        .label = "Run",
+    }
+)
+```
+
+## 滚动
+
+`ScrollBar` 启用默认滚动条或传入自定义 `ScrollBarStyle`；滚动容器还可通过 `ScrollPhysics` 调整惯性滚动与越界回弹参数：
+
+```cpp fragment
+ScrollView(content).With(ScrollBar())
+```
+
+## 动画值
+
+展示修饰符直接接受 `AnimateTo`：
+
+```cpp fragment
+card.With(
+    Opacity(AnimateTo(visible ? 1.0F : 0.0F, TweenSpec{.duration = 0.2})),
+    Scale(AnimateTo(visible ? 1.0F : 0.96F, SpringSpec{}))
+)
+```
+
+保留式修饰符实例会自动推进动画状态，无需每帧触发组件重组。
+
+## 无障碍语义
+
+`Semantics` 用于添加或覆盖无障碍角色、状态、数值范围、集合元数据与实时播报区域。内置组件已自带完整语义；该修饰符适用于自定义视图或补充业务标签。在隐藏子树或排除后代前，请先阅读[无障碍支持](/zh-cn/docs/guides/accessibility/)。
+
+## 组件方法与修饰符的界限
+
+仅某个组件自身理解的专属语义使用该组件的链式方法：
+
+```cpp fragment
+Image(images::cover)
+    .Fit(ImageFit::Cover)
+    .Sampling(ImageSampling::Linear)
+    .With(Frame{.height = 220.0F})
+```
+
+`Fit` 与 `Sampling` 属于 `Image` 专属配置，而 `Frame` 是跨组件通用的节点布局修饰符。这种区分避免了 `.With(...)` 退化成无类型的通用属性表。
