@@ -2,6 +2,7 @@
   "locales": {
     "zh-cn": {
       "components/index.mdx": "be023672b51d28e216c8a659ea674414f075ffc9d62e8571ba1ebd8a18c67e1f",
+      "components/scope.mdx": "39c9e1a9d37bc906883e72bb72ad3d85fe36631558966106f5216e8123160732",
       "dsl/composition-and-identity.mdx": "0f5efc0b2a9c39d7dc9fad0c528a595408a6a0169964fe3781bc4ccfc2c10013",
       "dsl/events-and-interaction.mdx": "a7353ac961b0ac468dde38bed4a9c95f5592d854c10ae09e4d55c0173ec60d90",
       "dsl/fundamentals.mdx": "1350e706822a306289b49a7e6eec0653775fa27d83a6d70d6f5169eeaa2a5fc3",
