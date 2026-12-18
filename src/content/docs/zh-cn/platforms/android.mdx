@@ -1,0 +1,80 @@
+---
+title: Android
+description: 在 Android 6.0 及以上系统构建并集成 HuxerUI 应用。
+sidebar:
+  order: 2
+---
+
+Android 支持 API 23 及以上版本。生成的 Gradle 工程通过 `HuxerUI` 库模块提供 Java 宿主，并默认将框架静态链接到应用共享库中。生成的应用壳会按实际 CMake 产物名加载动态库，第三方共享库仍可作为独立 APK 依赖打包。
+
+```powershell
+huxerui setup android
+huxerui run android
+```
+
+应用 `Runtime` 持有共享服务，每个宿主视图挂载一个 `UiWindow` 负责组合与输入。Java/Kotlin 生命周期、输入法、无障碍节点提供方、文件选择器、HTTP 传输与系统栏均跨越 JNI 边界接入共享 C++ 逻辑。请保持应用 UI 代码平台无关，通过强类型 `ApplicationContext` 注册 Android 专用工厂。
+
+Android 默认采用安全区内容模式。选择 `WindowContentMode::EdgeToEdge` 可绘制到系统栏下方，并配合 `SafeAreaPadding` 与 `SystemBarsAppearance` 控制留白与外观。软键盘视口避让与物理安全区内边距彼此独立：`WindowOptions::keyboard_avoidance` 可选 `KeyboardAvoidance::Resize`（默认）或 `KeyboardAvoidance::Overlay`（配合 `AvoidKeyboard` 与 `WindowHandle::KeyboardBounds()`）。
+
+`PlatformView` 工厂声明在 `<huxerui/android/platform_registry.h>`，外部纹理源使用 `<huxerui/android/external_texture.h>`。JNI 操作必须在 UI 线程执行，并遵守 Java 引用生命周期。
+
+Android 行为仍需在真机或模拟器上按目标 API 级别、屏幕密度、系统栏模式、IME 缩放策略、无障碍服务、Document Provider 及网络安全配置进行验证。
+
+## 系统能力边界
+
+本地通知需要配置应用通知渠道/图标元数据，API 26+ 需创建通知渠道，API 33+ 需申请通知权限。持久定时通知需要显式声明非导出的 Receiver；API 24+ 上的自定义 `RemoteViews` 模板需要应用提供布局提供方。权限与渠道策略可能会抑制已受理的通知展示。
+
+共享用法与平台配置见[本地通知](/zh-cn/docs/guides/local-notifications/)，完整契约见[系统能力 API](/zh-cn/docs/reference/system/)。
+
+权限申请需要匹配的 Manifest 声明和活跃的平台启动器。应用级授权使用应用设置目标，全局开关关闭时在支持环境下使用系统设置目标。大致定位与部分媒体访问对于要求完整范围的权限可能返回 `Limited`。
+
+## 窗口模块与 Activity 结果
+
+仅依赖应用 `Context` 的能力使用 `JavaPlatformModuleFactory`；需要访问所属 `HuxerUIView` 的模块使用 `JavaWindowPlatformModuleFactory`。二者均通过 `ApplicationContext` 注册，并在安装完成后打开。
+
+窗口工厂应持有结果启动器，而不是直接持有 `Activity`：
+
+```java
+public HuxerUIPlatformModule create(
+        HuxerUIView window, PlatformPayload options, HuxerUIPlatformChannel.Events events) {
+    return new DocumentModule(window.getActivityResultLauncher(), events);
+}
+```
+
+应用自行提供 `DocumentModule` 并实现 `invoke` / `dispose`。持有的 `HuxerUIActivityResultLauncher` 可启动会返回结果的 `Intent`：
+
+```java
+return launcher.launch(intent, new HuxerUIActivityResultLauncher.Callback() {
+    @Override
+    public void onResult(int resultCode, Intent data) {
+        handleDocumentResult(resultCode, data);
+    }
+
+    @Override
+    public void onFailure(RuntimeException error) {
+        failRequest(error);
+    }
+});
+```
+
+以上片段位于库的窗口工厂与模块实现内部。原生 `RESULT_CANCELED` 属于常规结果，宿主或启动失败才进入 `onFailure`。两个回调都在主线程异步触发，且最多触发一次。取消操作会抑制回调投递并请求关闭界面；当前展示队列在结果返回或宿主关闭前保持占用。
+
+宿主 `Activity` 需接入 `ActivityResultHost`，通过 `dispatchActivityResult` 转发结果并更新 `setActivityResultResumed`。生成的工程壳已包含该接线，自建嵌入宿主需自行提供。请在工厂创建时一次性捕获启动器：已失效的启动器绝不能再作用于新的挂载实例。
+
+## 导入外部提供的 URI
+
+`HuxerUIFileReference.fromUri(context, uri)` 可在访问权限有效期内从 `content` / `file` URI 创建可保留的只读文件引用。请在工作线程且 Provider 授权仍可读时调用；它可能将文件复制到 SDK 托管的临时目录，对不支持或不可读的输入抛出 `IOException`。返回值是文件引用，而非可写路径或持久化授权。
+
+请直接通过 `PlatformPayload` 传递该引用，而不是提取路径字符串。在读取完成前保持该引用、已打开的流或进行中的操作有效，结束后再关闭持有的 Java 包装对象。显示名称与 MIME 类型仅是元数据，不代表内容校验结果。
+
+## 打开可随机访问的文档描述符
+
+可移植的按偏移量 I/O 请使用 `FileReference::OpenRandomAccess()`。若需向 Android 原生库传递文件描述符，包含 `<huxerui/android/jni.h>` 并在工作线程调用 `android::OpenSeekableFileDescriptor(reference, access, mode)`。它支持可提供兼容描述符的现有整文件 `content` URI；读写或截断模式要求原始授权已授予相应权限。
+
+返回的 `FileDescriptor` 拥有底层 fd 并持有 Provider 授权。对不接管所有权的消费方可借用 `Get()` 返回值，并在整个使用期间保持所有者存活、使用完毕后关闭。描述符的使用、关闭与移动须自行串行化。若 Provider 无法提供可寻址访问或依赖可靠的 Java 关闭通知，请改用引用的顺序 I/O。
+
+## 当前宿主边界
+
+`SoftwareKeyboardPolicy` 与 `ShowKeyboard` / `HideKeyboard` 用于请求软键盘显隐，不会中断编辑器焦点。系统外观与字体缩放跟随窗口宿主。编程式 `OpenWindow` 不可用；由平台管理的多个 Activity 挂载仍共享应用服务与 `State`。
+
+官网仅校验共享 C++ 契约与 Web 渲染。Android URI Provider、Activity 结果、权限、键盘与模块销毁仍需真机或模拟器验证。

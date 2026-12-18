@@ -1,0 +1,166 @@
+---
+title: 窗口与系统界面
+description: 配置安全区策略、系统栏外观、桌面标题栏以及窗口控制命令。
+---
+
+`WindowOptions` 在单个 `UiWindow` 的生命周期内保持稳定，用于设置窗口标题、初始逻辑尺寸、内容模式、标题栏模式、首选自定义标题栏高度以及标题栏按钮文本。
+
+## 选择根内容模式
+
+`WindowContentMode::SafeArea` 会将根内容限制在系统遮挡区域之内；`EdgeToEdge` 将整块绘制表面交给应用，再按需在特定边缘应用 `SafeAreaPadding`。
+
+```cpp fragment
+return Content().With(
+    SafeAreaPadding{.top = true, .right = true, .bottom = true, .left = true},
+    SystemBarsAppearance{
+        .status_bar_background = theme.colors.primary,
+        .status_bar_content = SystemBarContentBrightness::Light,
+    }
+);
+```
+
+在 `SafeArea` 模式下，`UiWindow` 会先扣除物理安全区内边距，再测量根节点。
+在 `EdgeToEdge` 模式下，根节点获得完整视口，可分别对具体表面应用所需方向的内边距，而不必给整个应用统一加边。
+
+软键盘引发的视口变化与持久物理安全区内边距属于不同机制。
+
+请根据产品设计一次性确定内容模式：
+常规文档和表单界面不需要绘制到系统栏下方，使用 `SafeArea`；
+需要让背景、图片、地图或顶栏延伸到屏幕物理边缘时，使用 `EdgeToEdge`，仅对需要避让遮挡的控件和可读内容加 `SafeAreaPadding`。
+不要手写状态栏高度常量，应使用平台适配层提供的逻辑单位内边距。
+
+## 设置系统栏外观
+
+`SystemBarsAppearance` 用于设置支持平台的状态栏与导航栏背景色，并指定系统图标采用自动、浅色或深色内容亮度。
+如果适配层能根据最终背景色推断对比度，可使用自动亮度；当应用自行绘制高对比背景表面时，请显式指定亮度。
+
+系统栏能力因移动平台与窗口模式而异，不受支持的字段会作为平台无关意图忽略，不会在桌面端模拟系统栏。
+
+系统栏外观是声明式的，跟随提供该修饰符的已挂载表面生效。
+将背景色与内容亮度放在同一个修饰符中，避免主题或路由切换瞬间出现系统图标看不清的问题。
+自动亮度只是便利手段，并非无障碍对比度保证，务必在目标移动平台上实测真实对比度。
+
+## 使用系统或自定义桌面标题栏
+
+桌面窗口默认使用 `WindowChromeMode::System`。设为 `Custom` 后，应用界面可以占据顶部标题栏区域，配合 [`WindowTitleBar`](/zh-cn/docs/components/window-title-bar/) 与 `UseWindow()` 实现窗口操作。桌面应用菜单可在窗口内声明 [`MenuBar`](/zh-cn/docs/components/menu-bar/)（macOS 应用级菜单另通过 `AppOptions::menu_bar` 配置）。
+
+`WindowTitleBar` 会区分可拖拽区与可交互区，内置窗口控制按钮调用的命令与 `WindowHandle` 一致。
+自定义标题栏高度由 `WindowOptions` 指定，请按应用自身壳层尺寸选择，不要硬编码单一系统高度。
+
+开启自定义标题栏后，整个顶部区域都归应用绘制。
+只将非交互区域标记为拖拽区，避免覆盖按钮和输入框，并为内置窗口按钮提供本地化的 `WindowCaptionLabels`。
+窗口命令本质上是向平台窗口发起的请求，在嵌入宿主中部分操作可能不可用。
+
+请在正常与最大化尺寸、多档 DPI、四边调整大小、键盘焦点、双击最大化及读屏导航下全面测试自定义标题栏。
+macOS 红绿灯按钮布局与 Linux 窗口管理器行为不同于 Windows 标题栏几何，请使用 `WindowTitleBarMetrics` 提供的平台预留区，不要写死布局常量。
+
+## 读取当前窗口指标
+
+`WindowMetrics` 是通过 Environment 传递的值，包含视口尺寸、剩余安全区内边距以及可选标题栏指标。系统栏亮度支持自动、浅色与深色。各平台可用性与原生表现差异见对应平台指南。
+
+常规响应式布局优先使用 `UseViewportClass()`。
+仅当贴边背景或自定义标题栏确实依赖精确视口尺寸或剩余内边距时，再读取完整 `WindowMetrics`。
+
+在桌面端，`ApplicationHandle::Displays()` 可观察已连接显示器（`DisplayInfo` 含边界、工作区、缩放因子及主屏标记）；`WindowHandle` 提供实时查询（`Title()`、`IsMaximized()`、`IsMinimized()`、`ClientSize()`、`Position()`、`CurrentDisplay()`）与运行时修改方法（`SetTitle()`、`SetClientSize()`、`SetMinimumSize()`、`SetMaximumSize()`、`SetResizable()`、`SetPosition()`、`Center()`）。调用修改方法后请检查布尔返回值：在最大化、全屏或宿主不支持时请求可能被拒绝（例如 GTK 4 上的 `Position()`、`SetPosition()` 与 `SetMaximumSize()`）。
+
+## 响应软键盘
+
+在支持的移动平台上，`WindowOptions::keyboard_avoidance` 决定软键盘弹出时如何影响布局：
+
+- `KeyboardAvoidance::Resize`（默认）：软键盘弹出时宿主缩小布局视口，使可滚动表单和输入框自然露出光标。
+- `KeyboardAvoidance::Overlay`：底层布局视口尺寸保持不变，需要避让的控件（如底部操作栏或输入条）通过 `.With(AvoidKeyboard{.gap = 8.0F})` 以展示变换上移至键盘上方，无需重新测量祖先节点。
+
+`WindowHandle::KeyboardBounds()`（以及 `WindowMetrics::keyboard_bounds`）以完整窗口逻辑坐标暴露当前键盘遮挡矩形，并在组合期间可订阅。键盘遮挡与持久安全区内边距不同，不要因此永久给根节点加底边距。
+
+请在真机上验证贴边输入框、收起键盘、屏幕旋转/尺寸变化以及物理键盘与软键盘切换的场景。
+
+详见 [Window API](/zh-cn/docs/reference/window/) 与对应[平台指南](/zh-cn/docs/platforms/)。
+
+## 控制软键盘显隐
+
+如果希望输入框获焦时不立即弹出软键盘，可设为 `Manual` 策略。显隐请求作用于当前聚焦的编辑会话，不会把焦点切到其他输入框：
+
+```cpp compile="manual-keyboard"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View KeyboardControls() {
+  auto value = UseState(TextEditingValue::FromText(""));
+  auto window = UseWindow();
+  return Column {
+    TextField(value)
+        .InputConfiguration({.keyboard_policy = SoftwareKeyboardPolicy::Manual})
+        .OnChanged([value](TextEditingValue next) { value = next; }),
+    Button("Show keyboard").OnClick([window] { window.ShowKeyboard(); }),
+    Button("Hide keyboard").OnClick([window] { window.HideKeyboard(); }),
+  }.With(Spacing(12.0F), Padding(16.0F));
+}
+```
+
+调用 `ShowKeyboard` 前需先聚焦输入框。`HideKeyboard` 会保留焦点、选区和输入法组合会话，不等同于清除焦点。`Automatic` 策略会在编辑会话启动及再次轻点已聚焦输入框时请求键盘。连接物理键盘或运行在桌面宿主时，这些请求在视觉上可能无变化。
+
+## 关闭策略与系统托盘
+
+`WindowHandle::Show()`、`Hide()` 与 `Activate()` 独立于应用生命周期控制窗口可见性。`OnCloseRequest` 与 `OnMinimizeRequest` 注册随生命周期绑定的拦截回调：返回 `true` 消费请求，返回 `false` 交由平台继续执行。除非确认存在可用的系统托盘，否则不要实现“最小化到托盘”。
+
+```cpp compile="system-tray"
+#include <huxerui/huxerui.h>
+#include <memory>
+#include <optional>
+
+using namespace huxerui;
+
+struct TrayModel {
+  State<std::optional<WindowHandle>> window{std::optional<WindowHandle>{}};
+};
+
+void InstallTray(ApplicationContext& context) {
+  auto model = std::make_shared<TrayModel>();
+  auto application = UseApplication();
+  auto tray = application.SystemTray();
+  context.Provide(model);
+  tray.OnActivate([model] {
+    const std::optional<WindowHandle>& window = model->window;
+    if (window && window->IsOpen()) {
+      window->Activate();
+    }
+  });
+}
+
+[[huxerui::composable]]
+View TrayShell(ImageResource icon) {
+  auto model = UseService<TrayModel>();
+  auto application = UseApplication();
+  auto window = UseWindow();
+  auto tray = application.SystemTray();
+  Lifecycle([model, window] { model->window = std::optional<WindowHandle>{window}; });
+  window.OnCloseRequest([window, tray] {
+    if (!tray.IsAvailable()) {
+      return false;
+    }
+    window.Hide();
+    return true;
+  });
+  Lifecycle([application, tray, icon] {
+    tray.Show(icon, {
+        .tooltip = "Document workspace",
+        .menu = {MenuItem("Quit", [application] { application.Quit(); })},
+    });
+  }, icon);
+  return Text("Workspace");
+}
+```
+
+`InstallTray` 应安装在 `application_hooks` 中；`TrayShell` 用于单主窗口应用并传入打包好的位图图标。托盘激活回调归属应用层且只安装一次，由模型指向目标窗口；多窗口产品应在应用策略中决定激活哪个窗口。
+
+系统托盘呈现为全应用共享。组件清理回调不应擅自隐藏可能已被其他位置更新的托盘图标；应在应用策略不再需要时显式隐藏，或在应用退出时由运行时自动回收，同时始终保留明确的退出操作。
+
+托盘可用性取决于宿主环境，在 Linux 桌面尤其依赖状态图标宿主支持；移动端与浏览器应用应提供常规应用内入口。`WindowOptions::minimum_size` 用于向桌面窗口请求最小客户区尺寸，不会截断实际的 `WindowMetrics`，也不会在移动端伪造更大的视口。
+
+## 注册桌面全局快捷键
+
+当桌面应用需要在无窗口聚焦——甚至从系统托盘无窗口运行——时响应系统级热键，使用 `UseApplication().GlobalShortcuts()`。在 `ApplicationHook` 中安装唯一的 `OnActivated` 回调，然后通过 `SetShortcutsAsync(...)` 声明完整快捷键集合。
+
+在设置界面提供快捷键配置前先检查 `GlobalShortcutHandle::Capabilities()`，并在组合中读取 `Bindings()` 以展示宿主实际分配的触发键（`trigger_description`）及逐项状态（`Bound`、`Conflict`、`Denied`、`Unbound`、`Unsupported`、`Unavailable` 或 `Failed`）。在使用 XDG `GlobalShortcuts` Portal 的 Linux Wayland 桌面上（`system_managed_bindings` 为 `true`），应把 `preferred_trigger` 视为建议值，因为用户可能在系统设置中重新绑定或清除快捷键。完整 API 与可编译示例见[桌面全局快捷键](/zh-cn/docs/reference/system/#desktop-global-shortcuts)。

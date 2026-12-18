@@ -1,0 +1,93 @@
+---
+title: 主题与样式
+description: 应用可继承的视觉体系并定制组件样式。
+---
+
+Theme 是 HuxerUI 中 `Environment` 的视觉特化。
+新建应用不会强制绑定某种视觉风格；当产品确定设计语言时，可以选择内置主题或提供自定义的 `ThemeDefinition`。
+
+## 选择视觉体系
+
+```cpp fragment
+View App() {
+  return MaterialTheme {Content()};
+}
+```
+
+内置入口包括 `MaterialTheme`、`MaterialDarkTheme`、`FlatTheme` 与 `FlatDarkTheme`。它们均接收声明式 `View` 内容；接受 `ThemeSpec` 的重载允许替换设计 Token，同时保留该体系的组件绘制方案。可组合代码生成会延迟子树的组合时机，确保后代节点读取到新的主题提供者，因此声明此类主题容器时需启用代码生成。
+
+Material 与 Flat 是两套完整的主题定义，而不只是配色预设。
+面对相同的组件声明，它们可能解析出不同的尺寸几何、交互反馈、菜单分隔线、对话框位置、浮层动效与排版层级。
+
+## 定制主题 Token
+
+```cpp fragment
+View BrandedApp() {
+  ThemeSpec spec = MaterialLightThemeSpec();
+  spec.colors.primary = Color::Rgb(92, 61, 180);
+  return MaterialTheme(spec, Content());
+}
+```
+
+`ThemeSpec` 聚合了颜色、排版、形状、间距、层级阴影、动效与交互反馈方案。`ThemeDefinition` 进一步持有各组件与浮层的样式解析器。使用 `UseTheme()` 读取当前解析后的 `ThemeSpec`；如需完全自定义主题定义，使用 `Theme(definition, content)`。
+
+当品牌主题希望保留对应体系的组件样式方案时，从 `MaterialLightThemeSpec`、`MaterialDarkThemeSpec`、`FlatLightThemeSpec` 或 `FlatDarkThemeSpec` 出发修改即可；
+仅当应用需要全面接管样式解析策略时，再编写完整的 `ThemeDefinition`。
+
+## 局部覆盖单个视图
+
+常规修饰符仍然可以覆盖单个视图的背景模糊、背景、前景、边框、阴影、透明度、变换与交互反馈。重复出现的视觉规范优先放入主题定制，局部组合差异再使用修饰符。各组件专属样式结构体详见 [Theme API](/zh-cn/docs/reference/theme/)。
+
+局部修饰符仅作用于当前声明节点，不会改写组件的整体样式方案。
+例如局部 `Background` 只改变单个按钮的表面颜色，而按钮最小尺寸、排版、禁用态和交互反馈仍由 `ButtonStyle` 控制。
+
+## 配置交互视觉反馈
+
+`InteractionScheme` 提供默认的 `Indication`、`FocusRing` 与禁用态透明度。
+`Indication` 可为聚焦、悬停与按压图层以及可选涟漪添加动画；每个图层支持纯色、渐变或图片 `VisualFill`、边框、圆角、`foreground` 前景色覆盖（供使用 `InheritForeground` 的后代消费）、层级位置以及进出场动画。
+
+将交互态留给运行时管理。
+不要仅仅为了在组合阶段切换颜色，而在应用层引入表示悬停或按压的 `State<bool>`。
+
+## 定制浮层样式
+
+Dialog、BottomSheet、Menu、Popup、Toast 以及导航转场均通过主题持有的样式结构体解析。
+因此 Material、Flat 或自定义主题可以在不改动调用点代码的情况下，同时调整浮层的位置、动效和配色。
+
+详见 [Theme API](/zh-cn/docs/reference/theme/)、[修饰符](/zh-cn/docs/dsl/modifiers/)与[浮层展示](/zh-cn/docs/guides/presentation/)。
+
+## 跟随系统浅色/深色偏好
+
+`UseSystemThemeBrightness` 归属于当前窗口。应用可以在业务逻辑中提供“跟随系统 / 浅色 / 深色”选项，无需框架额外引入主题枚举。
+
+```cpp compile="system-theme-policy"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+enum class AppearanceChoice { System, Light, Dark };
+
+[[huxerui::composable]]
+View AppearanceSettings() {
+  auto choice = UseState(AppearanceChoice::System);
+  const AppearanceChoice selected = choice;
+  const auto system = UseSystemThemeBrightness();
+  const bool dark = selected == AppearanceChoice::Dark ||
+      (selected == AppearanceChoice::System && system == ThemeBrightness::Dark);
+  const auto spec = dark ? MaterialDarkThemeSpec() : MaterialLightThemeSpec();
+  return MaterialTheme(spec, Column {
+    Text("Appearance", TextRole::Title),
+    Row {
+      Button("System").OnClick([choice] { choice = AppearanceChoice::System; }),
+      Button("Light").OnClick([choice] { choice = AppearanceChoice::Light; }),
+      Button("Dark").OnClick([choice] { choice = AppearanceChoice::Dark; }),
+    }.With(Spacing(8.0F)),
+  }.With(Padding(24.0F), Spacing(16.0F), Background(spec.colors.background)));
+}
+```
+
+系统外观切换时会触发已订阅作用域重新组合。显式选择的浅色或深色配置会一直生效，直到用户重新切回“跟随系统”。`ThemeSpec::brightness` 描述当前选用的主题明暗，不会反向修改操作系统设置。
+
+主题更新会直接刷新已打开的对话框、底部抽屉和瞬态浮层，而不会重建其中的受控内容；脱离视图树的提供者会保留其最后一次解析的配色方案。如果希望在切换主题时播放整屏过渡效果，使用[场景转场](/zh-cn/docs/guides/animation/#运行场景转场)；跟随系统变化本身不会自动触发场景动画。
+
+当产品自带定制字体时，将 `TypographyScheme::family` 设为打包的 `FontFamily`。详见[字体与排版](/zh-cn/docs/guides/fonts-and-typography/)；仅修改字体族不会覆盖各文本角色的字号或视图上显式指定的字体。

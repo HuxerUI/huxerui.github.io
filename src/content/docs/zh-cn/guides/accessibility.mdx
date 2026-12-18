@@ -1,0 +1,55 @@
+---
+title: 无障碍支持
+description: 构建可接入各平台辅助技术的语义化界面。
+---
+
+内置控件会自动发布角色、名称、值、状态、支持的操作、集合关系以及文本编辑信息。
+从有意义的标签、受控状态和正确的内置组件开始，就能覆盖大部分无障碍需求。
+
+## 优先使用语义化组件
+
+```cpp fragment
+IconButton(images::refresh, "Refresh messages")
+```
+
+`IconButton` 的第二个参数既是无障碍标签，也是该操作的语义说明。
+除非界面确实需要全新交互，否则不要用原始指针事件加自绘形状来替代内置语义控件。
+
+## 补充业务语义
+
+当组合需要补充或覆盖默认语义时，使用 `Semantics` 修饰符：
+
+```cpp fragment
+Canvas(PaintChart).With(Semantics{
+    .role = SemanticRole::Image,
+    .label = "Revenue chart",
+    .hint = "Shows monthly revenue for the current year",
+})
+```
+
+`Semantics` 支持描述勾选、选中、展开、忙碌、必填、无效、数值区间、文本选区、滚动、集合、实时区域（live region）以及子节点合并策略。
+不要机械重复可见文本，而应清晰传达辅助技术用户需要了解的操作与状态。
+
+当多个视觉子节点共同组成一项语义值时，使用 `SemanticDescendantPolicy::Merge`；仅当子节点会重复父节点的完整描述时，再使用 `Exclude`。
+对于需要在不移动焦点的前提下播报的异步状态更新，使用 live region。
+
+## 保持状态与操作一致
+
+无障碍状态来源于驱动绘制的同一份受控值。
+自定义控件对外暴露勾选、选中、区间或展开状态时，应同时提供可修改该状态的语义操作。
+使用 `Enabled(false)` 禁用视图会同步移除常规激活能力，而不仅仅是改变外观颜色。
+
+`TextField`、文本选区、滚动容器、导航集合、模态图层和虚拟化集合都会自动提供更完整的语义信息。
+在紧凑与宽屏响应式布局之间切换时，保持可见标签与状态一致，不要让语义身份依赖具体呈现形态。
+
+## 扩展语义树
+
+当单个已挂载节点代表多个逻辑条目时，自定义布局与保留式扩展可通过 `SemanticBuilder` 贡献语义结构。
+`SemanticNode` 与 `SemanticFrame` 属于平台适配层边界，而非推荐的应用开发接口。
+
+## 在目标平台实测
+
+请使用各目标平台的辅助技术实际测试标签、焦点顺序、状态播报、操作触发、模态隔离、文本编辑和滚动体验。
+即便共享语义树本身正确，最终效果仍依赖平台适配层对各类角色与操作的桥接支持。
+
+详见 [Semantics API](/zh-cn/docs/reference/semantics/) 与对应[平台指南](/zh-cn/docs/platforms/)。

@@ -1,0 +1,54 @@
+---
+title: 浮层展示
+description: 展示 Toast、Dialog、BottomSheet、Popup、Menu 与 Tooltip。
+---
+
+浮层内容归属于当前窗口的图层栈。
+`UseToast`、`UseDialog`、`UseBottomSheet`、`UsePopup` 与 `UseMenu` 返回连接到窗口级服务的轻量句柄。
+
+## 在事件中触发浮层
+
+```cpp fragment
+auto toast = UseToast();
+auto dialog = UseDialog();
+
+Button("Save").OnClick([toast, dialog] {
+  dialog.Show("Save changes?", "The document has changed.", "Save", [toast] {
+    Save();
+    toast.Show("Saved");
+  });
+})
+```
+
+这些句柄可以安全地按值捕获。
+标准提示框的操作回调为空时，采用默认关闭行为。
+
+## 捕获发起方的 Environment
+
+调用 `UseDialog`、`UseToast` 等浮层钩子时，返回的句柄会捕获当前的 `Environment`。`Show` 会复用这份捕获的环境，因此尽管浮层渲染在应用主布局树之外，主题与本地化资源仍会跟随发起子树。句柄会返回 `LayerId`，供后续显式更新或关闭。
+
+如果浮层内容需要在 `Show` 返回之后持续响应重组，请传入视图工厂。
+当内容内部需要读取自身图层 ID 或调用 `Dismiss()` 时，使用带上下文参数的 `Dialog`、`BottomSheet` 或 `Popup` 工厂重载。
+
+## 选择合适的浮层类型
+
+- `Toast`：简短的非模态提示反馈。
+- `Dialog`：阻塞式确认决策或需要聚焦的自定义模态面板。
+- `BottomSheet`：底部弹出的模态任务面板，视觉形态与对话框区分。
+- `Popup`：锚定到视图或坐标点的任意自定义弹出内容。
+- `Menu`：结构化操作项、分组、勾选态以及子菜单。
+- `Tooltip`：附着在既有控件上的延迟说明文本。
+
+## 控制关闭行为与焦点
+
+模态浮层会约束交互范围并在关闭后恢复原焦点。自定义对话框可通过 `DialogOptions::initial_focus` 指定初始聚焦控件。对于锚定浮层，先用 `UseViewHandle()` 创建 `ViewHandle`，通过 `.With(target)` 绑定到目标视图，再传入 `Show(target, ...)`。在固定窗口坐标弹出右键菜单使用 `ShowAt`；按已挂载视图内光标矩形定位弹出层使用 `PopupHandle::ShowAtAnchor`。
+
+选项决定点击外部区域或系统取消操作是否关闭图层。
+操作完成后，除非交互明确需要在浮层内继续，否则应及时关闭或替换该图层。
+
+当浮层显隐由周围视图树状态直接驱动时，适合使用声明式浮层修饰符；
+由事件触发的提示框、菜单、短时反馈以及通过回调返回结果的交互，则更适合命令式句柄。
+
+## 由主题控制浮层样式
+
+浮层的摆放位置、遮罩、形状、阴影、间距、条目样式和进出场动效均由主题控制，无需改动业务代码即可切换风格。各组件的完整说明见 [Toast](/zh-cn/docs/components/toast/)、[Dialog](/zh-cn/docs/components/dialog/)、[BottomSheet](/zh-cn/docs/components/bottom-sheet/)、[Popup](/zh-cn/docs/components/popup/)、[Menu](/zh-cn/docs/components/menu/) 与 [Tooltip](/zh-cn/docs/components/tooltip/)。

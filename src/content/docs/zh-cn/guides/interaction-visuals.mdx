@@ -1,0 +1,141 @@
+---
+title: 交互视觉反馈
+description: 基于统一的运行时交互状态解析启用、悬停、聚焦、按压、涟漪与焦点环反馈。
+---
+
+HuxerUI 将交互状态保存在运行时节点中，由当前主题把这些状态映射为视觉反馈。
+应用不需要为悬停、聚焦或按压分别维护 `State<bool>`，所有内置控件也共用同一套指针与键盘激活路径。
+
+## InteractionState
+
+`InteractionState` 包含五个应用可见的状态字段：
+
+| 字段 | 含义 |
+| --- | --- |
+| `enabled` | 节点可以参与常规语义激活。 |
+| `hovered` | 支持悬停的指针位于节点范围内。 |
+| `focused` | 节点持有键盘焦点。 |
+| `focus_visible` | 焦点应当显示键盘风格的可见焦点指示。 |
+| `pressed` | 节点上至少存在一个活跃的指针或键盘按压会话。 |
+
+`pressed` 会聚合所有进行中的按压会话。
+只有当最后一个会话释放或取消时才会回到 `false`，指针与键盘会话不会互相误清状态。
+
+正常态外观由组件的基础样式决定。
+`Indication` 只描述某个状态激活时进入、退出时消失的叠加层，不需要额外的 `not_pressed` 或 `not_hovered` 字段。
+
+## Indication 图层
+
+每个 `IndicationLayer` 可选配置 `VisualFill`、边框、圆角、`foreground` 前景色覆盖、层级位置以及进出场动画。
+填充支持纯色、线性渐变、径向渐变或图片填充。设置 `foreground` 可在交互状态变化时即时切换文本和矢量图标颜色，并向交互边界内显式声明 `InheritForeground` 的后代传播：
+
+```cpp compile="indication-foreground"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+View InteractiveLabel() {
+  return Row {
+    Text("Continue").With(InheritForeground{}),
+  }.With(
+      Padding(EdgeInsets::Symmetric(16.0F, 10.0F)),
+      Foreground(Color::Rgb(33, 53, 71)),
+      Indication{
+          .hover = IndicationLayer{.foreground = Color::Rgb(24, 90, 219)},
+          .press = IndicationLayer{.foreground = Color::Rgb(15, 62, 168)},
+      }
+  ).OnClick([] {});
+}
+```
+
+```cpp fragment
+Indication action_feedback {
+  .hover = IndicationLayer {
+    .fill = VisualFill(Color::Rgb(255, 255, 255, 0.10F)),
+    .placement = IndicationPlacement::AboveContent,
+  },
+  .press = IndicationLayer {
+    .fill = VisualFill(Color::Rgb(255, 255, 255, 0.18F)),
+    .placement = IndicationPlacement::AboveContent,
+  },
+  .ripple = RippleEffect {
+    .color = Color::Rgb(255, 255, 255, 0.24F),
+  },
+};
+
+Button("Run")
+    .OnClick(RunProject)
+    .With(action_feedback)
+```
+
+`BehindContent` 在节点内容之前绘制，`AboveContent` 在内容之后绘制。
+状态底色与边框常置于内容下方，而 Material 风格的状态层或涟漪通常放在内容上方。
+
+当反馈区域与组件测量尺寸不同时（例如图标需要更大的圆形反馈层），使用 `IndicationGeometry::layer_size`；
+需要把涟漪或状态填充限制在目标圆角形状内时，使用 `clip_corner_radii`。
+
+## 涟漪效果
+
+`RippleEffect` 是专用的前景或背景动画效果，包含颜色、层级位置、扩散规格与淡出规格。
+指针触发时以点击点为原点；键盘激活时则使用适合该控件的非空间原点。
+
+涟漪始终基于纯色，用于表达瞬态交互反馈，而非替换整个表面。
+如果悬停或按压需要切换渐变、图片或边框，请使用 `IndicationLayer`。
+
+按压时开始扩散，释放或取消后完成淡出。
+主题动效配置与减弱动态效果偏好可缩短或取消扩散动画，而不影响激活行为本身。
+
+## 焦点与 FocusRing
+
+`focused` 与 `focus_visible` 含义不同。
+鼠标点击文本输入框会使其获得焦点，但通常不显示键盘焦点环；而按 Tab 键导航通常同时置位二者。
+
+`FocusRing` 通过颜色、线宽与偏移量配置主题级的焦点外观：
+
+```cpp fragment
+ThemeSpec spec = MaterialLightThemeSpec();
+spec.interactions.focus_ring = FocusRing {
+  .color = Color::Rgb(38, 99, 218),
+  .width = 2.0F,
+  .offset = 2.0F,
+};
+```
+
+偏移量为 `0` 时紧贴控件边缘；
+正偏移量会将焦点环与控件表面拉开，避免与选中态或校验边框混淆。
+焦点环颜色应同时与控件自身及周围背景保持清晰对比度，不必与品牌主色相同。
+
+## 主题归属
+
+`ThemeSpec::interactions` 提供默认的 `Indication`、`FocusRing` 与禁用态透明度。
+当特定控件的几何或设计意图不同时，组件样式可以覆盖默认反馈：
+
+- `ButtonStyle` 与 `IconButtonStyle` 可提供控件专属反馈。
+- `ChipStyle` 可区分选中与未选中状态的反馈。
+- 菜单、导航、输入框与浮层样式可各自选用符合所属视觉体系的反馈。
+
+Material 可以使用状态层加涟漪，Flat 可以直接使用悬停/按压底色填充。
+切换主题不会改变组件的事件契约。
+
+## 自定义交互节点
+
+只要内置控件语义合适，就优先使用内置控件。
+`Button` 即使尚未绑定点击回调也会获得默认交互反馈，保证外观完整；`Enabled(false)` 会阻止激活并应用禁用样式。
+
+编写确实需要自定义的交互节点时：
+
+- 仅当节点具备键盘交互契约时才添加 `Focusable`。
+- 绑定强类型指针或键盘事件，不要另建并行的平台监听器。
+- 附加 `Indication` 以获得运行时保留的视觉反馈。
+- 补充 `Semantics` 与语义操作，使无障碍激活与指针/键盘行为一致。
+- 同时处理指针取消与失焦路径，而不仅是正常抬起。
+
+不要为了交互反馈在每一帧重新组合组件。
+`Indication` 动画由已挂载节点保留，仅在可见状态变化时标记重绘。
+
+## 相关文档
+
+- [事件与交互](/zh-cn/docs/dsl/events-and-interaction/)
+- [主题与样式](/zh-cn/docs/guides/theme-and-styling/)
+- [Modifier 与 Indication API](/zh-cn/docs/reference/modifier/)
+- [无障碍支持](/zh-cn/docs/guides/accessibility/)

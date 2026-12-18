@@ -1,0 +1,34 @@
+---
+title: Windows
+description: 在 Windows 10 及以上系统使用 MSVC 构建 HuxerUI 桌面应用。
+sidebar:
+  order: 5
+---
+
+Windows 端使用原生 MSVC 工具链。默认后端面向 Windows 10 及以上系统。如需支持 Windows 7 SP1（已安装 Platform Update），请使用专用的 Windows 7 兼容 SDK（`install.ps1 -Win7` 或 `huxerui-sdk-<version>-windows-win7-x86_64.zip`，内置以 `HUXERUI_WINDOWS_7_COMPAT=ON` 和 YY-Thunks 构建的 `/MT` 静态 CRT 库），或在源码构建时传入 `-DHUXERUI_WINDOWS_7_COMPAT=ON`。
+
+```powershell
+huxerui setup windows
+huxerui run windows
+```
+
+平台宿主负责 Win32 窗口生命周期、指针/键盘/IME 转换、UI 线程调度、无障碍桥接、剪贴板、文件、HTTP 与渲染呈现。HuxerUI 几何坐标以 DIP 为单位，屏幕坐标、DPI、UTF-16 与 IME 位置均在平台边界转换。
+
+自定义桌面标题栏使用 `WindowChromeMode::Custom`、[WindowTitleBar](/zh-cn/docs/components/window-title-bar/) 和 `UseWindow()`。框架自行绘制标题栏控件，同时保留原生窗口命令与命中测试。
+
+通过 `<huxerui/windows/platform_registry.h>` 注册基于 HWND 的原生视图。Windows 后端采用单一 HuxerUI 渲染表面叠加平台视图布局切片，因此原生 HWND 内容不支持任意旋转、路径裁剪或与 HuxerUI 绘制内容透明交错。纯像素内容接入更适合使用 `<huxerui/windows/external_texture.h>` 中的外部纹理。
+
+该后端通过 Windows UI Automation 暴露共享语义树。
+请在目标支持的 Windows 版本上实测自定义标题栏、DPI 切换、IME 定位、HWND 切片以及辅助功能工具。
+
+## 系统能力边界
+
+本地通知需要在 `RunApplication` 之前显式调用 `windows::RegisterLocalNotifications`，并提供稳定的 App ID 和 CLSID。URL 协议接入同样使用 `windows::RegisterUrlScheme`。二者均属于应用入口职责，而非隐藏的 CMake 元数据。通知点击会进入 `OnActivation`（包括冷启动进程的点击）。Windows 7 兼容模式不提供本地通知。桌面全局快捷键在应用线程使用 Win32 `RegisterHotKey`，不安装底层键盘钩子。
+
+共享用法与平台配置见[本地通知](/zh-cn/docs/guides/local-notifications/)，完整契约见[系统能力 API](/zh-cn/docs/reference/system/)。
+
+## 应用与窗口归属
+
+应用 `Runtime` 在各 UI 挂载间共享服务、普通任务与可观察 `State`。每个 `UiWindow` 独立持有组合树、焦点、图层与浮层展示。Windows 桌面后端实现了 `OpenWindow`，每个新建窗口拥有独立的 UI 状态和全新的根 Environment，详见[应用与窗口](/zh-cn/docs/guides/application-and-windows/)。
+
+系统主题偏好为窗口级状态，通过 `UseSystemThemeBrightness` 观察。自定义字体族保留应用提供的静态字体数据；涉及多语言文本时，请实测字体回退和系统文本缩放效果。原生运行时与真机验证独立于官网契约检查。

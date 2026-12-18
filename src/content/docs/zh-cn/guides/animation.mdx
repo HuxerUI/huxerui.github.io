@@ -1,0 +1,171 @@
+---
+title: 动画与转场
+description: 在不逐帧重组组件树的前提下驱动数值动画、属性过渡、循环动效与场景切换。
+---
+
+HuxerUI 将动画状态保留在已挂载节点上。
+`AnimateTo` 描述目标值与时间曲线；`Transition` 将单一动画进度映射到多项展示属性。
+
+## 为展示属性添加动画
+
+```cpp fragment
+return ContentCard().With(
+    Transition(AnimateTo(
+        visible ? 1.0F : 0.0F,
+        TweenSpec{.duration = 0.2, .easing = Easing::EaseOut}
+    ))
+        .Opacity(0.0F, 1.0F)
+        .Offset(Point{0.0F, 12.0F}, Point{})
+);
+```
+
+修改 `visible` 会在重组阶段更新目标值。
+节点上保留的过渡状态会按调度帧持续推进透明度与偏移量，无需每一帧重新组合组件。
+
+## 选择动画规格
+
+支持的动画规格包括 `SnapSpec`、`TweenSpec`、`SpringSpec` 与 `KeyframeSpec`。
+定长界面过渡使用 Tween，强调自然回弹使用 Spring，自定义分段曲线使用 Keyframe，需要立即落位则使用 Snap。
+
+`AnimationPlayback` 支持配置延迟、有限或无限次重复以及从头播放/往返播放。
+可动画化的展示属性涵盖透明度、偏移、缩放与旋转，并支持自定义变换原点。
+
+## 协同驱动多项属性
+
+当透明度与几何变换共同表达同一次视觉状态切换时，使用单个 `Transition`。
+如果各项属性的目标值或时序彼此独立，则分别使用独立的 `AnimateTo` 修饰符。
+展示动画不会触发布局测量，尺寸和排布变更应交给组合与布局系统，不要试图借此间接动画化父级约束。
+
+对于程序化自定义动效，在 `NodeExtension` 中持有 `MotionController` 并按 `FrameInfo` 推进。
+应用代码不应在每个显示帧更新 `State`。
+
+## 运行场景转场
+
+`UseSceneTransition()` 返回的句柄可在一次同步状态变更前后施加 `TransitionSpec`。调用 `Run` 执行淡入淡出，指定原点可执行圆形揭示等效果。页面导航通过 `PageTransition` 复用同一套效果描述。
+
+场景转场会围绕一次声明式状态变更捕获切换前后的视觉快照，适合主题切换等全场景变化；停留在同一场景内的单个组件动画仍应使用常规 `Transition`。
+
+变更回调是同步执行的，异步加载需在启动转场之前完成。下例以触发按钮为圆形揭示原点切换明暗主题：
+
+```cpp compile="scene-theme-transition"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View ThemeSwitcher() {
+  auto dark = UseState(false);
+  auto scene = UseSceneTransition();
+  auto origin = UseViewHandle();
+  const auto theme = dark ? FlatDarkThemeSpec() : FlatLightThemeSpec();
+  return FlatTheme(theme, Column {
+    Text("Appearance", TextRole::Title),
+    Button("Switch theme").With(origin).OnClick([dark, scene, origin] {
+      scene.RunFromView(origin,
+          TransitionSpec{CircularRevealTransition{}, TweenSpec{.duration = 0.4}},
+          [dark] { dark = !dark; });
+    }),
+  }.With(Padding(24.0F), Spacing(12.0F), Background(theme.colors.background)));
+}
+```
+
+`RunFromView` 取绑定视图的展示中心作为窗口转场原点；`RunFromCurrentInteraction` 则在同步交互回调中取实际指针位置（键盘或无障碍激活时取控件中心）；已知窗口局部坐标时使用 `RunAt`。同一布局内的局部形变请看下文的 `SharedTransition`。
+
+## 配置导航页面转场
+
+将 `PageTransition` 附加在目标页面根节点上（允许附在透明的 `Scope` 或 Environment 边界上）。覆盖主题默认转场时，请显式配置全部三项操作：
+
+```cpp compile="page-transition"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+View Details() {
+  const TransitionSpec enter{
+      SlideTransition{.incoming_offset = {0.0F, 1.0F}, .outgoing_offset = {0.0F, -0.15F}},
+      TweenSpec{.duration = 0.3, .easing = Easing::EaseOut}
+  };
+  return Column {
+    Text("Details", TextRole::Title),
+    Text("The page owns its enter, return, and replacement effects."),
+  }.With(PageTransition{
+      .push = enter,
+      .pop = enter.Reversed(TweenSpec{.duration = 0.22}),
+      .replace = TransitionSpec{FadeTransition{}, TweenSpec{.duration = 0.18}},
+  });
+}
+```
+
+Push 与 Replace 采用进入页面的策略，Pop 采用离开页面的策略。未指定的字段会立即完成，不会逐字段回退到主题配置。单次导航启动后策略即冻结。动画期间页面内部控件不可交互，但导航栈级的返回键与预测性返回取消依然可用。
+
+## 编写自定义转场效果
+
+转场效果是轻量的不可变值，不需要继承基类或另写动画控制器。根据同一个 `TransitionContext` 同时计算进出两侧的变换，并确保弹簧过冲时几何值仍然有效：
+
+```cpp compile="custom-transition"
+#include <huxerui/huxerui.h>
+#include <algorithm>
+
+using namespace huxerui;
+
+struct LiftAndFade {
+  float distance = 20.0F;
+
+  TransitionFrame Evaluate(const TransitionContext& context) const {
+    auto frame = FadeTransition{}.Evaluate(context);
+    const float progress = std::clamp(context.progress, 0.0F, 1.0F);
+    frame.incoming.transform.translate_y = distance * (1.0F - progress);
+    return frame;
+  }
+
+  bool operator==(const LiftAndFade&) const = default;
+};
+
+TransitionSpec DialogPageEffect() {
+  return {LiftAndFade{}, TweenSpec{.duration = 0.24}, 0.02};
+}
+```
+
+可选的 `Paint` 钩子可在进出两层之上绘制叠加装饰；需要切片视觉效果而又不想复制挂载内容时，使用 `TransitionSample` 片段。`Evaluate` 与 `Paint` 中均禁止修改 `State`、调用组合钩子或调度新动画。详见 [Transition effects](/zh-cn/docs/reference/animation/#transition-effects) 以及 [transition 示例源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/transition)。
+
+## 为局部布局变化添加共享元素动画
+
+`SharedElement` 适用于同一视觉内容在两个边界间平滑移动；`SharedBounds` 适用于不同内容在移动的同时交叉淡入淡出。处理局部布局切换时，将句柄的 `Scope()` 附着在稳定容器上，并通过 `Run` 执行状态变更：
+
+```cpp compile="local-shared-transition"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View ExpandingCard() {
+  auto expanded = UseState(false);
+  auto shared = UseSharedTransition();
+  const bool is_expanded = expanded;
+  return Column {
+    Button(is_expanded ? "Collapse" : "Expand").OnClick([expanded, shared] {
+      shared.Run(TweenSpec{.duration = 0.35}, [expanded] { expanded = !expanded; });
+    }),
+    Stack {
+      Text(is_expanded ? "A longer description of the selected item." : "Summary")
+          .With(
+              Frame{.width = is_expanded ? 280.0F : 160.0F, .height = is_expanded ? 120.0F : 60.0F},
+              SharedBounds("summary")
+          ),
+    }.With(shared.Scope()),
+  }.With(Spacing(12.0F));
+}
+```
+
+切换按钮放在 `Scope()` 外部，因此在动画期间仍可点击。每个 `Scope()` 最多只能绑定到一个已挂载 `View`。匹配成功的视觉元素会在无需中间帧重新布局的情况下完成过渡，未标记的内容直接呈现新状态。
+
+在 `NavigationStack` 中，页面间的 `SharedElement` 与 `SharedBounds` 会自动匹配，无需额外创建局部作用域。内容不变的封面图优先用 `SharedElement`，展开后文本不同的摘要卡片用 `SharedBounds`。文本过渡采用缩放加交叉淡入淡出，而不会在每个中间尺寸重新排版。缺失或不适合捕获的内容会回退为常规绘制，不会出现破损占位块。
+
+如需自定义移动轨迹，`BoundsTransform` 接受按进度计算矩形的纯函数求值器，需保证起止端点准确且能处理有限过冲。启动前应准备好图片、滚动位置和已实例化的内容；`PlatformView` 与 `ExternalTexture` 不参与共享视觉捕获。完整导航与局部演示见 [shared_transition 示例源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/shared_transition)。
+
+## 尊重减弱动态效果偏好
+
+系统的减弱动态效果（reduced motion）偏好由运行时解析。
+内置转场会自动简化或取消位移动画；自定义的保留式动画也应直接落到稳定终态，避免强制用户观看持续运动。
+
+详见 [Animation API](/zh-cn/docs/reference/animation/)，自定义绘制见 [Canvas](/zh-cn/docs/components/canvas/)。

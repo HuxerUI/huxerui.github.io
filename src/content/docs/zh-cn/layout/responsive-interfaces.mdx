@@ -1,0 +1,81 @@
+---
+title: 响应式界面
+description: 用同一套声明式视图树适配紧凑、中等与宽屏视口。
+sidebar:
+  order: 2
+---
+
+HuxerUI 通过 Environment 暴露语义化的 `ViewportClass`。
+当可用宽度变化需要切换界面结构、而不仅是拉伸同一份布局时，使用它来分支组合。
+
+## 视口级别
+
+默认断点如下：
+
+| 级别 | 宽度 |
+|---|---|
+| `Compact` | 小于 600 DIP |
+| `Medium` | 大于等于 600 且小于 840 DIP |
+| `Expanded` | 大于等于 840 DIP |
+
+应用可通过 `AppOptions::viewport_breakpoints` 覆盖中等与宽屏阈值。
+
+```cpp fragment
+View Workspace() {
+  switch (UseViewportClass()) {
+    case ViewportClass::Compact:
+      return CompactWorkspace();
+    case ViewportClass::Medium:
+      return MediumWorkspace();
+    case ViewportClass::Expanded:
+      return ExpandedWorkspace();
+  }
+  return {};
+}
+```
+
+读取视口级别会让当前作用域订阅后续变化。
+当窗口尺寸跨越断点时，该作用域重新组合，运行时对新旧结构执行协调。
+
+## 优先使用弹性布局
+
+如果不需要改变信息架构，优先用约束、`Grow`、`Flow`、最小/最大 `Frame` 以及自适应网格列数来响应尺寸变化。
+
+```cpp fragment
+VirtualGrid(items, RenderCard)
+    .Columns(GridColumns::Adaptive(240.0F))
+    .ColumnSpacing(16.0F)
+    .RowSpacing(16.0F)
+```
+
+在需要调整页面结构时再使用 `ViewportClass`，例如：
+
+- 将底部 `NavigationBar` 切换为侧边 `NavigationPane`。
+- 在宽屏窗口中常驻展开抽屉。
+- 在列表旁并排显示详情面板。
+- 将次要操作移入或移出顶部栏。
+
+## 保持语义状态连续
+
+响应式分支可能挂载不同的组件结构。
+将用户选中的条目、导航位置等状态保存在分支上层，避免跨越断点时丢失。
+
+```cpp fragment
+[[huxerui::composable]]
+View ResponsiveShell() {
+  auto destination = UseState<std::size_t>(0);
+
+  if (UseViewportClass() == ViewportClass::Compact) {
+    return CompactShell(destination);
+  }
+  return ExpandedShell(destination);
+}
+```
+
+不要指望节点在被响应式分支替换为另一类组件后仍保留局部状态。
+将这类状态提升到最近的稳定作用域。
+
+## 安全区与系统界面
+
+视口尺寸表示应用在选定 `WindowContentMode` 策略之后的可用内容区域。
+移动端系统栏、安全区内边距和边到边外观属于窗口级配置，详见[窗口与系统界面](/zh-cn/docs/guides/window-and-system-ui/)。

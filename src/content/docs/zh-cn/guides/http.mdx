@@ -1,0 +1,98 @@
+---
+title: HTTP
+description: 通过各平台原生网络传输发送异步 HTTP 请求。
+---
+
+`HttpClient` 是由当前平台网络传输支撑的应用级服务。
+请求以显式值对象描述，返回 `Task<HttpResult<HttpResponse>>`。
+
+## 发送请求
+
+```cpp fragment
+Task<void> LoadFeed(std::shared_ptr<HttpClient> http, State<std::string> output) {
+  auto opened = co_await http->SendAsync({
+      .url = "https://example.com/feed.json",
+      .method = HttpMethod::Get,
+      .max_response_bytes = 1024 * 1024,
+  });
+  if (!opened.Succeeded()) {
+    output = opened.Error().message;
+    co_return;
+  }
+  auto body = co_await opened->ReadBytesAsync();
+  if (body.Succeeded()) {
+    output = "HTTP " + std::to_string(opened->StatusCode()) + ": " +
+        std::to_string(body->size()) + " bytes";
+  } else {
+    output = body.Error().message;
+  }
+}
+
+[[huxerui::composable]]
+View LoadFeedButton(State<std::string> output) {
+  auto http = UseService<HttpClient>();
+  auto tasks = UseTaskScope();
+  return Button("Load feed").OnClick([http, tasks, output] {
+    tasks.Launch(LoadFeed(http, output));
+  });
+}
+```
+
+在组合阶段获取根服务与任务作用域，再在事件处理器中按值捕获这些稳定句柄。
+请求的取消生命周期随发起该数据的组件一起管理。
+
+## 描述请求意图
+
+在 `HttpRequest` 中声明请求方法、请求头、请求体、超时、响应体大小上限、重定向策略与代理设置。
+标准方法使用 `HttpMethod`，自定义 RFC 9110 方法名使用 `custom_method`。`HttpBody` 既可直接接收缓冲好的 `Bytes` 或文本，也支持通过 `HttpBody::FromStream(...)` 流式上传大负载以避免整包驻留内存。请显式设置匹配的 `Content-Type` 请求头。
+
+底层传输遵守平台网络安全策略。
+浏览器 CORS、Apple ATS、Android 网络安全配置以及证书信任均属于平台原生约束，共享运行时不会绕过这些策略。`redirect_policy`（`Follow`、`FollowSameOriginOnly`、`Manual`）与 `proxy`（`System`、`Direct`、`Custom`）在受支持后端上生效；在 Web Fetch 等不支持这些控制的后端上会返回 `HttpErrorCode::Unsupported`。
+
+## 区分 HTTP 响应与传输错误
+
+`SendAsync` 在收到最终响应头后即返回结果。`HttpResponse` 提供 `Url()`、`StatusCode()`、`Headers()`，以及通过 `ReadBytesAsync()`、`ReadStringAsync()` 或 `Body()` 消费的单次拉取式响应体流。
+包括 4xx、5xx 在内的 HTTP 状态码都属于有效响应，仍通过 `->` 或 `Value()` 访问。
+DNS 解析、建连、首包前超时与传输不可用通过 `HttpError` 报告；收到响应头之后的响应体读取失败通过 `IoError` 报告；非法请求声明会同步抛出 `std::invalid_argument`。任务取消会静默中止续体，不会生成 HTTP 错误。
+
+访问响应前先检查 `Succeeded()`，并向用户展示易懂的提示信息，而不是把底层网络诊断字符串直接暴露在界面上。
+
+## 在应用边界解码数据
+
+始终把响应字节视为不可信输入。
+读取或解析响应体之前先检查 `StatusCode()` 和预期内容类型，校验数据结构后再转换为应用模型并更新 UI 状态。
+将 JSON 解析、鉴权、重试与缓存策略放在数据层，而非仅负责展示的 UI 组件内。
+
+平台传输提供最终地址时，重定向结果会反映在 `HttpResponse::Url()` 中。
+不要把初始请求源站当成最终响应来源的保证。
+在缓存大响应体前（尤其在移动端与 Web 端），务必设置 `max_response_bytes` 或改用 `Body()` 流式读取。
+
+## 显式建模重试与取消
+
+从负责展示该数据的功能作用域 `TaskScope` 启动请求。
+用户主动取消或页面卸载不应被当成服务端错误展示。
+超时、传输失败与 HTTP 错误状态码代表不同语义，往往需要区别对待重试策略。
+
+自动重试归属应用策略：
+默认只对幂等请求重试，加入退避延迟，并确保先发起但后返回的旧请求不会覆盖较新的状态。
+共享客户端刻意不把这些策略隐藏在隐式全局配置里。
+
+## 遵循组件生命周期
+
+运行时已将 `HttpClient` 注册为根服务，在拥有该请求的组件组合期间通过 `UseService<HttpClient>()` 获取，并在任务中按值捕获服务与受控状态。
+切勿把凭据写进文档、客户端源码字面量或 Web 构建产物。
+
+浏览器 CORS 与 Cookie 规则、Apple 传输安全策略、Android 网络安全配置、系统代理及证书存储均由原生平台控制。
+因此同一段 C++ 请求可能在一个平台上成功，而在另一套平台配置下被拒；应当正常处理 `HttpError`，而非试图绕过平台策略。
+
+完整的请求与结果方法见 [HTTP API](/zh-cn/docs/reference/http/)，取消归属见[异步任务](/zh-cn/docs/guides/tasks/)。
+
+## 有界读取与流式读取
+
+所有请求均经由 `SendAsync` 发起并在收到响应头后返回 `HttpResponse`。先检查 `StatusCode()` 与 `Headers()`，再选择消费响应体的方式：对于有界 JSON 或小资源，调用 `ReadBytesAsync()` 或 `ReadStringAsync()`（配合 `max_response_bytes`）；对于大文件下载，循环等待 `Body().ReadAsync(maximum_bytes)` 或使用 `Body().CopyToAsync(...)`。读取结束前保持 `HttpResponse` 存活，提前销毁会取消尚未完成的传输。
+
+响应头之前的失败进入 `HttpResult<HttpResponse>`，读取响应体过程中的失败进入 `IoResult`。使用 `->` 或 `Value()` 前务必检查 `Succeeded()`。`Body().ReadAsync(...)` 成功返回空缓冲区表示 EOF，而非失败；HTTP 404 依然属于正常响应，不是传输错误。每次读取返回的是二进制分片，可能截断多字节字符或业务记录。
+
+可选进度回调仅在总长度有意义时提供总数；总数未知时界面应展示不确定进度条。被 `co_await` 的 HTTP 调用及其进度回调均已在应用线程触发，无需额外套用 `RunWorker` 或 `TaskScope::Post`。
+
+流所有权与 EOF 处理完整示例见 [流式读取与进度](/zh-cn/docs/reference/http/#streaming-and-progress)。

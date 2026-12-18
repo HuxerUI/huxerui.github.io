@@ -1,0 +1,75 @@
+---
+title: 手势与拖放
+description: 在不破坏共享输入路由的前提下构建拖拽、多击、缩放旋转与跨窗口拖放交互。
+---
+
+当交互语义是拖拽、长按、连续点击，或来自触控屏/触控板的缩放旋转变换时，使用手势识别器。原始指针事件适合观测输入，但不应用来另造一套滚动或捕获机制。
+
+## 响应识别到的拖拽位移
+
+```cpp compile="drag-gesture"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View DragReadout() {
+  auto distance = UseState(0.0F);
+  auto active = UseState(false);
+  return Text::Format("Distance: {} - dragging: {}", distance, active)
+      .With(Padding(24.0F), DragGesture{.axis = Axis::Horizontal})
+      .On<DragEvents::Started>([active](const DragEvent&) { active = true; })
+      .On<DragEvents::Changed>([distance](const DragEvent& event) { distance = event.translation.x; })
+      .On<DragEvents::Ended>([active](const DragEvent&) { active = false; })
+      .On<DragEvents::Canceled>([active](const DragEvent&) { active = false; });
+}
+```
+
+上例直接更新状态数值，而不额外引入动画控制器。对于需要随手指移动的元素，应把识别器附着在位置稳定的容器上，再由同一份自有状态驱动子元素的展示偏移。累计位移（`translation`）与单步增量（`delta`）含义不同，切勿在每次回调里把总位移反复累加。
+
+## 保留触控、鼠标与键盘替代方式
+
+不能假定所有设备都支持长按或多点触控。核心操作应同时提供常规按钮、菜单或键盘快捷键路径。`MultiTapGesture` 可识别连续物理点击且不会抑制普通的 `Click` 事件，适合绑定在首次点击本身无害的附加动作上。
+
+## 缩放与旋转预览
+
+将 `TransformGesture` 附着在稳定容器上，由它驱动内部子视图的变换。同一套事件处理器既响应触控屏双指手势，也响应宿主支持的触控板捏合与旋转手势。
+
+```cpp compile="transform-preview"
+#include <huxerui/huxerui.h>
+
+#include <algorithm>
+#include <numbers>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View ImagePreview(ImageResource image) {
+  auto zoom = UseState(1.0F);
+  auto degrees = UseState(0.0F);
+
+  return Stack {
+    Image(image)
+        .Fit(ImageFit::Contain)
+        .With(Frame{.width = 240.0F, .height = 240.0F}, Scale(zoom), Rotation(degrees)),
+  }.With(Frame{.width = 240.0F, .height = 240.0F}, ClipChildren{}, TransformGesture{})
+      .On<TransformEvents::Changed>([zoom, degrees](const TransformEvent& event) {
+        zoom = std::clamp(zoom * event.scale, 0.5F, 4.0F);
+        degrees += event.rotation * 180.0F / std::numbers::pi_v<float>;
+      });
+}
+```
+
+将当前缩放倍率乘以每次事件的增量比例（`1.0F` 表示不变）。顺时针旋转角需先从弧度换算为角度再传给 `Rotation`。上例围绕中心缩放；如需同时平移图片，可在表面局部坐标系中累加 `event.pan`。
+
+使用 `Started`、`Ended` 与 `Canceled` 跟踪手势活跃状态。触控板手势在有效会话期间可能上报零个物理触点。平台支持详情见[平台能力矩阵](/zh-cn/docs/platforms/#能力支持矩阵)，测试方法见[测试触控板捏合手势](/zh-cn/docs/reference/testing/#test-a-trackpad-pinch)。
+
+## 拖放传递业务数据
+
+在源视图上附加 `DragSource(record_id)`，在目标视图上附加 `DropTarget::Accepts<RecordId>()`。通过 `DropEvents<RecordId>::Dropped` 提交应用状态变更——悬停阶段不代表传输完成。拖拽预览工厂为可选项，应返回展示用视图。
+
+此类强类型拖放发生在 HuxerUI 内部。接收来自其他操作系统应用的文件拖放请使用 [`FileDropTarget`](/zh-cn/docs/reference/file/#external-file-drops)，它会交付携带访问权限的 `FileReference`。
+
+如需在同一应用的多个桌面窗口之间执行强类型鼠标拖放，在源和目标上同时设置 `.Scope(DragDropScope::Application)`（Windows、macOS 与 Linux 支持该传输）。载荷范围保持在应用内部，投放定位使用接收节点的局部坐标。常规拖放默认限定在单窗口内。受控跨窗口停靠示例见 [DockLayout](/zh-cn/docs/components/dock-layout/#dock-across-windows)。
+
+完整演示见 [gestures 示例源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/gestures)，阈值、坐标与取消语义见 [Gesture API](/zh-cn/docs/reference/gesture/)。

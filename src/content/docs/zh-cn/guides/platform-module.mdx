@@ -1,0 +1,109 @@
+---
+title: PlatformModule
+description: 注册强类型原生服务，并在确需跨语言桥接时使用 PlatformChannel。
+---
+
+`PlatformModule` 为平台 SDK 能力提供强类型 C++ 接口，无需继承框架基类，也不必把所有调用都塞进字符串消息通道。
+
+## 先注册工厂，再确定实例所有者
+
+在 `ApplicationHook` 中注册工厂。应用级模块工厂接收 `Runtime&`，需要所属原生窗口的模块工厂接收 `UiWindow&`。工厂目录在窗口初始化和排队任务开始前冻结。注册本身不会实例化对象，每次打开模块时才创建实例。
+
+下例在窗口安装阶段打开一个无界面设备信息模块，并将其注册为该窗口的服务（平台层提供 `CreateDeviceInfo` 实现）：
+
+```cpp compile="typed-platform-service"
+#include <huxerui/huxerui.h>
+#include <memory>
+#include <string>
+
+using namespace huxerui;
+
+struct DeviceInfo {
+  virtual ~DeviceInfo() = default;
+  virtual std::string Model() const = 0;
+};
+
+std::shared_ptr<DeviceInfo> CreateDeviceInfo(Runtime& runtime);
+
+void RegisterDeviceInfo(ApplicationContext& context) {
+  context.RegisterPlatformModule<std::shared_ptr<DeviceInfo>>("app/device-info", CreateDeviceInfo);
+}
+
+void InstallDeviceInfo(WindowContext& context) {
+  context.Provide<DeviceInfo>(OpenPlatformModule<std::shared_ptr<DeviceInfo>>("app/device-info"));
+}
+
+View App() {
+  return Text(UseService<DeviceInfo>()->Model());
+}
+
+const Application application{
+    App,
+    {.application_hooks = {RegisterDeviceInfo}, .window_hooks = {InstallDeviceInfo}},
+};
+```
+
+工厂绑定的宿主生命周期与实例归属的服务作用域是两个独立决策。应用级工厂可在安装完成后的无窗口应用逻辑中打开；窗口级工厂则要求原活跃窗口上下文存在，绝不会静默替换成任意当前前台窗口。
+
+## 组件持有的模块实例
+
+在已提交的 `Lifecycle` 初始化回调、事件处理器以及具备所需宿主上下文的运行任务中，同样可以调用 `OpenPlatformModule`；在组合阶段和应用安装阶段则会拒绝调用。组件持有的模块实例应在 `Lifecycle` 清理回调中随组件卸载释放。
+
+`RegisterPlatformModule<Module, Options>` 接受精确匹配的强类型配置参数。优先封装集成库自己的 `Install` / `Use` 辅助函数，避免在每个调用点重复书写字符串注册名。
+
+## 何时使用 PlatformChannel
+
+对接 Java 或 JavaScript 对象时往往需要异步命名方法与事件。请把 `PlatformChannel` 封装在同样的强类型服务接口内部，而不要让负载解析散落在应用业务代码中：
+
+```cpp fragment
+channel.Invoke<double>("batteryLevel", std::monostate{},
+    [level](PlatformResult<double> result) {
+      if (const auto* value = std::get_if<double>(&result)) {
+        level = *value;
+      }
+    });
+```
+
+返回类型在调用处显式声明，基础类型编解码已内置；结构化请求与结果类型通过静态 `Encode` / `Decode` 方法完成转换。事件键声明 `Event<...>` 签名与稳定 `Name`，其结构化值类型负责编解码。
+
+需要支持取消时保存返回的请求标识。关闭通道会作用于其所有拷贝，立即失效在途请求、解绑事件并释放平台实例。完成回调最多触发一次且在所属 UI 线程执行；不要同步阻塞等待它，也不要假定已取消的请求仍会回调完成函数。
+
+## 能力对象不是字节串
+
+`PlatformPayload` 除了普通值，还可以直接携带 `std::shared_ptr<ExternalTexture>` 与 `FileReference`。桥接层应完整转发包含能力表在内的编码信封，不要把文档提供方引用降级为文件路径字符串，也不要把活跃纹理降级为整数句柄。
+
+## 选择正确边界
+
+- 跨平台共享算法直接使用普通 C++。
+- 共享生命周期使用应用服务，单窗口协调使用窗口服务。
+- 为服务接入平台原生实现时注册 `PlatformModule`。
+- 需要嵌入真实原生控件时使用 [PlatformView](/zh-cn/docs/guides/platform-view/)。
+- 仅需展示动态像素、不需要原生控件输入时使用 [ExternalTexture](/zh-cn/docs/guides/external-texture/)。
+
+请覆盖缺失注册、严格选项类型匹配、工作期间销毁、取消、迟到事件以及线程投递测试。逐项契约见 [PlatformModule API 参考](/zh-cn/docs/reference/platform-module/)。
+
+## Android 窗口模块与 Activity 结果
+
+`JavaPlatformModuleFactory` 对应 `HuxerUIPlatformModule.Factory`，接收应用 `Context`；`JavaWindowPlatformModuleFactory` 对应 `HuxerUIPlatformModule.WindowFactory`，接收所属 `HuxerUIView`。两者均为带无参公有构造函数的公有类，由 C++ 门面封装所创建的 `PlatformChannel`。
+
+需要拉起返回结果的 `Activity` 时，在窗口工厂创建实例时捕获 `window.getActivityResultLauncher()`，并在后续沿用该启动器，而不是临时查找新的挂载。宿主通过 `dispatchActivityResult` 转发 `onActivityResult`、提供 `ActivityResultHost` 并维护 resumed 状态。不可用或已销毁的挂载会直接让请求失败，而不会改路由到其他 `Activity`。
+
+配置与结果投递详情见 [Android 窗口模块与 Activity 结果](/zh-cn/docs/platforms/android/#窗口模块与-activity-结果)。
+
+## iOS 窗口模块与原生模态展示
+
+`ObjectiveCPlatformModuleFactory` 适配应用级 `HUXPlatformModuleFactory`；`ObjectiveCWindowPlatformModuleFactory` 适配 `HUXUIKitWindowPlatformModuleFactory` 并传入所属 `UIViewController`。涉及权限弹窗或选择器等模态界面时应使用后者。
+
+在模块创建时捕获 `HUXGetPresentationCoordinator(owner)`，并通过它排队发起原生模态展示。协调器负责串行化界面展示、在窗口非活跃时暂缓新的弹出请求，并在已取消的活跃界面彻底消失前保持当前队列占用。务必只在模态界面完全移除后调用 `finished` 回调。
+
+回调转协程示例与清理边界见 [iOS 窗口模块与原生模态展示](/zh-cn/docs/platforms/ios/#窗口模块与原生模态展示)。
+
+## 保留式 CPU 缓冲区
+
+当需要在跨语言负载中传递地址稳定的大块 CPU 数据时，在强类型 `PlatformPayload` 中使用 `BufferReference`。它不是不可变快照：生产者复用底层内存前需等待读者结束，且帧序号应独立于缓冲区身份发布。序列化数据或持久数据仍应使用 `Bytes`。
+
+Android 侧通过 `HuxerUIBufferReference.wrap` 包装直接 `ByteBuffer`，保留当前 `position` 到 `limit` 区间，并通过 `withBuffer` 在同步回调期间提供只读视图。自有包装对象用完需关闭，负载与切片各自维持独立引用计数。最终释放回调不代表单帧消费完成信号，且可能运行在任意最后一个释放线程上。
+
+Apple 平台提供 `HUXBufferReference`（Swift 中为 `BufferReference`），包含持久所有权与作用域内不安全字节访问。Windows / Linux 的 C++ 工厂可直接接收 `BufferReference`。Web 负载桥接拒绝该类型，不要通过把大缓冲区编码成 JSON 来模拟零拷贝。
+
+构造、切片与相等语义见 [BufferReference](/zh-cn/docs/reference/data/#bufferreference)，真实平台生产者见 [buffer_reference 示例源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/buffer_reference)。

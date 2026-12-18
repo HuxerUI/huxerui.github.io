@@ -1,0 +1,75 @@
+---
+title: ExternalTexture
+description: 在不重建应用组件树的情况下发布实时 CPU 或 GPU 帧画面。
+---
+
+外部纹理代表一个共享的帧生产者身份。各平台具体纹理类均派生自 `ExternalTexture`，直接将它们的 `std::shared_ptr` 传给 `Image` 即可，无需额外的句柄转换层。
+
+## 选择平台生产者
+
+| 平台 | 可选生产者 |
+| --- | --- |
+| Windows | 复制 CPU 像素行的 `windows::PixelTexture`；不可变共享 GPU 快照的 `windows::D3D11Texture`。 |
+| Android | `android::BitmapTexture`、`android::GlTexture` 或 `android::SurfaceStreamTexture`。 |
+| iOS / macOS | 对应平台命名空间下用于 Core Video 帧的 `PixelBufferTexture` 或 GPU 快照的 `MetalTexture`。 |
+| Linux | `linux::PixelTexture`、`linux::GlTexture` 或 `linux::GdkTexture`。 |
+| Web | 用于浏览器 `VideoFrame` 的 `web::VideoFrameTexture`。 |
+
+请显式包含对应平台的外部纹理头文件。不同渲染后端的生产者类型不可混用。
+
+## Windows 软件像素帧示例
+
+下面的集成片段接收已有的 RGBA 字节切片并发布到纹理：
+
+```cpp fragment
+auto texture = std::make_shared<windows::PixelTexture>(Size{320.0F, 180.0F});
+texture->Publish({
+    .pixel_width = 640,
+    .pixel_height = 360,
+    .bytes_per_row = 640 * 4,
+    .format = windows::PixelFormat::Rgba8888,
+    .pixels = pixels,
+});
+View preview = Image(texture).Fit(ImageFit::Contain);
+```
+
+`PixelTexture::Publish` 会在返回前复制所需像素行，因此返回后生产者可以安全复用源缓冲区。输入数据为未预乘透明度的 sRGB，渲染器接收其自有副本。不要把这条 CPU 复制规则推广到所有平台纹理类型。
+
+## 重视 GPU 所有权与同步
+
+在 macOS 与 iOS 上，发布已完成渲染且非 framebuffer-only 的 2D BGRA8 或 RGBA8 纹理。按生产者首行方向设置 `MetalTexture::Frame::origin`（默认 `Origin::TopLeft`，或 `Origin::BottomLeft`），并按实际像素存储设置 `alpha`。渲染器与 `SnapshotAsync()` 会自动处理方向和纹理的 sRGB 格式，不要额外做第二次垂直翻转或手动 Gamma 校正。
+
+Windows D3D11 与 Apple Metal 发布都会生成稳定快照，请按具体头文件要求串行化生产者访问。D3D11 要求受支持的单采样 BGRA 源纹理且位于同一图形适配器，在 Windows 7 兼容构建中不可用。
+
+Android / Linux 的 `GlTexture::PublishCurrent` 在生产者当前上下文中执行，并发布一份稳定的复制快照。Linux 的 `GdkTexture` 则是直接持有已经不可变的 GDK 纹理，应用在发布后绝不能再修改其底层内容。Web 端发布遵循浏览器事件循环与 `VideoFrame` 生命周期契约。
+
+将设备/上下文丢失、同步围栏与原生句柄隔离在共享 UI 代码之外。可以由平台模块内部维护平台细节，对外只暴露强类型生产者。
+
+## 获取已发布帧供外部处理
+
+下表列出的平台生产者提供 `AcquireFrame()`，用于对最近一次已完成发布的帧做外部处理。`Image` 与其他消费方各自独立获取帧。在 GPU 使用结束前保持获取到的帧或导入资源存活；即使后续又发布新帧、调用 `Finish()` 或销毁生产者，只要所属设备与上下文依然有效，已获取的帧仍可继续读取。请将像素视为只读，把处理结果写入独立资源。
+
+| 生产者 | 获取结果与生命周期 |
+| --- | --- |
+| Android `GlTexture`、`SurfaceStreamTexture` | 共享的 `GlFrame` 持有左下角原点的预乘帧。`ImportCurrent()` 在同一 `EGLDisplay` 的兼容当前 OpenGL ES 上下文中导入由调用方持有的 `GL_TEXTURE_2D`，GPU 用完后须自行删除。 |
+| Windows `D3D11Texture` | 共享的 `D3D11Frame` 持有快照。`TryCopyTo(context, destination)` 向同一适配器上匹配的 BGRA8 纹理提交复制；需串行化 immediate context 使用并在复制完成前保持双方资源存活，帧忙时返回 `false`。 |
+| Linux `GdkTexture`、`GlTexture` | 共享的 `GdkFrame` 持有保留的 GDK 纹理，通过 `Texture()` 与 `TextureOrigin()` 借用资源及方向。GL 帧还可在兼容当前 `GdkGLContext` 中通过 `GlTextureNameCurrent()` 借用纹理名称。 |
+| iOS / macOS `PixelBufferTexture` | 持有引用的 `CVPixelBufferRef`。CPU 与 GPU 消费结束后调用 `CVPixelBufferRelease` 释放。只要消费方仍持有引用，生产者即保持像素不可变。 |
+| iOS / macOS `MetalTexture` | 在 Objective-C++ 中 `AcquireFrame(origin)` 一并返回持有的纹理与原点方向，在所属 Metal 设备上采样。ARC 自动管理引用，非 ARC 环境需配对 `release`。 |
+| Web `VideoFrameTexture` | 在浏览器主线程返回独立的 `VideoFrame` 克隆。首次发布前返回 `undefined`，克隆失败返回 `null`。GPU 使用完毕后在同一线程关闭有效克隆。 |
+
+首次发布前各平台均返回空结果。上下文、像素格式与同步要求以对应平台头文件为准。发布到 `Image` 的完整演示见 [external_texture 示例源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/external_texture)。
+
+如果业务需要可编辑像素而非保留式平台帧，请使用 [`SnapshotAsync()` 与 `Bitmap`](/zh-cn/docs/reference/external-texture/#capture-pixels)。
+
+## 将布局尺寸与帧分辨率解耦
+
+纹理的固有尺寸在构造时以逻辑 DIP 设定一次；后续发布的实际像素分辨率可以变化，而不会改变布局意图。只有当逻辑尺寸本身需要改变时，才替换纹理身份。
+
+发布新帧仅调度重绘，不会触发组件树重组，也不会重新录制 `Drawing`。`IsActive()` 可用于减少无人消费时的多余生产，但它不是卸载回调。应在服务或 `Lifecycle` 清理中显式停止生产并调用 `Finish()`，最后发布的一帧仍可供消费方继续读取。
+
+## 在真实后端上验证
+
+请实测首次发布、空生产者、帧分辨率动态变化、消费方隐藏、纹理替换、卸载、应用退出、上下文/设备丢失以及按文档要求线程发布的场景。共享头文件编译通过并不等同于 GPU 或真机验证。
+
+当嵌入对象需要自行接管原生控件交互时，请改用 [PlatformView](/zh-cn/docs/guides/platform-view/)。各平台头文件包含方式见[平台专用 API 参考](/zh-cn/docs/reference/platform-specific/)。

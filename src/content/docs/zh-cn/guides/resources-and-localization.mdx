@@ -1,0 +1,127 @@
+---
+title: 资源与本地化
+description: 打包强类型字符串、位图、矢量与原始数据，并自动按语言区域和屏幕密度解析。
+---
+
+应用资源统一放在工程的 `resources/` 目录下。
+HuxerUI 资源编译器会生成强类型头文件以及一份供所有平台宿主共用的资源包。
+
+## 组织资源目录
+
+```text
+resources/
+  images/logo.png
+  images/logo@2x.png
+  images/logo@3x.png
+  images/mark.svg
+  raw/defaults.json
+  strings/default.properties
+  strings/zh.properties
+```
+
+生成的命名空间由应用 CMake 中的资源声明指定。
+应用资源包通常会暴露诸如 `app::images::logo`、`app::raw::defaults` 与 `app::strings::welcome` 等强类型常量。
+
+## 直接传递资源 ID
+
+自身负责资源渲染的组件可直接接收生成的资源 ID：
+
+```cpp fragment
+Column {
+  Text(app::strings::welcome),
+  Image(app::images::logo),
+  Button(UseString(app::strings::greeting, user_name)),
+}
+```
+
+`StringResource`、`ImageResource` 与 `RawResource` 是各自独立的稳定标识符。
+向 `Image` 传图时不要提前手动解析，直接传入资源 ID 才能走组件内置的密度选择与缓存路径。
+
+## 格式化本地化字符串
+
+字符串目录采用 UTF-8 编码的 `.properties` 文件，以 `key = value` 声明条目，并支持按序号占位符格式化：
+
+```properties
+welcome = Welcome
+greeting = Hello, {0}
+files_selected = {0} of {1} files selected
+```
+
+当 `Text` 节点直接持有格式化结果时，使用 `Text::Format`：
+
+```cpp fragment
+Text::Format(app::strings::files_selected, selected_count, total_count)
+```
+
+当其他 API 需要立即解析好的 `std::string` 时，使用 `UseString`：
+
+```cpp fragment
+Button(UseString(app::strings::greeting, user_name))
+```
+
+`StringVariant` 用于会在调用返回之后再延迟组合的 API。
+例如在事件回调中打开对话框时，它只捕获资源身份与参数，等到浮层在自身 Environment 中渲染时再格式化：
+
+```cpp fragment
+dialog.Show(
+    app::strings::archive_title,
+    StringVariant::Format(app::strings::archive_message, item_count),
+    app::strings::archive_action
+);
+```
+
+对于像 `Button` 这类期望现成文本标签的组件，不要使用 `StringVariant::Format`。
+
+## 位图密度与矢量解析
+
+位图倍率后缀用于声明逻辑固有尺寸相同的多分辨率变体。
+例如 64px、128px、192px 的正方形图片 `icon.png`、`icon@2x.png` 与 `icon@3x.png` 会合并为同一个 `ImageResource`。
+
+`Image(resource)` 会按当前显示缩放比选择最合适的打包位图。
+仅当代码确实需要解析后的 `ImageAsset`（例如在自定义 `Canvas` 绘制回调中）时，再调用 `UseImage(resource)`。
+
+SVG 文件会被编译为平台无关的 `VectorAsset` 数据，无需倍率后缀。
+常规展示直接使用 `Image(vector_resource)`，仅当 API 显式要求矢量资产对象时调用 `UseVectorImage(resource)`。
+
+## 读取原始数据
+
+`UseRawResource` 返回不可变的 `RawAsset`：
+
+```cpp fragment
+RawAsset defaults = UseRawResource(app::raw::defaults);
+// In an event or worker: complete reads can block.
+std::string json = defaults.ReadString();
+```
+
+读取二进制内容使用 `ReadBytes()`。`UseRawResource` 本身不会立即加载字节；大文件读取应推迟到由 `TaskScope` 管理的异步任务中执行。需要流式增量读取时用 `OpenReadAsync()`，需要显式保留共享整包缓存时用 `ReadString(true)`。生命周期与错误规则见 [RawAsset](/zh-cn/docs/reference/resource/#rawasset)。
+`ImageAsset` 与 `RawAsset` 也提供从运行时内存字节或外部文件构造的工厂，用于非打包资产。
+
+## 响应语言与屏幕变化
+
+语言区域或屏幕缩放变化时，平台适配层会更新运行时的 `ResourceConfiguration`。
+组合阶段读取该环境值后，已订阅作用域会在生效配置变化时自动重新组合。
+
+应用代码应始终通过强类型资源 ID 访问资源，不要自行拼接或探测平台资源目录。
+桌面应用包、Android assets、iOS bundle 与 Web 静态产物共用同一套资源包契约。
+
+详见 [Image](/zh-cn/docs/components/image/)、[Text](/zh-cn/docs/components/text/) 与 [Resource API](/zh-cn/docs/reference/resource/)。
+
+## 在组合之外解析资源
+
+应用服务、通知生成逻辑和任务续体可以通过 `UseService<Resources>()` 解析资源。`GetString`、`GetImage`、`GetVectorImage` 与 `GetRawResource` 在原应用线程立即返回值，不会添加组合订阅。
+
+```cpp compile="resource-service-context"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+std::string ExportHeading(StringResource key) {
+  auto resources = UseService<Resources>();
+  const auto configuration = resources->Configuration();
+  return resources->GetString(key, configuration);
+}
+```
+
+显式传入 `ResourceConfiguration` 可固定某次语言/密度快照。不传时，窗口回调与窗口任务遵循其所在窗口/局部 `Locale`，纯应用级工作使用应用默认配置。已捕获的 `Resources` 对象在应用停止后或跨应用实例调用时会拒绝执行。
+
+响应式本地化界面继续使用 `UseString`，非本地化即时格式化使用 `Text::Format`，面向服务或浮层延迟解析的本地化参数使用 `StringVariant::Format`。普通资源 ID 依然可直接构造 `Text` 和 `Image`，获取 `Resources` 服务并不意味着需要提前手动解包资产。

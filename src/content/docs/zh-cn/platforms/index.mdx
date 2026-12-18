@@ -21,7 +21,7 @@ HuxerUI 在全部平台共享同一套 C++ 应用模型、DSL、状态系统、�
 | --- | --- | --- | --- | --- | --- | --- |
 | 场景渲染与文本排版 | 已支持 | 已支持 | 已支持 | 已支持 | 已支持 | 已支持 |
 | 指针、键盘与文本输入 | 已支持 | 已支持 | 通过 GTK / `GtkIMContext` | 通过 DOM 输入 | 通过 View / JNI | 通过 UIKit / `UITextInput` |
-| [缩放与旋转手势](/zh-cn/docs/guides/gestures/#zoom-and-rotate-a-preview) | Windows 10+ 精确触控板缩放 | AppKit 捏合与旋转 | GTK 缩放与旋转 | Safari 手势、可用时 Ctrl + 滚轮缩放 | 原生多点触控 | 原生多点触控 |
+| [缩放与旋转手势](/zh-cn/docs/guides/gestures/#缩放与旋转预览) | Windows 10+ 精确触控板缩放 | AppKit 捏合与旋转 | GTK 缩放与旋转 | Safari 手势、可用时 Ctrl + 滚轮缩放 | 原生多点触控 | 原生多点触控 |
 | 无障碍桥接 | UI Automation | AppKit Accessibility | 未暴露 | 未暴露（Canvas 不在 DOM 语义树中） | 无障碍节点提供方 | UIKit Accessibility |
 | 应用文件 | 已支持 | 已支持 | 已支持 | 受浏览器存储与权限限制 | 已支持 | 已支持 |
 | 文件选择器 | 已支持 | 已支持 | 依赖桌面 Portal | 受浏览器选择器能力限制 | 已支持 | 已支持 |
@@ -30,7 +30,7 @@ HuxerUI 在全部平台共享同一套 C++ 应用模型、DSL、状态系统、�
 | PlatformModule | 强类型 C++ 注册 | 共享 C++ 注册 | 共享 C++ 注册 | 共享 C++ 注册 | 强类型注册 + Java/JNI 工厂 | 共享 C++ 注册 |
 | ExternalTexture | `PixelTexture` / `D3D11Texture` | `PixelBufferTexture` / `MetalTexture` | `PixelTexture` / `GlTexture` / `GdkTexture` | `VideoFrameTexture` | `BitmapTexture` / `GlTexture` / `SurfaceStreamTexture` | `PixelBufferTexture` / `MetalTexture` |
 | 编程式多窗口 | 已支持 | 已支持 | 已支持 | 不可用 | 不可用 | 配置后支持异步 UIKit Scene 请求 |
-| [持久化文件授权](/zh-cn/docs/guides/files/#reopen-a-file-next-time) | 不可用 | Security-scoped bookmark | 不可用 | 浏览器支持时保存文件句柄 | 持久化 Provider 授权 | Security-scoped bookmark |
+| [持久化文件授权](/zh-cn/docs/guides/files/#下次启动时重新打开文件) | 不可用 | Security-scoped bookmark | 不可用 | 浏览器支持时保存文件句柄 | 持久化 Provider 授权 | Security-scoped bookmark |
 | [系统后台任务](/zh-cn/docs/reference/system-task/#platform-admission) | 进程内延续与进行中任务 | 进程内调度、延续与进行中任务 | 进程内延续与进行中任务 | 不可用 | JobScheduler 与前台服务 | `BGProcessingTask` 与合规延续任务 |
 | 系统主题偏好 | 窗口级 | 窗口级 | 窗口级 | 浏览器偏好 | 窗口级 | 窗口级 |
 | 自定义静态字体 | 已支持 | 已支持 | 已支持 | 支持（受 Canvas 塑形限制） | 已支持 | 已支持 |

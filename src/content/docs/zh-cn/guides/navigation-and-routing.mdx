@@ -1,0 +1,133 @@
+---
+title: 导航与路由
+description: 构建保留状态的页面栈、强类型路由、嵌套导航以及浏览器历史同步。
+---
+
+HuxerUI 将页面呈现与路由身份分离。局部临时流程使用工厂导航；当页面目的地需要序列化、外部深链跳转或与浏览器历史同步时，使用受控的 `NavigationPath<Route>`。
+
+## 工厂导航
+
+```cpp fragment
+View Home() {
+  auto navigation = UseNavigation();
+  return Button("Open profile").OnClick([navigation] {
+    navigation.Push(Profile, 42);
+  });
+}
+
+View App() {
+  return NavigationStack(Home);
+}
+```
+
+可变参数版本的 `Push` 与 `Replace` 会直接绑定可复制的工厂参数，无需手写转发 lambda。
+被覆盖的页面仍保持挂载，在出栈或被替换前保留其状态。
+
+`NavigationController::Depth()` 返回当前工厂栈深度。
+`Pop()` 返回保留的上一页，`Replace()` 仅替换栈顶页面并保留前缀历史。
+对于参数无需序列化的局部临时流程，优先使用工厂导航。
+
+## 强类型路由
+
+```cpp fragment
+struct Route {
+  enum class Kind { Article, Settings } kind;
+  int id = 0;
+  bool operator==(const Route&) const = default;
+};
+
+[[huxerui::composable]]
+View RoutedApp() {
+  auto path = UseState(NavigationPath<Route>{});
+  return NavigationStack(Home, path, [](const Route& route) -> View {
+    if (route.kind == Route::Kind::Article) {
+      return Article(route.id);
+    }
+    return Settings();
+  });
+}
+```
+
+`RouteNavigationController<Route>` 通过 `Push`、`Pop`、`Replace` 与 `SetPath` 修改受控路径。
+路由类型必须支持复制与相等比较。
+请使用小巧的值类型承载稳定路由参数，不要在路由中存放持久化 UI 对象。
+
+路径本身就是权威的历史记录。
+从应用状态直接替换路径即可处理深链、会话恢复、外部激活与单元测试，无需连发多条命令式 `Push`。
+
+```cpp fragment
+navigation.SetPath(NavigationPath<Route> {
+  Route{Route::Kind::Article, 42},
+  Route{Route::Kind::Settings},
+});
+```
+
+路径变更时，相等的前缀路由会保留各自已挂载的页面状态；改动中间某一项时，仅替换该页及其上方的后缀页面。
+
+## 嵌套导航与根导航
+
+`UseNavigation()` 会解析最近一层与请求控制器类型兼容的导航栈。
+这使得局部流程或文章详情内部的子页面能够独立于应用外层路由栈运行。
+
+仅当操作明确面向最外层导航栈时，使用 `UseRootNavigation()`：
+
+```cpp fragment
+View ArticleNotes(int article_id) {
+  auto local = UseNavigation();
+  auto root = UseRootNavigation<Route>();
+
+  return Row {
+    Button("Back to article").OnClick([local] { local.Pop(); }),
+    Button("Home").OnClick([root] {
+      root.SetPath(NavigationPath<Route>{});
+    }),
+  };
+}
+```
+
+不要仅仅为了少传一个参数而使用根控制器。
+按最近栈解析可保持局部流程的可复用性；根导航只用于显式的应用级跳转。
+
+## 转场动效与返回行为
+
+导航转场由当前主题的 `NavigationStyle` 决定。
+Push、Pop 与 Replace 可采用不同动效，并在转场期间同时保留参与切换的两个页面。
+开启减弱动态效果偏好时，空间位移会被简化或移除，而路径语义保持不变。
+
+系统返回请求会先交给当前活跃的导航栈处理，再回退到应用层默认行为。
+在支持预测性返回的平台上，导航栈可预览返回过程，并按手势结果提交或取消，而不会过早修改应用历史。
+
+## 浏览器 URL 同步
+
+在 Web 端，包含 `<huxerui/web/navigation.h>` 并使用 `BrowserNavigationStack`。
+通过编解码器在完整的 `NavigationPath<Route>` 与浏览器地址之间双向映射：
+
+```cpp fragment
+struct RouteCodec {
+  std::optional<NavigationPath<Route>> Decode(std::string_view location) const;
+  std::string Encode(const NavigationPath<Route>& path) const;
+};
+
+View RoutedApplication(State<NavigationPath<Route>> path) {
+  return web::BrowserNavigationStack(Home, path, ResolveRoute, RouteCodec{});
+}
+```
+
+应用内的 Push 与 Replace 会提交浏览器历史记录。
+用户点击浏览器的前进与后退时，地址会被解码回同一条受控路径，不会重复写入历史项。
+单个浏览器文档同一时间只允许存在一个 URL 同步栈。
+
+对于不属于当前应用的地址，`Decode` 应返回 `std::nullopt`。
+`Encode` 必须生成 History API 可接受的同文档路径、查询串、片段或同源 URL。
+保持编解码器确定性，并通过 `Encode` 规范化等价地址。
+
+## 路由设计检查清单
+
+- 保持路由为小巧、可复制、可比较的值类型。
+- 仅存放稳定标识符与用户可见导航参数，不存放服务实例或已挂载 UI。
+- 由解析函数根据路由构建页面，不要把 `View` 存进路由对象。
+- 将受控路径提升到响应式分支之上，避免切换导航栏形态时丢失路径。
+- 在构造路由前先校验外部 URL 与激活载荷。
+- 不应进入全局 URL 或会话恢复的临时流程，保留在局部工厂栈中。
+
+组件 API 见 [NavigationStack](/zh-cn/docs/components/navigation-stack/)；嵌套工厂栈与强类型路由栈的完整代码见 [navigation 示例源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/navigation)。

@@ -1,0 +1,147 @@
+---
+title: 应用与窗口
+description: 在多个窗口之间共享可观察的应用模型，同时保持各窗口的 UI 与浮层展示彼此独立。
+---
+
+应用可以在多个窗口之间持续持有文档、服务和异步任务；每个窗口各自拥有独立的组合树、焦点、导航、图层以及局部 Environment。在注册服务或启动任务前，先确定其归属作用域。
+
+| 归属层 | 适用场景 | 生命周期终点 |
+| --- | --- | --- |
+| `ApplicationHook` | 共享 `State` 模型、服务注册、激活策略、系统托盘 | 应用退出 |
+| `WindowHook` | 窗口级展示器或窗口局部协调服务 | 该窗口关闭时 |
+| 可组合作用域 | 局部编辑草稿、导航选中态、瞬态任务 | 作用域卸载 |
+
+## 跨窗口共享模型
+
+在 `ApplicationHook` 或后续应用线程逻辑中构造应用级 `State`。`State` 是共享的可观察单元，将模型传递给另一个窗口不会克隆它。
+
+```cpp compile="multi-window-model"
+#include <huxerui/huxerui.h>
+#include <memory>
+#include <optional>
+
+using namespace huxerui;
+
+struct DocumentModel {
+  State<int> revision{0};
+};
+
+[[huxerui::composable]]
+View DocumentPanel(std::shared_ptr<DocumentModel> document) {
+  auto local = UseState(0);
+  return Column {
+    Text::Format("Document revision: {}", document->revision),
+    Button("Edit document").OnClick([document] { ++document->revision; }),
+    Text::Format("Local clicks: {}", local),
+    Button("Local action").OnClick([local] { ++local; }),
+  }.With(Spacing(12.0F));
+}
+
+View App() {
+  auto application = UseApplication();
+  auto document = UseService<DocumentModel>();
+  auto secondary = UseState(std::optional<WindowHandle>{});
+  const std::optional<WindowHandle>& current = secondary;
+  const bool open = current && current->IsOpen();
+  return Column {
+    DocumentPanel(document),
+    Button(open ? "Activate inspector" : "Open inspector")
+        .With(Enabled(application.SupportsMultipleWindows()))
+        .OnClick([application, document, secondary] {
+          const std::optional<WindowHandle>& window = secondary;
+          if (window && window->IsOpen()) {
+            window->Activate();
+          } else {
+            secondary = application.OpenWindow([document] {
+              return DocumentPanel(document).With(Padding(24.0F));
+            }, {.title = "Inspector", .initial_size = {420.0F, 300.0F}});
+          }
+        }),
+  }.With(Padding(24.0F), Spacing(16.0F));
+}
+
+const Application application{
+    App,
+    {.application_hooks = {[](ApplicationContext& context) {
+      context.Provide(std::make_shared<DocumentModel>());
+    }}},
+};
+```
+
+两个面板观察同一份 `revision`，而每个 `DocumentPanel` 拥有各自的局部计数器。关闭检查器窗口会卸载其视图树，重新打开时会创建全新的局部 `State`，而共享模型在应用退出前一直存活。
+
+## 窗口句柄与配置
+
+`UseWindow` 返回当前窗口的句柄。`IsOpen` 在组合期间可观察；隐藏或最小化的窗口仍处于打开状态。已捕获的窗口句柄在原窗口关闭后绝不会静默指向新创建的替换窗口。
+
+`OpenWindow` 是副作用：应在事件回调或后续应用逻辑中调用，不要在组合过程或安装钩子期间调用。内容工厂在新窗口中执行，并拥有全新的根 Environment。如需沿用主题或资源策略，应在新窗口内显式提供，不会继承发起窗口的局部提供者。
+
+在 Windows、macOS 或 Linux 上展示桌面端同步打开窗口的入口前，请先检查 `SupportsMultipleWindows()`。Android 和 Web 应用可改为在单窗口内展示检查器。
+
+## 请求新建 iOS 窗口
+
+在 iOS 与 iPadOS 上，先在生成的 [Info.plist](/zh-cn/docs/platforms/ios/#scene-配置) 中开启多 Scene 支持。在事件处理器中通过 `CanOpenWindow()` 检查是否允许打开新窗口，并在应用任务中发起 `OpenWindowAsync(content, options)`。UIKit 连接并初始化 Scene 后，任务返回新的窗口句柄。如果请求被系统拒绝，应保留原有内容。窗口位置和尺寸由 UIKit 决定。这些方法仅在 iOS 与 iPadOS 构建中提供。
+
+完整示例见 [dock_layout 源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/dock_layout)，展示了共享工作区模型的 iOS 异步 Scene 请求与桌面端同步开窗实现。
+
+## 配置桌面悬浮窗口
+
+在桌面端请求窗口透明、置顶、非激活或鼠标穿透之前，先调用 `WindowSupport()` 查询支持情况。使用 `WindowOptions` 指定初始行为；对于已打开的窗口，`SetAlwaysOnTop` 与 `SetPointerPassThrough` 会返回宿主是否接受变更。非激活窗口仍可接收指针输入。开启鼠标穿透时，务必在窗口外保留可操作的关闭入口（例如托盘菜单或全局快捷键）。
+
+[desktop_lyrics 源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/desktop_lyrics) 演示了上述选项在桌面悬浮歌词条中的用法。全屏及其他实时窗口操作见 [Window API](/zh-cn/docs/reference/window/)。
+
+## 离屏渲染与窗口截图
+
+若只需绘制单个图形，可直接[渲染绘制器](/zh-cn/docs/reference/bitmap/#render-a-painter)。如需在无窗口环境下对完整组件树执行布局与驱动，在组合之外的应用线程调用 `ApplicationHandle::CreateOffscreenSession(content, viewport)`。返回的 `OffscreenSession` 可独立驱动布局、输入和 `RenderBitmap(scale)`，不受 `quit_on_last_window_closed` 影响。对于已打开的窗口，可用 `WindowHandle::SnapshotAsync()` 截取最近提交的客户区帧（支持按 `Rect` 或 `ViewHandle` 裁剪），或用 `WindowHandle::RenderViewBitmap(view, scale)` 将孤立子树渲染到透明背景上。详见[画布、绘制与矢量](/zh-cn/docs/guides/graphics/#离屏渲染与位图截取)。
+
+## 关闭、隐藏与退出
+
+`WindowHandle::Close` 会先经过该窗口的 `OnCloseRequest` 策略。`Hide` 仅隐藏窗口，保留窗口及其局部 `State`。`ApplicationHandle::Quit` 请求关闭整个应用。
+
+默认情况下，关闭最后一个由框架持有的桌面窗口会退出应用。仅当应用层提供了其他重开窗口或退出途径（如系统托盘菜单）时，才应将 `AppOptions::quit_on_last_window_closed` 设为 `false`。无初始窗口的应用不会因此选项自动退出。
+
+## 处理组合阶段异常
+
+当根节点、组件、图层或虚拟化条目的组合过程抛出未捕获异常时，内置平台宿主会卸载受影响窗口的内容并显示错误页面。其他窗口和应用级服务不受影响。关闭并重新打开受影响窗口即可启动全新的组合。
+
+`AppOptions::show_composition_error_details` 控制错误页面是否显示失败操作与异常消息：调试构建默认 `true`，定义 `NDEBUG` 时默认 `false`；无论哪种模式宿主都会输出诊断日志。可恢复的业务错误应在组件或条目工厂内捕获处理，避免逃逸出组合流程。
+
+直接调用 `UiWindow::BuildFrame()` 以及 [UiTest](/zh-cn/docs/reference/testing/#snapshots-and-failures) 会原样保留应用异常；内置错误页面仅在组合期间兜底。
+
+## 将服务安装到正确的作用域
+
+```cpp compile="window-service-installation"
+#include <huxerui/huxerui.h>
+#include <memory>
+
+using namespace huxerui;
+
+struct InspectorSession {
+  State<bool> show_details{false};
+};
+
+void InstallInspector(WindowContext& context) {
+  context.Provide(std::make_shared<InspectorSession>());
+}
+
+View InspectorContent() {
+  auto session = UseService<InspectorSession>();
+  return Checkbox("Show details", session->show_details)
+      .OnChanged([session](bool next) { session->show_details = next; });
+}
+
+const Application application{
+    InspectorContent,
+    {.window_hooks = {InstallInspector}},
+};
+```
+
+每个窗口都会获得独立的 `InspectorSession`。同一服务类型不能同时注册到应用级和窗口级作用域。不要在窗口销毁之后继续保留借用的 `WindowContext` 或 `LayerController`。
+
+## 无窗口时的应用级工作
+
+`UseApplicationTaskScope` 返回的任务作用域在 UI 卸载后依然有效。`ApplicationContext::OnActivation` 可以借助该作用域更新共享路由/文档模型或启动异步任务，无需依赖已挂载组件。
+
+`State` 读写始终在应用线程进行；`RunWorker` 接收普通值快照并将结果交回应用线程。持有 `State`、任务作用域或应用句柄不会让已停止的应用重新启动。
+
+继续阅读[生命周期与激活](/zh-cn/docs/guides/lifecycle-and-activation/)、[异步任务](/zh-cn/docs/guides/tasks/)与 [Window API](/zh-cn/docs/reference/window/)。实际原生多窗口演示见 [multi_window 示例源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/multi_window)。

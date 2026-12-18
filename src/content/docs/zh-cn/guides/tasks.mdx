@@ -1,0 +1,163 @@
+---
+title: 异步任务
+description: 运行绑定到组件生命周期、可取消的异步任务。
+---
+
+HuxerUI 的 `Task<T>` 是惰性 C++ 协程类型。
+顶层异步操作应通过带作用域的 `TaskScope` 启动，确保组件卸载时自动取消尚未完成的工作。
+
+## 定义异步操作
+
+```cpp fragment
+Task<void> LoadProfile(State<std::string> status) {
+  status = "Loading";
+  co_await Delay(std::chrono::milliseconds(250));
+  status = "Ready";
+}
+```
+
+仅创建 `Task` 对象并不会开始执行，只有被 `co_await` 或交给所属 `TaskScope` 启动后才会运行。
+
+## 从 UI 生命周期启动任务
+
+```cpp fragment
+[[huxerui::composable]]
+View LoadButton(State<std::string> status) {
+  auto tasks = UseTaskScope();
+  return Button("Load").OnClick([tasks, status] {
+    tasks.Launch(LoadProfile(status));
+  });
+}
+```
+
+`TaskScope::Launch` 接受 `Task<void>` 或返回 `Task<void>` 的工厂函数，并返回 `TaskHandle`。
+组件卸载时，作用域会取消所有活跃句柄；显式调用 `Cancel()` 是幂等的。
+
+请按值捕获 `State` 与服务句柄。
+
+如果只是同步修改视图或导航状态，在 UI 事件里直接更新 `State` 即可，框架会自动安排后续帧重组；仅当操作确实需要 `co_await` 异步等待时才启动任务。被导航栈保留在后台的页面仍会保持其作用域和任务存活，因此非必要的轮询应随页面可见性策略暂停。
+除非对应 API 明确承诺跨挂起有效，否则不要跨越 `co_await` 持有临时 `View` 对象或原生平台对象。
+
+## 组合任务与错误处理
+
+任务可以 `co_await` 其他 HuxerUI 任务。
+`Delay` 通过平台调度器恢复执行；HTTP、文件等服务返回的 `Task` 遵循同样的续体调度模型。
+
+异常会沿 `co_await` 链向上传播。
+在能够向用户呈现合理结果的边界处捕获异常，并将取消视为常规控制流，而不是未处理的后台异常。
+
+## 启动前先选定归属作用域
+
+在持有该结果的最小组件作用域内创建 `TaskScope`。
+页面级刷新归属页面作用域，列表行缩略图加载归属带 key 的行作用域。
+作用域放得越高，任务存活越久；放得越低，功能离开组合树后越早取消。
+
+仅当用户需要显式取消按钮，或新请求需要取代旧请求时，才需要保存 `TaskHandle`。
+重复调用或在完成后调用 `Cancel()` 都是安全的。
+作用域销毁始终作为最终兜底，忘记保存句柄也不会导致协程脱离 UI 生命周期泄漏。
+
+面对高频重复请求时，要明确哪次结果胜出：
+如果“最后一次请求胜出”，在发起新请求前取消上一次的句柄，或为请求附带序号/键并丢弃过期响应。
+不要让较慢返回的旧请求覆盖已经更新的受控状态。
+
+## 理解挂起与状态快照
+
+协程恢复时，界面可能已经历过多次重组。
+捕获的 `State<T>` 和服务句柄是稳定的值句柄，而临时 `View` 与已挂载节点指针则不是。
+如果一次操作需要固定输入快照，在启动前先读出数值；仅当确实需要最新值时，才在 `co_await` 之后读取状态。
+
+取消操作会终止 HuxerUI 侧的续体推进，但底层平台请求可能仍需一点时间清理原生资源。
+不要把任务取消当成事务回滚，只有在底层服务明确提供回滚保证时才能依赖该语义。
+
+## 避免阻塞组合路径
+
+组合函数只负责声明当前界面，不能执行阻塞 I/O。
+异步操作应从事件处理器、`Lifecycle` 初始化回调、激活处理器或其他任务中发起，拿到结果后再更新受控状态触发后续组合。
+
+不要分离（detach）持有组件状态的裸协程。
+详见 [Task API](/zh-cn/docs/reference/task/) 以及异步 [HTTP](/zh-cn/docs/guides/http/) 与[文件操作](/zh-cn/docs/guides/files/)服务。
+
+## 将 CPU 计算移至工作线程
+
+使用 `co_await RunWorker(function, arguments...)` 在 HuxerUI 默认工作线程池执行非 UI 同步计算。它会接管可调用对象与参数的所有权，完成后回到等待它的 UI 任务。工作线程中严禁访问 `State` 或平台 UI；应在启动前复制输入快照，等 `co_await` 返回后再将结果写回状态。
+
+当子系统需要隔离并发度或接入已有线程池时，使用 `WorkerExecutor`：
+
+- `WorkerExecutor::Default()` 选用共享默认线程池。
+- `WorkerExecutor::ThreadPool(thread_count)` 创建专用 FIFO 线程池，其生命周期由持有的执行器句柄维持。
+- `WorkerExecutor::FromSubmitter(submitter)` 将任务投递到应用自有执行器，同时保持续体在应用线程恢复且取消绑定到 `TaskScope`。
+
+当一组相关任务必须按顺序串行执行（如解码器或有序文件转换）时，使用 `WorkerSequence`（基于默认池或 `WorkerSequence(executor)`）。它保证执行顺序而非绑定固定线程，首参 `std::stop_token` 支持协作式取消。
+
+`TaskScope::Post` 专用于来自外部线程的回调。HTTP、文件、`Delay` 与 `RunWorker` 的续体都会自动回到正确的任务上下文。示例见 [CPU 计算与外部回调](/zh-cn/docs/reference/task/#cpu-work-and-external-callbacks)。
+
+## 跨窗口保持应用级任务存活
+
+`UseApplicationTaskScope` 归属原 `Runtime`，不依赖 UI 帧即可运行。可在应用安装阶段或常规应用线程代码中获取；其任务在窗口关闭后继续存活，直到应用退出时统一取消。它不授予操作系统后台执行配额。
+
+```cpp compile="application-task-scope"
+#include <huxerui/huxerui.h>
+#include <memory>
+
+using namespace huxerui;
+
+struct SyncModel {
+  State<std::string> status{std::string{"Waiting"}};
+};
+
+void InstallSync(ApplicationContext& context) {
+  auto model = std::make_shared<SyncModel>();
+  context.Provide(model);
+  UseApplicationTaskScope().Launch([model]() -> Task<void> {
+    co_await Delay(std::chrono::milliseconds(200));
+    model->status = "Application task completed";
+  });
+}
+```
+
+仅在组件挂载期间有意义的任务仍应使用 `UseTaskScope`。两种作用域都不允许在工作线程访问 `State`。`TaskScope::Post` 会将外部回调排队并在作用域关闭后丢弃投递；HuxerUI 内置可等待对象则会自动恢复执行上下文。
+
+需要操作系统托管或后台调度的长时任务，请使用 [System tasks](/zh-cn/docs/reference/system-task/)。应用级 `TaskScope` 仅在进程存活期间跨窗口维持任务。
+
+## 适配回调式 API
+
+`AwaitCallback` 持有启动函数并提供可复制的 `CallbackCompletion`。下例封装了一个外部库的单次读取回调，无需另造 UI 调度器：
+
+```cpp compile="callback-task-adapter"
+#include <huxerui/huxerui.h>
+#include <exception>
+#include <functional>
+#include <memory>
+
+using namespace huxerui;
+
+struct SensorApi {
+  virtual ~SensorApi() = default;
+  virtual std::function<void()> Read(
+      std::function<void(int)> success,
+      std::function<void(std::exception_ptr)> failure) = 0;
+};
+
+Task<int> ReadSensor(std::shared_ptr<SensorApi> sensor) {
+  return AwaitCallback<int>([sensor](CallbackCompletion<int> completion) {
+    return sensor->Read(
+        [completion](int value) { completion.Complete(value); },
+        [completion](std::exception_ptr error) { completion.Fail(error); });
+  });
+}
+
+Task<void> ShowReading(std::shared_ptr<SensorApi> sensor, State<std::string> label) {
+  try {
+    const int reading = co_await ReadSensor(sensor);
+    label = std::to_string(reading);
+  } catch (const std::exception& error) {
+    label = error.what();
+  }
+}
+```
+
+实际 `SensorApi` 实现由外部库提供，其返回的取消动作不得抛出异常。启动函数在惰性 `Task` 首次被 `co_await` 时执行一次，且不得阻塞。`Complete` 与 `Fail` 可在任意线程调用，等待该任务的协程总会通过归属调度器与上下文异步恢复，绝不会在启动函数返回前内联重入。
+
+只有第一次完成或失败调用生效。取消挂起任务最多触发一次取消动作并抑制续体执行，迟到的回调会被忽略。若在结果已提交但续体尚未调度前发生取消，应用代码续体同样会被抑制且不一定再调用取消动作，因此取消动作不能当作无条件清理回调。
+
+请捕获自有的输入对象。如果启动函数在部分启动原生操作后抛出异常，需在适配器内部清理；如果原生宿主在任务仍存活时关闭，务必给出明确结果或调用 `Fail`，否则协程可能永久挂起。终态与线程细则见 [Tasks API](/zh-cn/docs/reference/task/)。

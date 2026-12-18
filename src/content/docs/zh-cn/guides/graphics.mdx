@@ -1,0 +1,138 @@
+---
+title: 画布、绘制与矢量
+description: 绘制平台无关图形、应用背景滤镜、构建矢量资产并离屏输出位图。
+---
+
+`Canvas` 在保留式绘制阶段向绘制函数提供局部 `Size` 与可变的 `PaintContext`。
+
+## 在局部坐标系中绘制
+
+```cpp fragment
+Canvas([](PaintContext& paint, Size size) {
+  paint.DrawCircle(
+      {size.width / 2.0F, size.height / 2.0F},
+      36.0F,
+      Color::Rgb(92, 61, 180)
+  );
+}).With(Frame{.width = 160.0F, .height = 160.0F})
+```
+
+画布矩形始终是局部范围 `(0, 0, size.width, size.height)`。
+内边距与父级布局位置已在绘制前计算完毕，绘制代码无需关心节点的全局坐标。
+
+绘制函数是保留式绘制输入，而非组合回调。
+请按值捕获绘制所需的稳定数据；当声明式输入变化时，重组会替换为新的绘制函数。
+逐帧动画请使用 `Transition`、`MotionController` 或其他保留式动画源，不要每帧写入应用 `State`。
+
+## 追加绘制命令
+
+绘制操作会追加不可变的平台无关命令。支持的图元覆盖矩形、线性/径向渐变、段落文本与单行文本 Run、位图与矢量图像、外部纹理、圆形、圆弧、边框、阴影、背景滤镜、填充/描边路径、裁剪以及几何变换。
+
+排版归属平台文本引擎的普通或富文本段落使用 `DrawText(rect, text, style, options)`；显式指定基线位置的单行片段使用 `DrawTextRun` 或 `DrawTextRuns`。
+测量与绘制所用的样式和选项必须保持一致，自定义绘制不应另起一套平台相关的测量路径。
+
+用 `UseImage` 解析出 `ImageAsset` 后，可调用 `DrawImage` 或 `DrawImageRect` 绘制。
+常规界面仍优先使用 `Image(resource)`，由组件统一负责密度解析、缩放适配、着色与无障碍语义。
+
+文本几何必须来自 HuxerUI 测量结果。
+段落绘制在目标矩形内排版；定位 Run 则按提供的基线原点绘制，且单个 Run 不能包含换行符。
+需要完整塑形、选区、链接与无障碍能力的富文本段落优先用 `Text` 组件；定位 Run 适用于调用方已掌握排版几何的底层场景。
+
+如需操作已解码像素，[Bitmap](/zh-cn/docs/reference/bitmap/) 支持像素读写、裁剪、缩放与导出，并可在绘制函数内传给 `PaintContext::DrawImage`。
+
+## 构建路径与矢量资产
+
+`Path` 支持直线、曲线、圆弧、闭合轮廓以及填充规则。`VectorBuilder` 可将多条路径组合成可复用的 `VectorAsset`。可复用图标优先用 `Image(VectorAsset)`，尺寸相关或带动画的自定义图形再用 `Canvas`。
+
+描边宽度、连接样式、端点样式与路径几何均保持平台无关。
+当同一份几何图形需要反复绘制时，在绘制回调外部预先构建稳定的 `VectorAsset`。
+
+`Path` 是值类型，可在尺寸变化时重建。
+计算开销大且与尺寸无关的几何可缓存在已持有它的保留对象里，但不要添加全局缓存或在共享代码中保存原生路径句柄。
+显式指定填充与描边操作，避免诊断下划线、轮廓或视觉边界依赖具体后端的隐式默认值。
+
+## 保持绘制状态配对平衡
+
+每次压入裁剪或变换后，必须在所有控制流路径上成对弹出恢复。
+绘制命令工作在局部坐标系中；节点级变换以及节点、后代与前景绘制的统一透明度由运行时合成负责。
+若绘制函数中存在多处提前返回，建议使用结构化的保存/恢复辅助对象确保配对正确。
+
+自定义绘制不会自动附带语义或交互能力。
+需要向辅助技术传达信息时附加 `Semantics`，需要交互时改用语义控件或保留式输入扩展。
+命中测试默认基于已挂载视图的边界矩形（除非扩展提供更窄的命中策略），画布内绘制的路径本身不会自动成为命中区。
+
+## 应用背景滤镜
+
+使用 `Backdrop` 修饰符或 `PaintContext::DrawBackdrop` 对视图后方已在当前绘制切片与透明度组内合成的像素施加模糊或着色器效果：
+
+```cpp compile="backdrop-blur-card"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+View FrostedCard() {
+  return Text("Overlay status")
+      .With(
+          Padding(16.0F),
+          Backdrop(BackdropFilter::GaussianBlur(12.0F)),
+          Background(Color::Rgb(255, 255, 255, 0.24F)),
+          CornerRadius(16.0F)
+      );
+}
+```
+
+如需自定义片元效果，使用 `BackdropShader::FromSources(...)` 一次性构造跨目标着色语言（`GlslEs100`、`GlslEs300`、`Glsl`、`Hlsl`、`Metal`）的着色器，再通过 `BackdropFilter::FromShader(...)` 传入每次绘制的浮点参数。`PlatformView` 与独立合成的外部纹理构成背景采样边界；当宿主无法读取背景或执行着色器时，会安全降级而不会导致整帧渲染失败。
+
+## 离屏渲染与位图截取
+
+根据绘制目标选择合适的 API。无需挂载组件树或打开窗口，单个绘制函数即可直接输出图片文件。
+
+| 目标 | 对应 API |
+| --- | --- |
+| 在布局树中绘制 | [`Canvas(painter)`](/zh-cn/docs/components/canvas/) 接收当前测量尺寸。 |
+| 生成单张位图 | [`Bitmap::Render(size, scale, painter)`](/zh-cn/docs/reference/bitmap/#render-a-painter) 在透明背景上渲染。 |
+| 按多种倍率导出同一图案 | 录制一次 [`Drawing`](/zh-cn/docs/reference/paint/#record-and-replay-a-drawing)，再分别调用 `RenderBitmap(size, scale)`。 |
+| 无系统窗口渲染交互式组件树 | 通过 `ApplicationHandle::CreateOffscreenSession` 创建 [`OffscreenSession`](/zh-cn/docs/reference/app/)，随后调用 `RenderBitmap(scale)` 或 `WithFrame` 驱动与检查。 |
+| 单独渲染某个已挂载子树 | [`WindowHandle::RenderViewBitmap(view, scale)`](/zh-cn/docs/reference/window/) 将子树渲染到透明背景上，不包含遮挡在其上的浮层。 |
+| 截取含浮层的窗口画面 | [`WindowHandle::SnapshotAsync()`](/zh-cn/docs/reference/window/) 按显示倍率截取最近提交的客户区帧，可传 `Rect` 或 `ViewHandle` 裁剪；系统标题栏不在截取范围内。 |
+
+### 用同一套绘制逻辑预览并导出
+
+下面用同一个绘制函数同时驱动界面徽标预览和透明 PNG 导出。用户选定保存目标后，将可写文件传给 `ExportBadge`：
+
+```cpp compile="badge-preview-export"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+const CanvasPainter badge = [](PaintContext& paint, Size size) {
+  const Point center{size.width * 0.5F, size.height * 0.5F};
+  const float radius = size.width * 0.45F;
+  paint.DrawCircle(center, radius, Color::Rgb(16, 120, 92));
+  paint.DrawCircle(center, radius * 0.45F, Color::White());
+};
+
+View BadgePreview() {
+  return Canvas(badge).With(Frame{.width = 48.0F, .height = 48.0F});
+}
+
+Task<bool> ExportBadge(File destination) {
+  auto result = Bitmap::Render({48.0F, 48.0F}, 3.0F, badge);
+  if (!result.Succeeded()) {
+    co_return false;
+  }
+  co_return co_await result->SaveAsync(destination, {.format = ImageFormat::Png});
+}
+```
+
+两处调用都交给绘制函数一个 48 × 48 的逻辑正方形；在 3 倍密度下输出文件为 144 × 144 像素。离屏渲染在异步保存开始前已同步完成。失败时检查 `result.Error()` 可区分不支持的绘制内容与渲染器错误。
+
+`Canvas` 与 `Bitmap::Render` 都会自动结束录制；仅在自行构造 `PaintContext` 时才需要手动调用 `Finish()`。
+
+## 保持绘制可移植
+
+录制完成的 `Drawing` 存储不可变的平台无关命令。
+在 `Canvas` 代码中避免直接依赖设备像素、原生字体/路径/图片句柄或特定渲染后端的混合假设。
+渐变、文本基线、描边连接、裁剪、阴影和外部纹理仍需在产品支持的每个渲染后端上实测，因为编译期命令覆盖不能保证各端像素级完全一致。
+
+详见 [Paint API](/zh-cn/docs/reference/paint/)、[Vector API](/zh-cn/docs/reference/vector/)、[动画与转场](/zh-cn/docs/guides/animation/)与[无障碍支持](/zh-cn/docs/guides/accessibility/)。

@@ -1,0 +1,166 @@
+---
+title: 文件操作
+description: 读写应用文件并调用各平台原生文件选择器。
+---
+
+`UseApplication()` 提供应用专用目录，`File` 执行本地路径操作；
+`FilePicker` 返回携带访问能力的 `FileReference`，不假设所有平台都暴露持久本地文件路径。
+
+## 打开用户选择的文件
+
+```cpp fragment
+Task<void> OpenText(std::shared_ptr<FilePicker> picker, State<std::string> content) {
+  auto picked = co_await picker->OpenFileAsync({
+      .name = "Text",
+      .extensions = {"txt"},
+  });
+  if (picked) {
+    auto text = co_await picked->ReadStringAsync();
+    if (text.Succeeded()) {
+      content = std::move(text).Value();
+    }
+  }
+}
+
+[[huxerui::composable]]
+View OpenTextButton(State<std::string> content) {
+  auto picker = UseService<FilePicker>();
+  auto tasks = UseTaskScope();
+  return Button("Open text file").OnClick([picker, tasks, content] {
+    tasks.Launch(OpenText(picker, content));
+  });
+}
+```
+
+返回空 `std::optional` 表示未交付文件（常见为用户取消选择），这不是框架错误，不应弹出报错提示。
+在组合阶段获取选择器与任务作用域，在事件回调中按值捕获稳定句柄，而不要在协程内部查询组合上下文。
+
+## 保持提供方访问权限
+
+对于用户通过选择器挑选或由外部激活传入的文件，统一使用 `FileReference`。
+它携带元数据与平台访问权限，支持读取、导入以及在可写时原地替换，而无需假定底层一定是持久本地路径。
+
+仅在平台契约允许的期限内持有 `FileReference`；若应用需要长期持有内容，请将其导入应用存储目录。
+
+`FileReference` 不是路径字符串。
+在 Android 上它可能指向 Document Provider URI，在 Apple 平台可能是 security-scoped 或选择器对象，在 Web 端则是浏览器文件句柄。
+`Name`、`Size` 与 `ContentType` 仅作提示信息，读取后的字节内容仍需校验。
+
+典型的文档编辑流程是在文档打开期间保留原 `FileReference`，先写入应用自有的临时文件，仅当 `CanWrite()` 为 `true` 时再调用 `ReplaceWithAsync`。
+如果不支持原地替换，则提供 `SaveFileAsync` 让用户通过平台保存对话框选择输出位置。
+
+## 下次启动时重新打开文件
+
+当用户希望下次启动继续打开同一文档时，可记住已选中的 `FileReference`。持久化键为非空、区分大小写的 UTF-8 字符串，在应用各窗口间共享；复用同一键会覆盖旧授权。请将“恢复上次文件”与“重新选择文件”区分开：若旧授权已失效，提供独立的**选择文件**按钮，确保 Web 端能在新的用户手势下打开选择器：
+
+```cpp compile="remember-document"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+Task<IoResult<FileReference>> RestoreDocument() {
+  return FileReference::RestoreAsync("workspace.document");
+}
+
+Task<IoResult<void>> RememberDocument(FileReference document) {
+  return document.RememberAsync("workspace.document");
+}
+```
+
+两次异步调用的结果都需要检查，仅在成功时打开恢复后的引用。用户改选新文件后，调用 `RememberDocument` 更新授权记录，并告知用户下次启动是否支持自动恢复。清理最近文档时调用 `FileReference::ForgetAsync(key)`：这会删除持久化记录，已打开的流仍保持原有生命周期。
+
+各平台要求不同：Android 需要可持久化的 Provider 授权；iOS 与 macOS 使用 security-scoped bookmark，沙盒化的 macOS 应用除了文件访问权限外还需开启 app-scoped bookmark entitlement；Web 端仅支持可存储的 File System Access 句柄，临时上传副本不可记忆且浏览器可能要求重新授权；Windows 与 Linux 对该 API 返回 `Unsupported`，对于本地普通文件，应用可直接保存文件系统路径并在下次打开时处理访问失败。
+
+## 操作应用自有文件
+
+对于应用自有路径使用 `File`。
+`AppDirectories` 按当前平台适配层提供可执行文件目录（可用时）、数据目录、缓存目录与临时目录。
+目录通过 `UseApplication().Directories()` 获取，选择器通过 `UseService<FilePicker>()` 获取。捕获后的 `ApplicationHandle` 也可在组合之外查询目录；路径对象本身不执行任何 I/O。
+
+`File` 同时提供面向非 UI 线程的同步方法和面向组件的 `Async` 方法。
+读取、元信息与目录列举返回 `IoResult<T>`，写入/删除等变更方法返回 `bool`。
+取 `Value()` 之前先检查 `Succeeded()`，并结合 `IoErrorCode` 决定可恢复的处理方式。
+
+同步方法仅适用于已在非 UI 线程执行且平台支持同步路径的场景。
+组件事件处理器应始终通过 `TaskScope` 使用 `Async` 版本；阻塞 UI 线程会卡住渲染、输入和原生选择器回调。
+
+请严格区分数据、缓存与临时目录：
+把用户文档放进缓存目录不会保证持久保存，临时文件在两次会话之间也可能被系统清理。
+应用自有持久化数据放入数据目录，面向用户的导出文件则走文件选择器流程。
+
+## 增量流式 I/O
+
+处理大文件时，调用 `File::OpenReadAsync()` 或 `FileReference::OpenReadAsync()`，并在返回的流上循环等待 `ReadAsync(maximum_bytes)`。成功返回空缓冲区表示 EOF，返回较短的非空块并不代表结束。这套共享流 API 同样适用于原始资源与 HTTP 响应体。
+
+如需在不把整份文件读入内存的前提下完成复制，打开异步写入流，等待 `CopyToAsync(writer, 64 * 1024)`，最后务必等待 `writer.CloseAsync()`——单纯写入或复制成功并不会落盘收尾。任务结束前保持两端句柄存活，且同一条流同时只允许一个在途操作。失败或取消可能留下不完整的输出文件。
+
+完整代码见[有界内存复制文件示例](/zh-cn/docs/reference/stream/#copy-a-file-with-bounded-memory)。
+
+当提供方支持同步 I/O 且运行在合适的工作线程时，可使用 `FileReference::OpenRead()` 或 `OpenWrite()`。需要按已知偏移量跳转读取的解析器可使用[随机访问流](/zh-cn/docs/reference/stream/#random-access-streams)。浏览器选中的引用必须走异步路径。尽量直接通过 `FileReference` 读写，使提供方访问权限始终绑定在操作上。
+
+## 筛选器与保存错误处理
+
+文件选择器筛选条件在受支持平台上描述类别名称、扩展名与 MIME 意图。
+筛选器只用于改善选择体验，并非安全边界；打开文件后仍需校验真实内容。
+
+写入新位置时使用保存选择器，更新已有用户选中文档时对可写 `FileReference` 使用替换接口。
+
+按结果类型显式处理错误：
+
+| 结果 | 推荐应用处理方式 |
+| --- | --- |
+| 选择器返回空 `optional` | 未交付文件；不要猜测原因究竟是取消、拒绝、失败还是不支持 |
+| `PermissionDenied` | 说明所需权限，并允许用户改选其他文件 |
+| `TooLarge` | 保留当前文档，并明确提示允许的大小上限 |
+| `InvalidEncoding` | 提供二进制或导入流程，避免把损坏字节当文本显示 |
+| `Unsupported` | 在能力查询允许时提前隐藏或禁用不可用流程 |
+| `Io` | 保留当前用户状态，提供重试或另选保存位置 |
+
+完整重载与结果类型见 [File API](/zh-cn/docs/reference/file/)；由外部应用拉起并传入文件的处理流程见[生命周期与激活](/zh-cn/docs/guides/lifecycle-and-activation/)。
+
+## 操作用户选择的目录
+
+先检查 `CanOpenDirectories(writable)`，再等待 `OpenDirectoryAsync(writable)`。目录依然是 `FileReference`，并不自动等同于本地 `File` 路径。请使用其 `ListChildrenAsync`、`CreateDirectoryAsync` 与 `CopyFileFromAsync` 方法，以保持提供方权限。
+
+`CopyDirectoryContentsToAsync` 会递归复制目录内容到目标 `File` 或 `FileReference`。该操作不是原子的，取消或中途失败可能残留部分输出；应在界面中先确认覆盖意图，失败时如实报告错误而不要声称已回滚。
+
+仅当外部基于路径的库确实需要本地路径时才调用 `AsFile()`，并在依赖该授权的路径访问期间始终保持原 `FileReference` 存活。提供方返回的显示名称只是展示元数据，不可当作可信路径片段直接拼接。
+
+接收操作系统文件拖放请使用 [`FileDropTarget`](/zh-cn/docs/reference/file/#external-file-drops)，并复用与文件选择器/外部激活相同的 `FileReference` 处理逻辑，同时保留普通选择按钮照顾不便拖拽的用户。
+
+## 打开外部 URI、文件与文件夹
+
+先查询 `ApplicationHandle::ExternalOpenSupport()`（`can_open_uri`、`can_open_file`、`can_reveal_in_file_manager`），再在事件处理器或 `TaskScope` 中调用 `OpenUriAsync(Uri)`、`OpenFileAsync(File | FileReference)` 或 `RevealInFileManagerAsync(File | FileReference)`：
+
+```cpp compile="external-open-uri"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+Task<void> OpenExternalLink(ApplicationHandle application, Uri uri) {
+  co_await application.OpenUriAsync(uri);
+}
+
+[[huxerui::composable]]
+View ExternalLinkButton() {
+  auto application = UseApplication();
+  auto tasks = UseTaskScope();
+  const auto support = application.ExternalOpenSupport();
+
+  return Button("Open documentation")
+      .With(Enabled(support.can_open_uri))
+      .OnClick([application, tasks] {
+        if (const auto uri = Uri::Parse("https://huxerui.org")) {
+          tasks.Launch(OpenExternalLink(application, *uri));
+        }
+      });
+}
+```
+
+`OpenUriAsync()` 会拒绝非外部或不安全的协议（`file`、`content`、`javascript`、`data`、`vbscript`、`blob`、`about`）并返回 `false`。打开本地文件或 `FileReference` 请使用 `OpenFileAsync()`（不要传入不可信的可执行文件）。`RevealInFileManagerAsync()` 在桌面文件管理器（Explorer、Finder 或基于 `GtkFileLauncher` 的 Linux 文件管理器）中高亮显示文件或文件夹，在移动端和 Web 端返回 `false`。在 Android 上，`OpenFileAsync()` 通过内置只读 `ContentProvider` 暴露本地 `File`，并直接转发 `FileReference` 的 `content://` 授权；在 iOS 上则打开 `UIDocumentInteractionController` 预览。
+
+## 从平台库接收文件
+
+Android 的 `HuxerUIFileReference.fromUri` 与 iOS 的 `HUXFileReference.copy(from:)` 用于将原生提供方输入桥接为持久只读文件能力。二者可能阻塞或触发文件复制，应在访问权限有效期内于允许的后台线程调用。
+
+这些工厂不会授予写权限、不会延长已过期的提供方 URL，也不会将文档 URI 转换为原生路径。请保持返回的引用存活并通过 `PlatformPayload` 传递。详见 [Android 导入外部 URI](/zh-cn/docs/platforms/android/#导入外部提供的-uri) 与 [iOS 安全复制外部提供方文件](/zh-cn/docs/platforms/ios/#安全复制外部提供方文件)。

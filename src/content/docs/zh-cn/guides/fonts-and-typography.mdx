@@ -1,0 +1,80 @@
+---
+title: 字体与排版
+description: 打包应用自定义字体族、保留系统回退机制，并通过主题排版体系应用字体。
+---
+
+当产品依赖系统已安装字体时使用命名字体；当应用自带品牌字体时将字体字节随包分发。`FontFamily` 描述字体族，`Font` 在此基础上指定字号、字重与斜体样式。
+
+## 选择字体来源
+
+| 工厂方法 | 输入与生命周期 |
+| --- | --- |
+| `FontFamily::Named(name)` | 请求系统已安装的字体族；缺失字形时由平台字体回退。 |
+| `FontFamily::FromResources(resources)` | 通过当前应用的 `Resources` 服务读取 `RawResource` 键；需在应用线程调用，不要求处于组合阶段。 |
+| `FontFamily::FromFiles(files)` | 对完整文件执行同步不可变快照加载；可在工作线程调用。 |
+| `FontFamily::FromBytes(buffers)` | 接管字体原始字节；无需 `Runtime` 即可校验元数据，可在工作线程调用。 |
+
+自定义字体族仅接受同属一个字体族、相同字宽且字重/斜体组合互异的静态单面 OpenType/TrueType 文件。不要假设字体合集（TTC/OTC）、可变字体或 WOFF 网页字体一定被接受。不受支持或损坏的数据会抛出 `std::invalid_argument`。即便元数据校验通过，后续原生解码仍可能失败并回退到系统字体。
+
+拷贝后的 `FontFamily` 共享不可变字体数据，修改原文件不会影响已有字体族。元数据校验不会向操作系统预注册全局字体。
+
+## 打包应用字体
+
+将拥有合法授权的 TTF/OTF 文件放入应用的原始资源目录，并通过常规资源构建重新生成资源头文件：
+
+```text
+resources/
+  raw/
+    brand_regular.ttf
+    brand_bold.ttf
+```
+
+资源键生成后，在应用初始化阶段加载字体族并通过共享服务提供：
+
+```cpp fragment
+void InstallFonts(ApplicationContext& context) {
+  auto family = FontFamily::FromResources({
+      app::raw::brand_regular_ttf,
+      app::raw::brand_bold_ttf,
+  });
+  context.Provide(std::make_shared<FontFamily>(family));
+}
+```
+
+资源命名空间由项目配置决定，请使用生成头文件中的实际名称。首次加载可能同步读取并校验字体数据，避免在组合过程中反复读取文件。`FromResources` 会在资源服务内部做缓存。
+
+## 通过主题应用字体族
+
+下面的完整组件接收已加载的 `FontFamily`，因此同样适用于从字节或文件加载的字体族：
+
+```cpp compile="theme-font-family"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+View BrandedContent(FontFamily family) {
+  auto theme = FlatLightThemeSpec();
+  theme.typography.family = family;
+  return FlatTheme(theme, Column {
+    Text("A shared typographic voice", TextRole::Title),
+    Text("Body text keeps the theme's role size."),
+    Button("Continue"),
+  }.With(Padding(24.0F), Spacing(12.0F)));
+}
+
+Font EmphasizedLabel(FontFamily family) {
+  return Font::FromFamily(family, 16.0F).WithWeight(FontWeight::Bold);
+}
+```
+
+设置 `TypographyScheme::family` 只替换主题派生字体的字体族，不会改动角色字号或组件强调样式；视图上显式传入的 `TextStyle` / `Font` 依然生效。如果希望保留 Material 组件样式方案，请配合 `MaterialLightThemeSpec` / `MaterialDarkThemeSpec` 使用 `MaterialTheme(spec, content)`。
+
+## 字号、字重与回退
+
+`Font::FromResource`、`FromFile` 与 `FromBytes` 是单字面便捷构造方式。如果界面同时需要常规、粗体与斜体变体，请使用包含多个字面的 `FontFamily`。`WithFamily` 会保留原有字号、字重与斜体设置。
+
+字号采用基准逻辑单位。系统的辅助文本缩放可能改变实际测量尺寸，而 `Font::Size` 数值本身不变；它与设备像素密度（DPI/Scale）相互独立。请使用真实的多语言文本测试折行、控件最小尺寸以及系统字体缩放表现。
+
+`FontFamilyKind` 包含 `System`、`Monospace`、`Named` 与 `Custom`。自定义字体族的相等比较基于完整字面字节，与文件路径和传入顺序无关。各后端不保证完全一致的字形塑形或回退行为；Web Canvas 在混排双向文本与跨 Run 塑形方面还有额外限制。
+
+详见 [文本与输入 API](/zh-cn/docs/reference/text-and-input/)、[资源与本地化](/zh-cn/docs/guides/resources-and-localization/)与[主题与样式](/zh-cn/docs/guides/theme-and-styling/)。

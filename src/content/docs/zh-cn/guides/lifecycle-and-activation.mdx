@@ -1,0 +1,178 @@
+---
+title: 生命周期与激活
+description: 管理组件副作用、统一处理应用激活输入，并观察应用与窗口的前后台状态。
+---
+
+`Lifecycle` 负责单个组合作用域内的副作用；应用钩子负责激活事件与应用级生命周期策略，即便所有窗口都已关闭也依然生效。在呈现界面之前，先将外部输入转换为应用持有的文档模型或强类型路由。
+
+## 管理组件副作用
+
+```cpp fragment
+Lifecycle([document_id] {
+  auto subscription = ObserveDocument(document_id);
+  return [subscription = std::move(subscription)]() mutable {
+    subscription.Close();
+  };
+}, document_id);
+```
+
+初始化回调在提交之后执行。依赖值变更时，先执行上一次的清理回调，再执行新的初始化回调；作用域卸载时执行最终清理。此处的移动将订阅对象转移给清理闭包持有。不需要清理时可返回 `void`。`Lifecycle` 适用于外部订阅与资源管理，不要用来把一个受控 UI 值复制到另一个状态里。
+
+## 统一处理启动与后续激活输入
+
+`StartupActivation` 是不可变的 `std::optional`：纯后台启动时可能为空。后续激活处理器应在 `ApplicationContext` 中安装，而不应挂在随时可能卸载的页面组件里。
+
+```cpp compile="application-activation"
+#include <huxerui/huxerui.h>
+#include <memory>
+
+using namespace huxerui;
+
+struct ActivationModel {
+  State<std::string> latest{std::string{"No startup payload"}};
+};
+
+std::string DescribeActivation(const ApplicationActivation& activation) {
+  if (const auto* url = std::get_if<UrlActivation>(&activation)) {
+    return "URL: " + url->url.ToString();
+  }
+  if (const auto* files = std::get_if<FileActivation>(&activation)) {
+    return files->files.empty() ? "No files" : "File: " + files->files.front().Name();
+  }
+  if (const auto* notification = std::get_if<NotificationActivation>(&activation)) {
+    return "Notification: " + notification->identifier;
+  }
+  return "Ordinary launch";
+}
+
+void InstallActivation(ApplicationContext& context) {
+  auto model = std::make_shared<ActivationModel>();
+  context.Provide(model);
+  const auto& startup = UseApplication().StartupActivation();
+  if (startup) {
+    model->latest = DescribeActivation(*startup);
+  }
+  context.OnActivation([model](ApplicationActivation activation) {
+    model->latest = DescribeActivation(activation);
+  });
+}
+
+View App() {
+  auto model = UseService<ActivationModel>();
+  return Column {
+    Text("Latest activation", TextRole::Title),
+    Text(model->latest),
+  }.With(Padding(24.0F), Spacing(12.0F));
+}
+
+const Application application{App, {.application_hooks = {InstallActivation}}};
+```
+
+`ApplicationActivation` 是包含 `LaunchActivation`、`UrlActivation`、`FileActivation` 与 `NotificationActivation` 的变体。冷启动时的 URL / 文件载荷位于 `StartupActivation`，运行期间的新请求进入 `OnActivation` 回调；本地通知点击无论是否冷启动进程都会进入 `OnActivation`。不要在窗口每次重新组合时重复消费同一份启动载荷。
+
+应用仅有一个激活处理器，由应用策略负责分发、去重以及决定目标窗口。请显式检查变体分支，切勿将外部 URI、显示文件名或通知载荷直接视为已授权指令。
+
+在桌面端，设置 `AppOptions::single_instance = true` 可按用户会话与可执行文件身份限制仅运行单个实例。后续启动会将其归一化后的 `ApplicationActivation`（包括 `LaunchActivation`、`UrlActivation` 与 `FileActivation`）转发给运行中实例的 `ApplicationContext::OnActivation`，随后以退出码 `0` 退出；Android、iOS 与 Web 端会忽略该选项。
+
+## 将激活请求转换为应用模型
+
+保持 URL 解码独立于界面渲染：
+
+```cpp fragment
+void ApplyActivation(AppModel& model, const ApplicationActivation& activation) {
+  if (const auto* url = std::get_if<UrlActivation>(&activation)) {
+    if (auto path = model.codec.Decode(url->url)) {
+      model.path = *path;
+    }
+  }
+}
+```
+
+`AppModel` 持有受控的 `NavigationPath` 以及所需的 `FileReference`。窗口观察该模型，并向 `NavigationStack` 提供路由解析函数。请把携带访问能力的 `FileReference` 保存在文档状态中，而不要转成文件名路由。详见[导航与路由](/zh-cn/docs/guides/navigation-and-routing/)。
+
+如果业务需要为文档打开新窗口，在支持的桌面宿主上可在后续应用回调中调用 `OpenWindow`，不能在应用安装阶段直接调用。若启动策略需在安装完成后执行，可通过 `UseApplicationTaskScope().Post` 入队。
+
+## 读取激活传入的文件
+
+下例通过取消上一个任务的续体来保证最新请求的文档生效。读取任务归属应用层，因此关闭预览窗口不会中断文档加载。
+
+```cpp compile="activation-read-file"
+#include <huxerui/huxerui.h>
+#include <memory>
+
+using namespace huxerui;
+
+struct DocumentModel {
+  State<std::string> content{std::string{"Open a UTF-8 text file"}};
+  TaskHandle pending;
+};
+
+Task<void> ReadActivatedText(FileReference file, State<std::string> content) {
+  content = "Opening " + file.Name();
+  auto result = co_await file.ReadStringAsync();
+  content = result.Succeeded() ? result.Value() : "Could not open file: " + result.Error().message;
+}
+
+void InstallDocuments(ApplicationContext& context) {
+  auto model = std::make_shared<DocumentModel>();
+  auto tasks = UseApplicationTaskScope();
+  context.Provide(model);
+  auto open = [model, tasks](const ApplicationActivation& activation) {
+    const auto* files = std::get_if<FileActivation>(&activation);
+    if (!files || files->files.empty()) {
+      return;
+    }
+    model->pending.Cancel();
+    model->pending = tasks.Launch(ReadActivatedText(files->files.front(), model->content));
+  };
+  const auto& startup = UseApplication().StartupActivation();
+  if (startup) {
+    open(*startup);
+  }
+  context.OnActivation(open);
+}
+
+View App() {
+  auto model = UseService<DocumentModel>();
+  return ScrollView(SelectionArea(Text(model->content))).With(Padding(16.0F));
+}
+
+const Application application{App, {.application_hooks = {InstallDocuments}}};
+```
+
+协程按值持有一份 `FileReference`，从而维持其提供方访问授权。该示例仅读取首个文件的全部内容；正式编辑器应处理多文件场景并限制文件大小与类型。`ReadStringAsync` 会校验 UTF-8；大文件请使用增量 [Streams](/zh-cn/docs/reference/stream/)。
+
+取消应用任务只会阻止后续续体执行，不会回滚已发生的外部副作用。若希望任务随某个预览面板卸载而终止，请从该组件的 `UseTaskScope` 启动。
+
+## 观察前后台状态
+
+`ApplicationHandle::LifecycleState` 反映整个应用的汇总状态（`Active`、`Inactive` 或 `Background`）；`WindowHandle::LifecycleState` 仅反映所属窗口的状态。辅助窗口退居后台并不意味着整个应用进入了后台。
+
+```cpp fragment
+auto window = UseWindow();
+const bool active = window.LifecycleState() == WindowLifecycleState::Active;
+window.OnLifecycleChanged([](WindowLifecycleState state) {
+  SetPreviewPaused(state != WindowLifecycleState::Active);
+});
+```
+
+在组合作用域内监听状态变化请用应用/窗口句柄上的 `OnLifecycleChanged`；应用级生命周期策略请用 `ApplicationContext::OnLifecycleChanged`。监听器按队列接收去重后的状态转换，不会重放初始值，当前状态通过 `LifecycleState()` 读取。进入后台的事件不授予操作系统后台执行配额。
+
+激活事件与生命周期状态相互独立：将窗口切到前台不一定产生激活载荷，而应用处于前台活跃状态时也可能收到新的外部激活请求。
+
+## 注册原生交付入口
+
+| 平台 | 应用负责的原生配置 |
+| --- | --- |
+| Windows | URL 协议或文件关联，以及本地通知身份。`RegisterUrlScheme` 与 `RegisterLocalNotifications` 是在入口显式调用的 API。 |
+| Android | 应用壳中的 Intent Filter、MIME 类型、Activity 导出规则与 URI 授权。 |
+| iOS / macOS | URL/文档类型声明以及平台文件访问规则。 |
+| Web | `BrowserNavigationStack` 负责地址与历史路由；Web 宿主负责激活与页面可见性事件投递。 |
+
+应用层回调不会自动向操作系统注册文件关联或 URL Scheme。在测试外部唤起前，请先查阅对应[平台指南](/zh-cn/docs/platforms/)与[本地通知](/zh-cn/docs/guides/local-notifications/)。
+
+## 在业务上下文中请求权限
+
+捕获 `ApplicationHandle` 与任务作用域，在对应功能的用户操作中请求具体权限，并补充所需的平台声明。权限请求与跳转系统设置会绑定原发起窗口的展示端点，端点失效时返回不可用。
+
+从系统设置返回后应重新检查授权状态。详见[权限请求示例](/zh-cn/docs/reference/app/#permission-requests)与[应用与窗口](/zh-cn/docs/guides/application-and-windows/)。

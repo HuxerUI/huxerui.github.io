@@ -1,0 +1,38 @@
+---
+title: Web
+description: 使用 Emscripten 将 HuxerUI 应用编译为 WebAssembly。
+sidebar:
+  order: 7
+---
+
+Web 端使用 Emscripten 将 HuxerUI 静态 SDK 库链接为 WebAssembly 应用。
+
+```bash
+huxerui setup web
+huxerui run web
+```
+
+浏览器 `UiWindow` 负责动画帧调度、Canvas 渲染呈现、DOM 输入与 IME 转换、基于浏览器网络的 HTTP、文件能力、激活事件与页面可见性生命周期。
+当前固定版本尚未将共享语义树映射为无障碍 DOM 树；渲染 Canvas 与隐藏文本输入元素标记为 `aria-hidden`。
+
+使用 `<huxerui/web/navigation.h>` 中的 `BrowserNavigationStack`，可通过应用编解码器将强类型 `NavigationPath<Route>` 与浏览器 URL 及前进/后退历史同步。基于 DOM 的平台视图通过 `<huxerui/web/platform_registry.h>` 注册，浏览器外部纹理源使用 `<huxerui/web/external_texture.h>`。
+
+网络同源、文件访问、剪贴板权限、媒体自动播放及外部资源受浏览器安全策略约束。Web 构建不能依赖原生文件系统路径或无限制的同步 I/O。
+
+官网 CI 会针对当前固定版本编译所有公开 Web 示例，但浏览器权限与辅助技术行为仍需在目标浏览器环境中单独测试。
+
+## 系统能力边界
+
+浏览器选取的文件引用使用异步流。对于可写持久化本地路径，请使用异步写入并关闭，以确保浏览器存储完成同步。仅当本地路径无需异步持久化时，才可用可写随机访问流。
+
+异步[剪贴板操作](/zh-cn/docs/reference/text-and-input/#clipboard)在安全上下文中支持文本、HTML 与 PNG。请在用户交互回调中发起请求，并处理拒绝或不支持的结果。剪贴板文件列表不可用。
+
+浏览器权限查询在支持环境下覆盖相机、麦克风与定位；对应权限弹窗由浏览器采集 API 触发。浏览器通知授权可在活跃用户手势中请求。HuxerUI 本地通知投递与 `BufferReference` 负载桥接目前不可用。
+
+共享用法与平台配置见[本地通知](/zh-cn/docs/guides/local-notifications/)，完整契约见[系统能力 API](/zh-cn/docs/reference/system/)。
+
+## 应用与窗口归属
+
+应用 `Runtime` 在各 UI 挂载间共享服务、普通任务与可观察 `State`。每个 `UiWindow` 独立持有组合树、焦点、图层与浮层展示。浏览器后端不提供编程式原生 `OpenWindow`，独立演示页面各自作为独立应用运行，详见[应用与窗口](/zh-cn/docs/guides/application-and-windows/)。
+
+系统主题偏好为窗口级状态，通过 `UseSystemThemeBrightness` 观察。自定义字体族保留应用提供的静态字体数据；涉及多语言文本时，请实测字体回退和系统文本缩放效果。原生运行时与真机验证独立于官网契约检查。

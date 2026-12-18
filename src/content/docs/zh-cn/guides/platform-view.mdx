@@ -1,0 +1,61 @@
+---
+title: PlatformView
+description: 在保留 HuxerUI 布局与强类型事件契约的前提下嵌入原生平台控件。
+---
+
+`PlatformView` 用于在界面中嵌入已注册的原生平台控件。应用传入强类型、支持相等比较的属性并绑定强类型事件，平台适配层通过应用钩子安装对应的工厂实现。
+
+## 保持受控状态
+
+```cpp fragment
+PlatformView("video_player", PlayerProperties{source, playing})
+    .On<PlaybackChanged>([playing](bool next) {
+      playing = next;
+    })
+```
+
+运行时负责测量与摆放平台视图槽位；适配层按节点挂载生命周期创建、更新、显示、隐藏与销毁原生控件。平台视图不应变成第二套状态系统：权威状态仍归应用持有，属性变更通过重组下发。
+
+属性结构体描述当前组合期望的完整原生状态；
+事件则通过强类型 HuxerUI 事件键向应用请求变更。
+
+## 注册强类型工厂
+
+在首次组合之前调用 `ApplicationContext::RegisterPlatformView<Properties>(name, factory)`。包含目标平台的 `platform_registry.h` 头文件，其 `PlatformViewFactory<Properties, Instance>` 负责持有保留实例状态、提供稳定原生视图、应用属性更新并释放资源。可选的第三个 `Controller` 类型参数用于挂载期连接与断开控制操作。
+
+C++ 原生工厂的属性直接保持强类型，只有 Java / JavaScript 桥接工厂需要编解码负载。平台事件键声明完整函数签名与稳定 `Name`，调用 `.On<Key>()` 即可直接绑定，无需额外维护事件清单。
+
+## 遵循挂载生命周期
+
+已注册工厂会为每个兼容的已挂载节点创建一个原生对象。
+重组触发属性更新；临时隐藏不代表销毁；节点卸载时才释放原生对象并断开事件连接。
+
+不要在临时 `View` 中缓存平台句柄，也不要在强类型注册边界之外使用自定义解析回调。
+
+挂载与更新是两项独立契约：
+工厂应只为兼容节点创建一次原生对象，而每次属性更新都必须能够将该对象调整到完整的声明态。
+不要在属性中编码“切换（toggle）”这类命令式意图，而应直接传递目标 `playing`、`selected` 或 `text` 值。
+
+当原生控件内部操作改变了受控属性时，应发出强类型事件并等待应用状态提供下一次属性值。
+避免让原生私有模型与 HuxerUI 状态各自独立修改，否则重组或状态恢复后二者会出现分歧。
+
+## 了解各端合成限制
+
+不同后端的原生合成方式存在差异。Android、Apple 与 Web 可接入各自的平台视图层级；Windows 当前使用单一 HuxerUI 渲染表面配合 HWND 布局切片，因此在重叠遮挡和几何变换上限制更严。依赖裁剪、透明度、旋转或跨层交错前，请先阅读对应平台指南。
+
+布局计算始终保持在共享逻辑坐标系中，
+由各平台适配层在边界处转换位置、可见性、裁剪与输入。
+
+务必在每个目标后端上实测产品实际用到的遮挡与叠加场景，
+至少覆盖窗口缩放、滚动、临时隐藏、卸载重建、焦点切换、键盘/IME 行为、无障碍，以及位于平台槽位前方与后方的 HuxerUI 浮层。
+只有当依赖该特性的组件明确记录了差异时，平台表现差异才可接受。
+
+## 嵌入 GTK 控件
+
+在 Linux 上，包含 `<huxerui/linux/platform_registry.h>` 并在应用钩子中注册 `linux::PlatformViewFactory<Properties, Instance>`。工厂接收借用的 `GtkWindow*`。保留实例中需对未挂载父容器的 `GtkWidget`（如 `GtkEntry`）持有强 GObject 引用，由 HuxerUI 负责挂载、定位与显隐控制。自带独立 `GdkSurface` 的控件（如 `GtkWindow`）不能作为嵌入根节点。
+
+控件创建、属性更新、GTK 信号投递与释放均须保持在应用线程执行。[Linux 文本输入框示例](https://github.com/HuxerUI/HuxerUI/blob/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/platform_view/platform_text_field_linux.cpp) 演示了如何接入受控文本值并避免属性更新时回环触发编辑事件。
+
+## 选择 PlatformView 还是 ExternalTexture
+
+如果集成目标只是展示动态变化的像素画面，且希望由 HuxerUI 保留输入与合成控制权，优先使用 [ExternalTexture](/zh-cn/docs/guides/external-texture/)。组件详情见 [PlatformView 组件](/zh-cn/docs/components/platform-view/)，无界面原生服务见 [PlatformModule](/zh-cn/docs/guides/platform-module/)。

@@ -1,0 +1,147 @@
+---
+title: 本地通知
+description: 请求通知授权、提交系统本地通知，并通过应用激活处理通知点击。
+---
+
+当信息在当前窗口之外依然有价值、需要由操作系统触达用户时，使用本地通知。运行中的界面内提示请使用 [Toast 或 SnackBar](/zh-cn/docs/guides/presentation/)。本套 API 不提供远程推送注册，也不是后台常驻执行服务。
+
+## 在上下文中请求授权并发送通知
+
+在组合阶段获取通知句柄，在用户操作后请求授权，并同时检查能力标记与操作返回状态。`Permission::Notifications` 管理应用级通知授权，而通知句柄另行报告系统投递能力。在 Android 上，创建并启用通知渠道是独立的投递前提。
+
+```cpp compile="local-notification"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+Task<void> NotifyReady(LocalNotificationHandle notifications, State<std::string> status) {
+  if (!notifications.Capabilities().can_show) {
+    status = "Notifications are unavailable";
+    co_return;
+  }
+  const auto permission = co_await notifications.RequestAuthorizationAsync();
+  if (permission != PermissionStatus::Granted && permission != PermissionStatus::Provisional) {
+    status = "Notification permission was not granted";
+    co_return;
+  }
+  const auto result = co_await notifications.ShowAsync({
+      .identifier = "export-ready",
+      .title = "Export ready",
+      .body = "Your document is ready to open.",
+  });
+  switch (result) {
+    case LocalNotificationOperationStatus::Accepted: status = "Submitted to the system"; break;
+    case LocalNotificationOperationStatus::Unauthorized: status = "Permission is no longer available"; break;
+    case LocalNotificationOperationStatus::Unavailable: status = "Notification setup is unavailable"; break;
+    case LocalNotificationOperationStatus::Failed: status = "Could not submit the notification"; break;
+  }
+}
+
+[[huxerui::composable]]
+View NotifyButton() {
+  auto notifications = UseApplication().LocalNotifications();
+  auto tasks = UseTaskScope();
+  auto status = UseState(std::string{});
+  return Column {
+    Button("Notify when ready").OnClick([notifications, tasks, status] {
+      tasks.Launch(NotifyReady(notifications, status));
+    }),
+    Text(status),
+  }.With(Spacing(8.0F));
+}
+```
+
+以上共享代码可在所有平台编译，但真实投递还需要完成下文的原生宿主配置。`Accepted` 仅表示系统已受理，不保证横幅一定弹出：专注模式、权限和系统策略都可能抑制展示。权限或系统设置变动后应重新检查，不要无限期缓存授权状态。
+
+## 定时调度与取消
+
+为每条逻辑通知分配稳定的业务标识符。用相同标识符调用 `ShowAsync` 会替换待发和已送达的通知；调用 `ScheduleAsync` 仅替换待发请求。若希望两条通知共存，请使用不同标识符。
+
+```cpp compile="notification-reminder"
+#include <huxerui/huxerui.h>
+#include <chrono>
+
+using namespace huxerui;
+
+Task<LocalNotificationOperationStatus> RemindLater(LocalNotificationHandle notifications) {
+  if (!notifications.Capabilities().can_schedule) {
+    co_return LocalNotificationOperationStatus::Unavailable;
+  }
+  co_return co_await notifications.ScheduleAsync(
+      {.identifier = "review-reminder", .title = "Review your draft", .body = "Your notes are waiting."},
+      std::chrono::system_clock::now() + std::chrono::minutes(15));
+}
+
+Task<LocalNotificationOperationStatus> CancelReminder(LocalNotificationHandle notifications) {
+  co_return co_await notifications.CancelAsync("review-reminder");
+}
+```
+
+请在获授权后从归属的 `TaskScope` 启动这些任务。定时调度采用绝对系统时钟时刻，而非本地日历循环规则。已受理的定时请求可以跨进程存活，但系统不保证精确触发时刻或重启后必达。取消提交用的 `Task` 不等于调用 `CancelAsync`：已被系统受理的通知仍可能保留。
+
+## 处理通知点击激活
+
+在 `application_hooks` 中安装应用级处理策略，确保早于排队的激活事件投递。通知点击即使冷启动了应用进程也会进入 `OnActivation`，不要只依赖 `StartupActivation`。
+
+```cpp compile="notification-activation"
+#include <huxerui/huxerui.h>
+#include <memory>
+
+using namespace huxerui;
+
+struct NotificationModel {
+  State<std::string> message{std::string{"No notification opened"}};
+};
+
+void InstallNotificationPolicy(ApplicationContext& context) {
+  auto model = std::make_shared<NotificationModel>();
+  context.Provide(model);
+  context.OnActivation([model](ApplicationActivation activation) {
+    if (const auto* notification = std::get_if<NotificationActivation>(&activation)) {
+      if (notification->identifier == "export-ready") {
+        model->message = "Open the current export from application storage";
+      }
+    }
+  });
+}
+
+View App() {
+  return Text(UseService<NotificationModel>()->message);
+}
+
+const Application application{App, {.application_hooks = {InstallNotificationPolicy}}};
+```
+
+如需深链跳转，可随通知提交一个包含文档标识符的自有 `PlatformPayload` 对象，在修改强类型 `NavigationPath` 前重新校验。不要在载荷里放入 `FileReference`、外部纹理、保留缓冲区、敏感凭据，也不要默认原用户会话仍有效。收到的载荷只是提交时的历史快照。该激活仅响应通知主体点击，不涵盖划掉通知或自定义操作按钮。
+
+## 配置平台宿主壳
+
+| 平台 | 必需配置与限制 |
+| --- | --- |
+| Windows | 在 `RunApplication` 之前调用 `RegisterLocalNotifications`，传入应用自有的 ID、显示名称和稳定 CLSID。配置后支持默认通知、定时、取消与激活；提供可选 XML 提供方可启用模板。Windows 7 兼容模式不可用。 |
+| macOS | 使用 User Notifications 授权流程。支持默认展示、定时、取消与主激活；不支持自定义模板。 |
+| Android | API 26+ 需创建通知渠道，API 33+ 需声明通知权限，并在 Manifest 中配置渠道 ID 与小图标元数据。持久定时通知需要显式声明非导出的 `HuxerUILocalNotificationReceiver`。 |
+| iOS | 使用 User Notifications 授权。内嵌 Notification Content Extension 可提供模板类别；展开界面归属扩展进程，而非 HuxerUI 组件树。 |
+| Linux / Web | 当前本地通知宿主能力不可用。请提供应用内替代提示，不要假装系统已受理投递。 |
+
+在自有入口函数的 Windows 应用中，进入事件循环前先注册通知。请将示例中的 ID 与 GUID 替换为产品自有的稳定值：
+
+```cpp compile="notification-windows-entry"
+#include <huxerui/huxerui.h>
+
+#if defined(_WIN32)
+int StartDesktopApplication() {
+  huxerui::windows::RegisterLocalNotifications(
+      "Example.Notes", "Example Notes", "{9c4cfa32-15bf-4ae5-8d49-cc855ff7c4f2}");
+  return huxerui::RunApplication();
+}
+#endif
+```
+
+从自有入口调用该函数替代直接调用 `RunApplication`；若平台壳已经拥有入口函数，不要再添加第二个入口。注册失败会抛出异常，应按启动/配置错误处理。正常退出时保留注册信息，以便后续点击通知能重新拉起可执行文件。
+
+在 Android 上，Manifest 元数据键为 `org.huxerui.local_notification.channel_id` 和 `org.huxerui.local_notification.small_icon`。应用需自行创建对应名称的渠道，配置渠道不等于获得通知权限。定时调度是非精确的，也不承诺设备重启后存活。在 API 24+ 上，实现 `HuxerUILocalNotificationLayoutProvider` 的 `Application` 可为支持的模板标识符返回新的 `RemoteViews`。
+
+在 iOS 上，扩展声明 `UNNotificationExtensionCategory`，并通过 iOS 平台注册表头文件中的 `HUXGetLocalNotificationData` 读取提交的数据；常规横幅仍由系统控制。在 Windows 上，仅当你的 `LocalNotificationTemplateProvider` 支持对应标识符时才使用 `TemplateNotificationPresentation`；通知操作按钮与原地进度更新暂未实现。
+
+完整宿主配置与源码见 [local_notification 示例](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/local_notification)，校验规则、限制与注册清理见 [System API](/zh-cn/docs/reference/system/)。系统本地通知无法通过浏览器内模拟真实演示。

@@ -1,0 +1,347 @@
+---
+title: 扩展机制
+description: 按最小必要边界选择组合、自定义布局、保留式节点扩展、绘制命令与平台集成方案。
+---
+
+HuxerUI 不要求继承庞大的控件基类或维护全局插件注册表。
+自定义扩展直接参与框架内置的组合、协调、布局、交互、绘制与平台边界。
+始终先从普通函数组合开始，只有在状态归属或能力确实不同时才向外一层扩展。
+
+## 从普通函数组合开始
+
+返回 `View` 的普通 C++ 函数是默认扩展方式：
+
+```cpp fragment
+View LabeledValue(std::string_view label, std::string_view value) {
+  return Row {
+    Text(label),
+    Spacer(),
+    Text(value),
+  }.With(CrossAlign(CrossAxisAlignment::Center));
+}
+```
+
+仅当可复用组件需要自有局部状态、局部事件通道或独立重组边界时，才标注 `[[huxerui::composable]]`。
+应用持有的业务值保持受控模式：接收当前值，并通过强类型事件向所有者请求更新。
+
+当可复用的声明式数据改变已有节点行为时，使用现有属性修饰符；
+当数据是供父布局读取的子节点元数据时，使用 `LayoutValue<Key>`。
+这两种方式都不需要引入包装组件或上下文对象。
+
+如果需要一个可复用的修饰符组合，用来汇总多个现有修饰符或在视图编译阶段读取继承的 `Environment` 值（如 `ThemeSpec`），声明一个可复制结构体并实现 `void Configure(ModifierContext&) const`：
+
+```cpp compile="configurable-modifier"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+struct SurfaceCard {
+  float radius = 12.0F;
+
+  void Configure(ModifierContext& context) const {
+    const auto& theme = context.GetEnvironment<ThemeSpec>();
+    context.Apply(
+        Padding(theme.spacing.medium),
+        Background(theme.colors.surface_container_low),
+        Border(theme.colors.outline, 1.0F),
+        CornerRadius(radius)
+    );
+  }
+};
+
+View CardSection() {
+  return Text("Summary").With(SurfaceCard{});
+}
+```
+
+`ModifierContext::Apply(...)` 会按从左到右的顺序，在 `With(...)` 中当前修饰符所在位置展开；`GetEnvironment<T>()` 会让当前编译作用域订阅对应环境值，主题或环境变化时自动重编译该节点。如果还需要节点级保留状态，同一修饰符结构体可以同时提供 `Configure(ModifierContext&) const` 与派生自 `NodeExtension` 的嵌套 `Extension`。
+
+## 使用 `Layout` 定义测量与摆放策略
+
+当新抽象是一套可复用的测量与摆放算法时，继承 `Layout<Derived>`。
+布局策略只通过 `LayoutContext` 测量子节点，遵守传入的 `Constraints`，并在局部坐标系中摆放子节点。
+
+下面这个完整自动换行布局直接复用通用的 `Spacing` 修饰符，而不再另造一套间距 API：
+
+```cpp compile="custom-layout-extension"
+#include <huxerui/huxerui.h>
+
+#include <algorithm>
+
+using namespace huxerui;
+
+class WrapLayout final : public Layout<WrapLayout> {
+public:
+  using Layout::Layout;
+
+  static LayoutResult Measure(LayoutContext& context, ViewNode& node, Constraints constraints) {
+    LayoutResult result;
+    float x = 0.0F;
+    float y = 0.0F;
+    float line_height = 0.0F;
+    float measured_width = 0.0F;
+
+    for (ViewNode& child : node.Children()) {
+      const Size size = context.Measure(child, constraints.Loose());
+      if (x > 0.0F && x + size.width > constraints.max_width) {
+        measured_width = std::max(measured_width, x - node.Spacing());
+        x = 0.0F;
+        y += line_height + node.Spacing();
+        line_height = 0.0F;
+      }
+      result.Place(child, {x, y});
+      x += size.width + node.Spacing();
+      line_height = std::max(line_height, size.height);
+    }
+
+    if (x > 0.0F) {
+      measured_width = std::max(measured_width, x - node.Spacing());
+    }
+    return result.SetSize(constraints.Constrain({measured_width, y + line_height}));
+  }
+};
+
+View App() {
+  return WrapLayout {
+    Button("Build"),
+    Button("Test"),
+    Button("Package"),
+  }.With(Spacing(8.0F), Padding(24.0F));
+}
+
+const Application application{App};
+```
+
+自定义布局绝不能跨协调周期保存子节点引用。
+键控身份、裁剪、命中测试、滚动和已挂载节点生命周期均继续由 `UiWindow` 统一负责。
+只要 `Row`、`Column`、`Stack` 与 `Flow` 组合已能表达布局需求，就优先使用内置容器。
+
+仅在面对大数据集或无界数据且需要全新可见区算法时，才继承 `VirtualLayout<Derived>`。
+布局策略决定需要实例化哪些范围及如何摆放，`UiWindow` 负责实例化与回收。
+优先试用 `VirtualList` 与 `VirtualGrid`，数据可能重排时务必指定稳定语义 key。
+
+## 二维虚拟化
+
+对于大型数据表格或地图网格，继承 `VirtualLayout<Derived>` 并在构造函数中调用 `EnableBothAxes()`，同时为布局提供有限的宽和高。[virtual_table 示例源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/virtual_table) 展示了 10,000 行 × 100 列的表格，仅按当前可见行列区间按需实例化单元格。
+
+- 读取 `context.Viewport()` 获取内容坐标系中的可见矩形，换算出可见行列范围，只对该范围及预加载缓冲区调用 `context.Item(index)`。
+- 分别上报视口尺寸与完整内容尺寸；测量每个已实例化单元格并摆放到逻辑内容坐标，同时为集合语义提供逻辑行号与列号。
+- 为每个滚动轴绑定一个 `ScrollController`。实现 `ItemBounds` 使控制器能依据已知或估算矩形对齐尚未实例化的条目；尺寸测量或屏幕密度变化后可用 `SetScrollOffset(Axis, offset)` 维持滚动锚点。
+
+布局策略负责逻辑索引与摆放，单元格工厂与测量在试探性测量轮次中应保持可重复；运行时负责挂载、裁剪与滚动交互。详见 [Virtual layout API](/zh-cn/docs/reference/layout/#virtual-layout)。
+
+## 使用 `NodeExtension` 保留节点级行为
+
+保留式修饰符会为每个已挂载节点附加一个 `NodeExtension` 实例。
+当行为需要跨越兼容重组保持状态、又不属于应用业务数据时（如手势识别器、动画时钟、观测令牌、文本输入客户端、语义贡献者或绘制特效），这就是正确边界。
+
+公开模式包含两部分：
+
+```cpp fragment
+struct ActivityPulse;
+
+class ActivityPulseExtension final : public NodeExtension {
+public:
+  ActivityPulseExtension(ViewNode&, const ActivityPulse& pulse);
+  void Update(ViewNode&, const ActivityPulse& pulse);
+  FrameResult OnFrame(ViewNode&, const FrameInfo& frame) override;
+  void PaintAboveContent(const ViewNode&, PaintContext& context) const override;
+
+private:
+  Color color_;
+  float phase_ = 0.0F;
+};
+
+struct ActivityPulse {
+  using Extension = ActivityPulseExtension;
+
+  Color color;
+  bool operator==(const ActivityPulse&) const = default;
+};
+```
+
+构造函数初始化保留状态，`Update` 应用新的声明式配置而不重置兼容的内部状态。
+`OnFrame` 返回 `FrameResult`，指示是否需要请求下一帧（`needs_frame` / `wake_after`）以及可选的 `presentation_transform`（`Transform2D`，叠加在先前修饰符之后、布局偏移之前）。返回更新后的 `presentation_transform` 会同步移动绘制、命中测试和无障碍语义边界，而无需重新录制未变化的绘制命令；动效落稳后继续返回最终变换。如果保留状态改变了已录制的绘制命令，在返回前调用受保护的 `InvalidatePaint(...)`。
+通过 `PaintBehindContent` 或 `PaintAboveContent` 执行绘制，不要在扩展内直接修改组件树。
+
+不要保存裸指针 `ViewNode*`，不要通过平台回调自行请求帧调度，也不要在 `UiWindow` 中硬编码具体扩展分支。
+只覆写行为实际需要的 `NodeExtension` 能力；语义输出变化时单独触发语义失效。
+
+下面给出一个完整的纯绘制保留式修饰符。常规界面边框直接使用 `Border` 即可，该简短示例用于演示扩展生命周期而无需额外调度器或包装节点：
+
+```cpp compile="retained-extension"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+struct DiagnosticOutline {
+  class Extension;
+  Color color = Color::Rgb(190, 40, 40);
+  bool operator==(const DiagnosticOutline&) const = default;
+};
+
+class DiagnosticOutline::Extension final : public NodeExtension {
+public:
+  Extension(ViewNode& node, const DiagnosticOutline& value) { Update(node, value); }
+
+  void Update(ViewNode&, const DiagnosticOutline& value) {
+    color_ = value.color;
+    InvalidatePaint();
+  }
+
+  void PaintAboveContent(const ViewNode& node, PaintContext& paint) const override {
+    paint.DrawBorder(node.Bounds(), color_, StrokeStyle{.width = 1.0F});
+  }
+
+private:
+  Color color_;
+};
+
+View OutlinedContent() {
+  return Text("Measured content").With(Padding(12.0F), DiagnosticOutline{});
+}
+```
+
+`ViewNode::Bounds()` 是包含已解析内边距的节点局部矩形；`ContentBounds()` 扣除内边距但不扣除边框；`PresentationBounds()` 是窗口空间的轴对齐包围盒，不等同于可见裁剪区。绘制与命中测试请使用对应的坐标系，仅在回调作用域内借用 `ViewNode`。
+
+## 构建自定义文本编辑器
+
+常规受控文本输入优先使用 [TextField](/zh-cn/docs/components/text-field/)。需要富文本段落和自定义选区的文档编辑器可自行持有文档模型，并使用 `TextLayout` 提供交互几何查询。
+
+按当前文本、排版样式和约束宽度调用 `CreateTextLayout` 准备段落快照，用同一份快照完成 `PaintContext::DrawText` 绘制以及同一坐标系内的命中测试、光标与选区查询。将文档偏移与段落局部 UTF-16 偏移分开维护，并在输入变化时重建排版快照。
+
+[custom_editor 示例源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/custom_editor) 展示了如何将 `TextLayout` 与保留式 `TextInputClient` 连接起来。编辑器持有编辑内容、选区、撤销栈与输入法组合态，平台文本输入通路通过该客户端投递带会话标识的 IME 命令。保持绘制回调只读，并在 UI 线程保留排版快照。
+
+应用自定义剪贴板行为见 [TextInputClient 编辑操作](/zh-cn/docs/reference/text-and-input/#clipboard)（包含 Web 端保持用户激活上下文的要求）。
+
+交互几何查询见[文本与输入 API](/zh-cn/docs/reference/text-and-input/#lay-out-a-paragraph-for-interaction)，段落内联占位对象绘制见[绘制已排版段落示例](/zh-cn/docs/reference/paint/#draw-a-laid-out-paragraph)。
+
+## 用强类型事件输出语义变化
+
+当组合控件需要输出可复用的语义事件时，定义事件键类型：
+
+```cpp fragment
+struct RatingChanged : Event<void(int)> {};
+
+[[huxerui::composable]]
+View Rating(int value) {
+  return Row {
+    Button("Lower").OnClick([events = UseEvents(), value] { events.Emit<RatingChanged>(value - 1); }),
+    Text::Format("{}", value),
+    Button("Raise").OnClick([events = UseEvents(), value] { events.Emit<RatingChanged>(value + 1); }),
+  };
+}
+
+Rating(rating).On<RatingChanged>([rating](int next) {
+  rating = next;
+});
+```
+
+事件键类型本身即事件身份。
+既然 `.On<Key>()` 已经表达了输出，就不要再新增平行回调参数，也不要把当前受控值藏在组件内部。
+
+## 共享继承配置与窗口服务
+
+后代在组合期间读取的分层配置使用 `Environment` 键；由主题组件共享的视觉策略使用 `Theme`。
+二者用于数据传播，不负责持有可变服务，也不应替代显式必需的函数参数。
+
+每个窗口需要唯一权威保留对象时，安装窗口服务。下例在窗口生命周期内保存最后一次应用的文档正文；编辑器自身持有草稿 `State` 并显式提交到服务（该内存示例不执行磁盘保存）：
+
+```cpp compile="root-service-installation"
+#include <huxerui/huxerui.h>
+
+#include <memory>
+#include <string>
+
+using namespace huxerui;
+
+struct DocumentSession {
+  std::string saved_text = "Untitled document";
+};
+
+AppOptions Options() {
+  AppOptions options;
+  options.window_hooks.push_back([](WindowContext& root) {
+    root.Provide(std::make_shared<DocumentSession>());
+  });
+  return options;
+}
+
+[[huxerui::composable]]
+View DocumentEditor() {
+  auto document = UseService<DocumentSession>();
+  auto draft = UseState(TextEditingValue::FromText(document->saved_text));
+  return Column {
+    TextField(draft)
+        .Label("Document")
+        .OnChanged([draft](const TextEditingValue& next) { draft = next; }),
+    Button("Apply to session").OnClick([document, draft] {
+      document->saved_text = draft->text;
+    }),
+  }.With(Spacing(8.0F));
+}
+
+View App() {
+  return DocumentEditor();
+}
+
+const Application application{App, Options()};
+```
+
+当对象生命周期绑定单个 `UiWindow` 且需要跨多个作用域协调操作时，选用窗口服务；
+普通状态、主题值与组件参数仍应留在组合或 Environment 中。
+
+`Provide` 会拒绝空指针以及重复注册同一服务类型。`UseService<T>()` 找不到精确匹配类型时会失败，不会查找派生类也不会自动构造。在单一局部表单里优先使用 `UseState` 并显式传参，仅在确实需要窗口级协调时再注册窗口服务。
+
+普通服务字段不会自动触发观察更新：仅仅改写 `saved_text` 不会刷新另一个已打开的编辑器。需要实时联动时应使用显式可观察契约，例如在 `application_hooks` 中创建跨窗口共享的 `State`，或在窗口模型中持有 `State` 并由所有者控制释放时机。
+
+## 扩展渲染层或平台边界
+
+`Canvas` 与现有的 `PaintCommand` 变体已经覆盖绝大多数自定义图形需求。
+新增 `PaintCommand` 属于跨平台渲染契约变更：它必须只包含不可变平台无关数据，并在每一个受支持的渲染后端中实现。
+只有当路径、图片、文本 Run、变换、裁剪、透明度与阴影都无法正确高效地表达该图形操作时，才应扩展绘制命令。
+
+原生平台集成划分为三条清晰边界：
+
+| 需求 | 边界 | 所有者 |
+| --- | --- | --- |
+| 调用平台 SDK 服务，不嵌入原生控件 | `PlatformModule` | 声明为应用级或窗口级宿主的平台模块实例 |
+| 在 HuxerUI 布局中放置真实原生控件 | `PlatformView` | 平台视图控制器与适配层 |
+| 展示生产者持有的 GPU 或媒体像素帧 | `ExternalTexture` | 帧生产者与平台纹理表面 |
+
+不要把 `NodeExtension` 当作绕过边界持有原生句柄的后门；
+也不要用 `PlatformModule` 模拟嵌入式控件，或为没有原生视觉表面的操作使用 `PlatformView`。
+
+## 优先选择最窄的扩展边界
+
+| 需求 | 推荐扩展方式 |
+| --- | --- |
+| 复用现有组件拼装界面 | 返回 `View` 的普通函数 |
+| 局部状态或独立重组身份 | 标注 `[[huxerui::composable]]` 的组件函数 |
+| 复用框架已有节点属性 | 现有属性修饰符 |
+| 复用修饰符组合或读取主题的预设 | 可配置修饰符（`Configure(ModifierContext&) const`） |
+| 仅由父布局读取的子节点元数据 | `LayoutValue<Key>` |
+| 新的测量与摆放策略 | `Layout<Derived>` |
+| 新的可见窗口数据几何算法 | `VirtualLayout<Derived>` |
+| 单节点保留式生命周期行为 | 保留式修饰符与 `NodeExtension` |
+| 强类型语义输出 | 事件键与 `.On<Key>()` |
+| 沿树向下传播的配置 | `Environment` 或 `Theme` |
+| 单窗口权威保留能力 | 窗口级根服务 |
+| 新的平台无关绘制原语 | `PaintCommand` |
+| 原生 SDK 能力 | `PlatformModule` |
+| 嵌入原生控件 | `PlatformView` |
+
+如果有两行看起来都合适，从更靠前、更窄的那一行开始。
+仅当所有权、生命周期或原生平台行为无法在当前层正确表达时，再向外推进一层。
+新增 `PaintCommand` 变体与底层内置属性描述符属于框架扩展工作，表中其余各项均已在当前固定版本向应用开放公开接口。
+
+## 相关文档
+
+- [DSL 基础](/zh-cn/docs/dsl/fundamentals/)
+- [状态与重组](/zh-cn/docs/dsl/state-and-recomposition/)
+- [事件与交互](/zh-cn/docs/dsl/events-and-interaction/)
+- [布局与约束](/zh-cn/docs/layout/)
+- [修饰符](/zh-cn/docs/dsl/modifiers/)
+- [PlatformModule](/zh-cn/docs/guides/platform-module/)
+- [PlatformView](/zh-cn/docs/guides/platform-view/)
+- [画布、绘制与矢量](/zh-cn/docs/guides/graphics/)
