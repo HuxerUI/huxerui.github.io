@@ -1,11 +1,99 @@
 ---
 title: Installation
-description: Install the HuxerUI SDK and verify the platform tools needed by your application.
+description: Install the HuxerUI SDK, set up IDE plugins, and verify the platform tools needed by your application.
 sidebar:
   order: 1
 ---
 
 HuxerUI ships as a relocatable SDK with the `huxerui` command-line tool, CMake packages, host code generators, built-in resources, and packaged platform artifacts.
+
+## Install the SDK
+
+Install the SDK for your **development host**. When targeting Android from a desktop, use the desktop SDK. The Android `arm64-v8a` archive runs the CLI in Termux.
+
+The remote installers select the latest published release by default (currently **0.8.0**).
+
+**Windows PowerShell**
+
+```powershell
+irm https://github.com/HuxerUI/HuxerUI/releases/latest/download/install.ps1 | iex
+```
+
+To build applications compatible with Windows 7 SP1 (with Platform Update), install the Windows 7 compatibility SDK (`huxerui-sdk-0.8.0-windows-win7-x86_64.zip`, static CRT `/MT` with YY-Thunks):
+
+```powershell
+& ([scriptblock]::Create((irm https://github.com/HuxerUI/HuxerUI/releases/latest/download/install.ps1))) -Win7
+```
+
+**macOS, Linux, and Android (Termux)**
+
+```bash
+curl -fsSL https://github.com/HuxerUI/HuxerUI/releases/latest/download/install.sh | sh
+```
+
+On Linux and Termux, the installer normally writes `HUXERUI_HOME` and the SDK path to `~/.bashrc` or `~/.zshrc`. On macOS it uses `~/.bash_profile` or `~/.zprofile`. Other shells default to `~/.profile`. Open a new terminal and check `huxerui --version`.
+
+On desktop hosts, you can also install the SDK through [xlings](https://github.com/d2learn/xlings) with `xlings install huxerui -y`.
+
+### Pin a version or install from an archive
+
+To review an installer script first or select an explicit release such as **0.8.0**, download it from [the v0.8.0 release](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.8.0) and run:
+
+```powershell
+.\install.ps1 -Version 0.8.0
+# Pass a separate -Prefix to keep the Windows 7 compatibility SDK alongside Windows 10+
+.\install.ps1 -Version 0.8.0 -Win7 -Prefix D:\Environment\HuxerUI-Win7
+```
+
+```bash
+sh install.sh --version 0.8.0
+```
+
+Each release archive from [Downloads](/downloads/) also bundles its platform installer (`install.cmd` and `install.ps1` on Windows; `install.sh` on macOS, Linux, and Android). Extract the archive and run the bundled installer with no arguments for the default prefix, pass a destination directory, or pass `.` to register the extracted directory in place.
+
+## IDE support
+
+Official editor plugins live in [IDE-Plugins](https://github.com/HuxerUI/IDE-Plugins). They work with an installed HuxerUI SDK or a source checkout, and can discover, install, and switch SDKs directly alongside CMake/mcpp project creation, multi-platform build/run/debug, `[[huxerui::composable]]` and resource completion, and live desktop `View` previews (SDK 0.6.0 or later with a desktop C++ toolchain).
+
+| IDE | Version | Install | Documentation |
+| --- | --- | --- | --- |
+| Visual Studio Code | 1.96+ | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=huxerui.huxerui) | [VS Code guide](https://github.com/HuxerUI/IDE-Plugins/blob/main/VSCode/README.md) |
+| CLion and Android Studio | CLion 2024.3+ / Android Studio 2024.3.1+ | Search **HuxerUI** in **Settings → Plugins → Marketplace** | [JetBrains guide](https://github.com/HuxerUI/IDE-Plugins/blob/main/JetBrains/README.md) |
+| Zed | 0.205+ | `zed: install dev extension` (or Zed Extensions once published) | [Zed guide](https://github.com/HuxerUI/IDE-Plugins/blob/main/Zed/README.md) |
+
+## Diagnose the environment
+
+Run the read-only doctor before creating or building an application:
+
+```bash
+huxerui doctor
+```
+
+Limit diagnosis to the platforms you plan to use:
+
+```bash
+huxerui doctor windows,web
+```
+
+`doctor` reports the selected SDK and missing external tools without installing or changing them. Use `setup` for supported platform prerequisites that the CLI can acquire:
+
+```bash
+huxerui setup android,web
+```
+
+## Select an SDK
+
+The CLI first honors an explicit `HUXERUI_HOME` and otherwise discovers the SDK relative to its own executable. Use `huxerui sdk list` and `huxerui sdk use 0.8.0` in a managed installation. Use `HUXERUI_HOME` to point the CLI at a manually extracted SDK, or `--sdk <path>` to select an SDK or source checkout for one build.
+
+```powershell
+$env:HUXERUI_HOME = "D:\Environment\HUXERUI"
+$env:Path = "$env:HUXERUI_HOME\bin;$env:Path"
+```
+
+```bash
+export HUXERUI_HOME=/opt/huxerui
+export PATH="$HUXERUI_HOME/bin:$PATH"
+```
 
 ## Requirements
 
@@ -15,31 +103,7 @@ For the CMake/SDK workflow, prepare:
 - CMake 3.20 or later.
 - The HuxerUI SDK for the current development host.
 
-Platform builds also require their platform SDK: Visual Studio on Windows, Xcode on Apple platforms, the Android SDK and NDK for Android, or Emscripten for Web.
-
-## Install the SDK
-
-Install the SDK for your **development host**. When targeting Android from a desktop, use the desktop archive. The Android arm64-v8a archive runs the CLI in Termux.
-
-The installers select the latest published release by default. To match this manual, use **0.8.0**. Download and review the appropriate installer from [the v0.8.0 release](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.8.0), then run it from the download directory.
-
-**Windows PowerShell**
-
-```powershell
-.\install.ps1 -Version 0.8.0
-```
-
-To build applications compatible with Windows 7 SP1 (with Platform Update), install the Windows 7 compatibility SDK (`huxerui-sdk-0.8.0-windows-win7-x86_64.zip`, static CRT `/MT` with YY-Thunks) using `.\install.ps1 -Version 0.8.0 -Win7` (pass a separate `-Prefix` to keep it alongside the default Windows 10+ SDK).
-
-**macOS, Linux, and Android (Termux)**
-
-```bash
-sh install.sh --version 0.8.0
-```
-
-On Linux and Termux, the installer normally writes `HUXERUI_HOME` and the SDK path to `~/.bashrc` or `~/.zshrc`. On macOS it uses `~/.bash_profile` or `~/.zprofile`. Other shells default to `~/.profile`. Open a new terminal and check `huxerui --version`.
-
-Each release archive from [Downloads](/downloads/) also bundles its platform installer (`install.cmd` and `install.ps1` on Windows; `install.sh` on macOS, Linux, and Android). Extract the archive and run the bundled installer with no arguments for the default prefix, pass a destination path, or pass `.` to register the extracted directory in place. On desktop hosts, `xlings install huxerui -y` is another installation option.
+Platform builds also require their platform SDK: Visual Studio on Windows, Xcode on Apple platforms, the Android SDK and NDK for Android, or Emscripten for Web. For a C++ modules project across desktop, mobile, or Web, see [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/), which provisions its own target toolchains and uses C++23 module templates.
 
 ## Build the documented revision
 
@@ -58,47 +122,9 @@ cmake --build build/huxerui --parallel 4
 cmake --install build/huxerui --prefix build/huxerui-install
 ```
 
-Point CMAKE_PREFIX_PATH to that install for a custom desktop CMake application, or use the source checkout directly through add_subdirectory as shown in [CMake integration](/docs/tooling/cmake/). A host install alone does not create Android/Web SDK artifacts.
+Point `CMAKE_PREFIX_PATH` to that install for a custom desktop CMake application, or use the source checkout directly through `add_subdirectory` as shown in [CMake integration](/docs/tooling/cmake/). A host install alone does not create Android/Web SDK artifacts.
 
-For a complete SDK, the source repository provides scripts/package_sdk.ps1 and scripts/package_sdk.sh. They build target artifacts and require a complete Android/Java/Emscripten environment; macOS packaging also builds iOS with Xcode. Keep their build/output under a build directory. They do not bootstrap missing SDKs.
-
-For a C++ modules project across desktop, mobile, or Web, see [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/), which provisions its own target toolchains and uses C++23 module templates.
-
-## Select an SDK
-
-The CLI first honors an explicit `HUXERUI_HOME` and otherwise discovers the SDK relative to its own executable.
-Use `huxerui sdk list` and `huxerui sdk use 0.8.0` in a managed installation. Use `HUXERUI_HOME` to point the CLI at a manually extracted SDK, or `--sdk <path>` to select an SDK or source checkout for one build.
-
-```powershell
-$env:HUXERUI_HOME = "D:\Environment\HuxerUI"
-$env:Path = "$env:HUXERUI_HOME\bin;$env:Path"
-```
-
-```bash
-export HUXERUI_HOME=/opt/huxerui
-export PATH="$HUXERUI_HOME/bin:$PATH"
-```
-
-## Diagnose the environment
-
-Run the read-only doctor before creating or building an application:
-
-```bash
-huxerui doctor
-```
-
-Limit diagnosis to the platforms you plan to use:
-
-```bash
-huxerui doctor windows,web
-```
-
-`doctor` reports the selected SDK and missing external tools without installing or changing them.
-Use `setup` for supported platform prerequisites that the CLI can acquire:
-
-```bash
-huxerui setup android,web
-```
+For a complete SDK, the source repository provides `scripts/package_sdk.ps1` and `scripts/package_sdk.sh`. They build target artifacts and require a complete Android/Java/Emscripten environment; macOS packaging also builds iOS with Xcode. Keep their build/output under a build directory. They do not bootstrap missing SDKs.
 
 ## Direct CMake consumers
 
@@ -109,18 +135,7 @@ find_package(HuxerUI CONFIG REQUIRED)
 target_link_libraries(my_target PRIVATE HuxerUI::huxerui_static)
 ```
 
-Use `HuxerUI::huxerui` when the host platform and package use the shared library form.
-Application projects should prefer `huxerui_add_app`, which also enables scope code generation and resource packaging.
-
-## IDE support
-
-Official editor plugins live in [IDE-Plugins](https://github.com/HuxerUI/IDE-Plugins). They work with either an installed HuxerUI SDK or a source checkout, providing CMake and mcpp project creation, SDK management, multi-platform build/run/debug, `[[huxerui::composable]]` and resource completion, and live desktop `View` previews (SDK 0.6.0 or later with a desktop C++ toolchain).
-
-| IDE | Version | Install | Documentation |
-| --- | --- | --- | --- |
-| Visual Studio Code | 1.96+ | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=huxerui.huxerui) | [VS Code guide](https://github.com/HuxerUI/IDE-Plugins/blob/main/VSCode/README.md) |
-| CLion and Android Studio | CLion 2024.3+ / Android Studio 2024.3.1+ | Search **HuxerUI** in **Settings → Plugins → Marketplace** | [JetBrains guide](https://github.com/HuxerUI/IDE-Plugins/blob/main/JetBrains/README.md) |
-| Zed | 0.205+ | `zed: install dev extension` (or Zed Extensions once published) | [Zed guide](https://github.com/HuxerUI/IDE-Plugins/blob/main/Zed/README.md) |
+Use `HuxerUI::huxerui` when the host platform and package use the shared library form. Application projects should prefer `huxerui_add_app`, which also enables scope code generation and resource packaging.
 
 ## Next
 
