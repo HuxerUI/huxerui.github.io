@@ -43,15 +43,15 @@ A key derives from a complete function signature, such as `Event<void(int)>` for
 
 ## Binding and emission
 
-`View::On<Key>(handler)` binds a callable compatible with `Key::Signature` to that view declaration.
-`UseEvents()` returns a copyable `EventEmitter`; `emitter.Emit<Key>(arguments...)` sends a component-owned event through the current scope.
+`View::On<EventKey>(handler)` binds a callable compatible with `EventKey::Signature` to that view declaration. For example, `ViewEvents::Click` takes a `void()` handler.
+`UseEvents()` returns a copyable `EventEmitter`. Call `emitter.Emit<EventKey>(arguments...)` to send a component-owned event through the current scope.
 `EventEmitter::IsConnected()` reports whether that scope still owns the event channel.
 
 ## Binding, lifetime, and coordinates
 
 Handlers are copied into the transient `View` declaration and reconciled with its mounted node.
 They run on the Runtime UI thread and remain installed only while that node or scope is mounted.
-`OnClick` is the built-in activation event and also installs default indication; use `On<Key>` for another typed semantic event.
+`OnClick` is the built-in activation event and also installs default indication. Use `On<EventKey>` for another typed semantic event.
 
 `ViewEvents::Pointer` and `ScrollInput` positions are window-local logical coordinates; scroll deltas are logical content-offset changes. `HoverEvent` provides both node-local `position` and `window_position`. Gesture payloads document their own coordinate spaces.
 Platform adapters convert platform pixels, screen coordinates, key identity, and modifiers before dispatch.

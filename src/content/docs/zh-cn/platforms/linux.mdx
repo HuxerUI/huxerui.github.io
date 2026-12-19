@@ -28,7 +28,9 @@ UI 操作保持在 GTK 主上下文中执行。`GtkIMContext` 负责组合输入
 
 ## Linux 分发打包
 
-`huxerui package linux` 默认生成 AppImage，可通过 `--format deb` 或 `--format rpm` 生成原生发行版安装包。若 mcpp 构建需要链接宿主发行版的共享 GTK 库而非 xlings 负载，请传入 `--sysroot path:/ --mode system`（见 [C++ 模块与 mcpp](/zh-cn/docs/tooling/cpp-modules-and-mcpp/#资源与打包)）。准备打包机前请查阅[各格式前置要求](/zh-cn/docs/tooling/cli/#打包分发产物)。
+`huxerui package linux` 默认生成 AppImage，可通过 `--format deb` 或 `--format rpm` 生成原生发行版安装包。准备打包机前请查阅[各格式前置要求](/zh-cn/docs/tooling/cli/#打包分发产物)。
+
+如果 mcpp 项目需要链接发行版提供的 GTK 共享库，请[直接调用 mcpp](/zh-cn/docs/tooling/cpp-modules-and-mcpp/#资源与打包)。HuxerUI CLI 不接受 mcpp 的 `--sysroot` 和 `--mode` 参数。
 
 目标发行版提供 glibc、ELF 加载器、系统 C++ 运行时、图形驱动以及桌面栈（GTK 4.14+、libepoxy、Pango、Cairo、GIO 和 libsoup 3）。AppImage 会打包应用及其插件所需的其他共享库——即便构建机的桌面栈也依赖这些库；而 DEB 和 RPM 则将桌面栈的传递依赖交由发行版包管理器解决。请在最低支持环境中构建发布包，核对输出的 `GLIBC`、`GLIBCXX` 与 `CXXABI` 版本，并在另一套发行版上解压测试 AppImage（`./MyApp.AppImage --appimage-extract` 后运行 `env -u LD_LIBRARY_PATH LD_BIND_NOW=1 ./squashfs-root/AppRun`，同时触发插件路径以验证插件共享库加载）。
 

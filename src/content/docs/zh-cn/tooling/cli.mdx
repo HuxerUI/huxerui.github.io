@@ -164,7 +164,12 @@ huxerui package android --device emulator-5554 --config debug
 
 仅选择 Linux 平台时，`--format`（`-f`）可选 `appimage`（默认）、`deb` 或 `rpm`。三者均需 `patchelf` 0.19.0+ 与 binutils；AppImage 需 `appimagetool`，DEB 需 CPack 与 `dpkg-shlibdeps`，RPM 需 CPack 与 `rpmbuild`。请在目标发行版体系中构建 DEB 与 RPM。
 
-在 macOS 上，`huxerui package ios` 默认面向真机（`arm64`）归档并导出已签名 `.ipa`。可通过 `-f development|ad-hoc|app-store|enterprise|xcarchive|simulator` 切换导出形式，配合 `--team <team-id>`、`--sign-identity <name>`、`--provisioning-profile <name>`、`--export-options <plist>` 或 `APP_STORE_CONNECT_API_KEY_*` 环境变量完成无头签名。
+签名方式取决于目标平台和导出格式。打包命令不会把应用提交到应用商店。
+
+在 macOS 上，先运行 `huxerui signing ios` 检查本机的签名凭据。配置好签名后，`huxerui package ios` 默认使用 Xcode 为真机（`arm64`）归档并导出已签名的开发版 `.ipa`。
+
+- 使用 `-f development|ad-hoc|app-store|enterprise` 选择 IPA 导出方式。可通过 `--team <team-id>`、`--sign-identity <name>`、`--provisioning-profile <name>`、`--export-options <plist>` 及 `APP_STORE_CONNECT_API_KEY_*` 环境变量配置签名和导出。
+- 使用 `-f xcarchive` 只保留归档，跳过 IPA 导出。使用 `-f simulator` 生成未签名的模拟器 `.app`。使用 mcpp 并指定 `--no-shell` 时，只能生成模拟器应用包。
 
 在库项目根目录执行 `huxerui package <platform-list>` 会将库打包为闭源预编译 CMake 包，输出到 `dist/<name>/` 与 `dist/<name>.zip`。在 Windows、macOS、Linux 上分别构建的平台切片可增量合并进同一个目录，同时保留公开头文件、预编译 `resources.bin`、传递性 `huxerui_use_library` 依赖、伴随二进制、Android 本地 Maven 仓库与 iOS `.xcframework`。消费端沿用完全相同的 `huxerui_use_library` 语法接入。
 

@@ -83,9 +83,25 @@ The maintained [module examples](https://github.com/HuxerUI/HuxerUI/tree/0c263e5
 
 The generated rule runs `hrc`, merges framework, library, and application resources in contract order, and deploys them alongside the target (`<program>.resources/` on desktop, app bundle resources on Apple, APK assets on Android, and preloaded Web assets). Continue to pass generated `StringResource`/`ImageResource` values directly to components, and use `UseString` for localized formatting.
 
-`huxerui package` (invoking `mcpp pack --pkg-format <format>`) packages AppImage/DEB/RPM on Linux, Setup/MSI on Windows, DMG/App on macOS, App on iOS, Web bundles, and APK/AAB on Android. Code signing, installer identity, and distribution policy remain application concerns.
+For an application using mcpp, [`huxerui package`](/docs/tooling/cli/#package-artifacts) selects the packaging tool and output for each target.
 
-On Linux, the default mcpp toolchain resolves GTK and its dependencies from xlings packages and supplies their runtime search directories. To link against the distribution's shared GTK libraries on a native Linux build, use `--sysroot path:/ --mode system` for both build and packaging. That mode uses the host's `pkg-config` and system libraries.
+| Target | Default output | Other choices |
+| --- | --- | --- |
+| Windows | Setup executable | For MSI, run `mcpp pack --pkg-format msi` directly. |
+| macOS | DMG | For a standalone app bundle, run `mcpp pack --pkg-format app` directly. |
+| Linux | AppImage | Add `--format deb` or `--format rpm` to `huxerui package linux`. |
+| Web | Web bundle | Deploy the generated files together. |
+| Android | APK via Gradle | `--no-shell` builds an APK directly with mcpp. For an ARM64 AAB, run `mcpp pack --target aarch64-linux-android --pkg-format aab` directly. |
+| iOS | Signed device IPA via Xcode | `--no-shell` only produces a Simulator app bundle. Keep the Xcode project for device signing. |
+
+On Linux, mcpp uses GTK from xlings by default. To use the distribution's GTK libraries, install the development packages on the target distribution and declare the runtime dependencies in `build.mcpp` under `.package.depends`. Run mcpp directly so it can use the host's `pkg-config`. For a DEB build, run these commands in the project root.
+
+```bash
+mcpp build --sysroot path:/
+mcpp pack --sysroot path:/ --mode system --pkg-format deb
+```
+
+For an RPM, use `--pkg-format rpm` and the corresponding distribution package names.
 
 ## Verify module examples
 

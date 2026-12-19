@@ -49,14 +49,16 @@ Each thumb exposes its own focusable semantic target and range adjustment action
 
 ## Adjustment lifecycle
 
-`RangeSlider` shares the same four-event adjustment lifecycle as [Slider](/docs/components/slider/#adjustment-lifecycle), delivering both `(float start, float end)` proposals:
+`RangeSlider` follows the [Slider adjustment lifecycle](/docs/components/slider/#adjustment-lifecycle). Each event in `RangeSliderEvents` has a specific callback signature.
 
-- `.OnStarted(function)` (`RangeSliderEvents::Started`)
-- `.OnChanged(function)` (`RangeSliderEvents::Changed`)
-- `.OnCommitted(function)` (`RangeSliderEvents::Committed`)
-- `.OnCanceled(function)` (`RangeSliderEvents::Canceled`)
+| Handler | Callback signature | Meaning |
+| --- | --- | --- |
+| `.OnStarted` | `void(float start, float end)` | The displayed interval at the start of the adjustment. |
+| `.OnChanged` | `void(float start, float end)` | A proposed interval. Write accepted values back to state for live feedback. |
+| `.OnCommitted` | `void(float start, float end)` | The final proposal, even if the owner declined it. Each effective key press, key repeat, or accessibility adjustment commits separately. |
+| `.OnCanceled` | `void()` | The pointer adjustment was canceled. Values already written to state remain in effect. |
 
-Use `OnChanged` for live visual feedback and `OnCommitted` for expensive filtering or network work.
+If cancellation should restore the previous interval, save it in `OnStarted` and restore it in `OnCanceled`. Unmounting the slider does not guarantee a final callback.
 
 ## Theme behavior
 

@@ -44,7 +44,9 @@ Platform Runtime implementations own application services and dispatch. Each pla
 | Typed URL/history routing | Application-defined navigation only | Application-defined navigation only | Application-defined navigation only | Supported by `BrowserNavigationStack` | Application-defined navigation only | Application-defined navigation only |
 | Activation and lifecycle | Supported | Supported | Supported | Supported through location/visibility events | Supported | Supported |
 
-Query `SupportsMultipleWindows()` on desktop and `CanOpenWindow()` on iOS and iPadOS before showing an action that opens a new window. The mcpp build supports Windows/macOS/Linux; CMake remains the build path for every listed platform.
+Query `SupportsMultipleWindows()` on desktop and `CanOpenWindow()` on iOS and iPadOS before showing an action that opens a new window.
+
+[CMake](/docs/tooling/cmake/) and [mcpp](/docs/tooling/cpp-modules-and-mcpp/) both build applications for all six platforms. With either build system, the CLI uses Gradle on Android and Xcode on iOS by default.
 
 The matrix reports code present in the pinned revision, not a release certification statement.
 This website validates the shared public contracts and all listed Web examples; native device, GTK desktop, and Apple runtime behavior still requires the matching host toolchain and target environment.

@@ -145,13 +145,13 @@ huxerui run windows --config release --sdk ../HuxerUI --profile
 
 ## 各平台打包与交付
 
-使用 `huxerui package <platform-list>` 在 `dist/<platform>` 生成分发产物，随后衔接各平台签名与上架流程：
+先检查目标平台的[签名要求](/zh-cn/docs/tooling/cli/#打包分发产物)，再使用 `huxerui package <platform-list>` 在 `dist/<platform>` 生成分发产物。验证产物后再单独发布。
 
-| 平台 | 典型后续步骤 |
+| 平台 | 分发检查事项 |
 | --- | --- |
 | Windows | 安装包或压缩包制作、代码签名、纯净机器启动验证。 |
 | macOS | 应用包签名、公证（Notarization）与分发打包。 |
-| iOS | 已签名真机 `.ipa`（或通过 `--format` 导出 `.xcarchive` / 模拟器 `.app`），上传 App Store 前可用 `huxerui signing ios` 检查签名环境。 |
+| iOS | 打包前用 `huxerui signing ios` 检查签名凭据。发布到 App Store 时，使用 `huxerui package ios -f app-store` 导出已签名的 IPA，再单独上传。 |
 | Android | 正式发布签名与 Google Play 兼容的 AAB / APK 流程。 |
 | Linux | AppImage、DEB 或 RPM，并在目标发行版验证安装与启动。 |
 | Web | 配合正确的 MIME 类型、缓存与跨域策略部署静态站点。 |

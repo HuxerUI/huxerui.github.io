@@ -81,9 +81,25 @@ int main() {
 
 构建规则自动运行 `hrc`，按契约顺序合并框架、库与应用资源并部署到目标产物旁（桌面 `<program>.resources/`、Apple Bundle、Android APK 资产或 Web 预加载资产）。继续直接将 `StringResource`/`ImageResource` 传递给组件。
 
-`huxerui package`（底层调用 `mcpp pack --pkg-format <format>`）支持 Linux AppImage/DEB/RPM、Windows Setup/MSI、macOS DMG/App、iOS App、Web 包以及 Android APK/AAB。
+对于使用 mcpp 的应用，[`huxerui package`](/zh-cn/docs/tooling/cli/#打包分发产物) 会根据目标平台选择打包工具和输出格式。
 
-在 Linux 上，mcpp 默认通过 xlings 包解析 GTK 依赖；如需在原生 Linux 环境下链接宿主发行版共享 GTK 库，请在构建与打包时均传入 `--sysroot path:/ --mode system` 以使用系统 `pkg-config` 与共享库。
+| 目标平台 | 默认产物 | 其他选项 |
+| --- | --- | --- |
+| Windows | Setup 安装程序 | 如需 MSI，直接运行 `mcpp pack --pkg-format msi`。 |
+| macOS | DMG | 如需独立应用包，直接运行 `mcpp pack --pkg-format app`。 |
+| Linux | AppImage | 给 `huxerui package linux` 添加 `--format deb` 或 `--format rpm`。 |
+| Web | Web 应用包 | 部署时请保留生成的全部文件。 |
+| Android | Gradle 生成的 APK | 使用 `--no-shell` 可由 mcpp 直接生成 APK。如需 ARM64 的 AAB，直接运行 `mcpp pack --target aarch64-linux-android --pkg-format aab`。 |
+| iOS | Xcode 导出的已签名真机 IPA | `--no-shell` 只能生成模拟器应用包。真机签名需要保留 Xcode 工程。 |
+
+在 Linux 上，mcpp 默认使用 xlings 提供的 GTK 库。若要链接发行版提供的 GTK 库，请在目标发行版上安装开发包，在 `build.mcpp` 的 `.package.depends` 中声明运行时依赖，再直接调用 mcpp 使用本机的 `pkg-config`。以 DEB 为例，在项目根目录执行以下命令。
+
+```bash
+mcpp build --sysroot path:/
+mcpp pack --sysroot path:/ --mode system --pkg-format deb
+```
+
+打包 RPM 时，改用 `--pkg-format rpm`，并按目标发行版填写依赖包名。
 
 ## 验证模块示例
 

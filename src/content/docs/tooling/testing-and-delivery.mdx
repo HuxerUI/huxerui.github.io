@@ -178,13 +178,13 @@ huxerui package windows,web
 ```
 
 The platform driver replaces its destination directory on each successful package operation.
-Apply signing and publication after this boundary:
+Check the [signing requirements](/docs/tooling/cli/#package-artifacts) for your target before packaging. Publish the verified artifact separately.
 
-| Platform | Typical next step |
+| Platform | Distribution checklist |
 | --- | --- |
 | Windows | Installer or archive creation, code signing, clean-machine launch test. |
 | macOS | Bundle signing, notarization, and distribution packaging. |
-| iOS | Signed physical-device `.ipa` (or `.xcarchive` / Simulator `.app` via `--format`), verified with `huxerui signing ios` before App Store upload. |
+| iOS | Inspect signing credentials with `huxerui signing ios` before packaging. For App Store distribution, export with `huxerui package ios -f app-store` and upload the signed IPA separately. |
 | Android | Release signing and Play-compatible bundle or APK workflow. |
 | Linux | AppImage, DEB, or RPM. Verify installation and launch on the target distribution. |
 | Web | Deploy the generated site with correct MIME types, caching, and cross-origin policy. |

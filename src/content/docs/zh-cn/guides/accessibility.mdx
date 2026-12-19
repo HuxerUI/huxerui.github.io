@@ -27,10 +27,26 @@ Canvas(PaintChart).With(Semantics{
 })
 ```
 
-`Semantics` 支持描述勾选、选中、展开、忙碌、必填、无效、数值区间、文本选区、滚动、集合、实时区域（live region）以及子节点合并策略。
+`Semantics` 支持描述勾选、选中、展开、忙碌、必填、无效、数值区间、文本选区、滚动、集合、实时区域（live region）以及子节点的语义保留策略。
 不要机械重复可见文本，而应清晰传达辅助技术用户需要了解的操作与状态。
 
-当多个视觉子节点共同组成一项语义值时，使用 `SemanticDescendantPolicy::Merge`；仅当子节点会重复父节点的完整描述时，再使用 `Exclude`。
+默认策略 `SemanticDescendantPolicy::Preserve` 会保留子节点的语义。子节点有独立操作或需要单独获得焦点时，请保留默认策略。
+
+当图标和文字共同表示一个状态时，在父节点上提供完整的标签和值，再用 `SemanticDescendantPolicy::Exclude` 从无障碍树中排除子节点。HuxerUI 不会自动合并子节点的标签。
+
+```cpp fragment
+Row {
+  Image(images::status),
+  Text("Online"),
+}.With(
+    Semantics{
+        .label = "Connection",
+        .value = "Online",
+        .descendants = SemanticDescendantPolicy::Exclude,
+    }
+)
+```
+
 对于需要在不移动焦点的前提下播报的异步状态更新，使用 live region。
 
 ## 保持状态与操作一致

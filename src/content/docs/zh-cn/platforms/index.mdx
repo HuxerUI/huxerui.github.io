@@ -45,6 +45,8 @@ HuxerUI 在全部平台共享同一套 C++ 应用模型、DSL、状态系统、�
 
 在展示“打开新窗口”入口前，请在桌面端先查询 `SupportsMultipleWindows()`，在 iOS/iPadOS 上查询 `CanOpenWindow()`。
 
+[CMake](/zh-cn/docs/tooling/cmake/) 和 [mcpp](/zh-cn/docs/tooling/cpp-modules-and-mcpp/) 都能为这六个平台构建应用。无论选择哪种构建系统，CLI 默认都使用 Gradle 构建 Android 应用，使用 Xcode 构建 iOS 应用。
+
 ## 选择平台专项指南
 
 | 平台 | 应用壳 | 原生集成重点 |

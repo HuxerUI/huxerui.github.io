@@ -11,7 +11,7 @@
       "get-started/create-a-project.mdx": "5a42c0be284020ab6ccd6f5eb642b34e151c0087ca864a44904430dbf81e6449",
       "get-started/first-application.mdx": "8bd2ab0b02240e55d21d6c16026477a64ec4ba8cd3a0dce628ba71fca5f9e6aa",
       "get-started/installation.mdx": "d7dc186c1c44b30efc528dc3291a011e13e1e2691360b7c3ac919171000de3ab",
-      "guides/accessibility.mdx": "126be4863d795fd2a39c05972375dbee38a952dd71a86771d354a00f398f723c",
+      "guides/accessibility.mdx": "1bbc9ffeba53f1261151f3f4461a668ef396571cb862bdaf845458afd3d6fb61",
       "guides/animation.mdx": "cae95b5bb9541e89fda302e2a2d59305b15ee7005eec6486c0c4efb7aded1326",
       "guides/application-and-windows.mdx": "9ab7dbf3aaae371ea06636f50d94c7110bf8ccd7a4316baeed8c96ecdd916fb1",
       "guides/extensions.mdx": "a270b07f998ba9d5bfd4900095f794fdefbacaea5fd8f9abc12029e172d52d61",
@@ -37,17 +37,17 @@
       "layout/responsive-interfaces.mdx": "4e5c6791d85edaeee5d4242520bdf200564e1b782c66329cc2f05a1283c2da2b",
       "libraries.mdx": "3e50fc832f19c77b756f342859e753c3e7029aae7f9dee03e0f3a670cb162d0c",
       "platforms/android.mdx": "bc9b809763bfef8cb1a8812cf16c13f4b0ecb2894b8d49e4d6e20d13302bc8cf",
-      "platforms/index.mdx": "e6430dd610c9a8bfcb9d7c2722573820e78e0bb50b5d86d4b786acaa1c065962",
+      "platforms/index.mdx": "b1aa17b6e11aaf4aa80f72302c77476d0a649c94bd77a423f781addf688f84f9",
       "platforms/ios.mdx": "13becb7840f5ee67b0c7bc6dfa9198191f7939217c09de1db8ae3b4d519e8bb0",
-      "platforms/linux.mdx": "2985caf3439450be2ebcc85f792cb62526e472f2d243b760a9ec016a9efb71b0",
+      "platforms/linux.mdx": "3abcdf53b1a27e73eb92c528947464d98957497921917e06c6c45812c9981773",
       "platforms/macos.mdx": "d1520b12bc579f9c3c40d4ffe97ee2439a5ce11947dc882324000c4085a6384e",
       "platforms/web.mdx": "e18e4a64449abda26036d73e5472b1ed85fda70da09900c62489a6132ca22985",
       "platforms/windows.mdx": "051d2a18d49fac09bc6dd60b42797e9999342d248442e6b285d79898669c6d87",
-      "tooling/cli.mdx": "3f60f109afb78cf0af4bcef21dbe37450cf6dd38568ba7cf99a35c25ee3f8611",
+      "tooling/cli.mdx": "dfd26ff792e7c4cb55107dfe11bf3639770fbf5c38e01af7a32541d21ae726f9",
       "tooling/cmake.mdx": "0f6588fb53a8a72ebd405786d44ccef414f6c66e8852d39a2a87389ad3f4f5f6",
-      "tooling/cpp-modules-and-mcpp.mdx": "22cdc0098ca6518b7f2d84f0a6c79f86aaa8ceb8040ab2ff3aa81548b23d6fd0",
+      "tooling/cpp-modules-and-mcpp.mdx": "f879996e3486fc546fe834babf1573baefe93cf902f79cfbb19ec3be26007b7d",
       "tooling/sdk.mdx": "c08a4534de6af4dec9d0cd48abb9b494b674255c6a4ab37015f444f5d980e1e2",
-      "tooling/testing-and-delivery.mdx": "0ac7ce9b6ae5843b5504f2439050381d9b06343916b6c99ff326043873b1e9ff"
+      "tooling/testing-and-delivery.mdx": "1ef14b30dde1e29450e3291e67a01ff5ecb5c794c722e066c0d7fb098196909e"
     }
   }
 }

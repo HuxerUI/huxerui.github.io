@@ -28,7 +28,9 @@ Use `<huxerui/linux/platform_registry.h>` to [embed GTK widgets](/docs/guides/pl
 
 ## Distribute on Linux
 
-`huxerui package linux` builds an AppImage. Use `--format deb` or `--format rpm` for native packages. For mcpp builds that should link the host distribution's shared GTK libraries rather than xlings payloads, pass `--sysroot path:/ --mode system` (see [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/#resources-and-packaging)). Check [format-specific prerequisites](/docs/tooling/cli/#package-artifacts) when preparing a distribution build host.
+`huxerui package linux` builds an AppImage. Use `--format deb` or `--format rpm` for native packages. Check [format-specific prerequisites](/docs/tooling/cli/#package-artifacts) when preparing a distribution build host.
+
+For an mcpp project that links against the distribution's shared GTK libraries, [invoke mcpp directly](/docs/tooling/cpp-modules-and-mcpp/#resources-and-packaging). The HuxerUI CLI does not accept the mcpp options `--sysroot` and `--mode`.
 
 The target distribution provides glibc, the ELF loader, the system C++ runtime, graphics drivers, and the desktop stack (GTK 4.14+, libepoxy, Pango, Cairo, GIO, and libsoup 3). AppImages bundle other shared libraries needed by the application or its plug-ins—even when the build host's desktop stack also uses them—while DEB and RPM leave desktop-stack transitive dependencies to the distribution. Build releases on your minimum supported environment, inspect the printed `GLIBC`, `GLIBCXX`, and `CXXABI` versions, and test an AppImage on a second distribution by extracting it (`./MyApp.AppImage --appimage-extract`) and running `env -u LD_LIBRARY_PATH LD_BIND_NOW=1 ./squashfs-root/AppRun` (exercising plug-ins as well so their shared libraries load).
 

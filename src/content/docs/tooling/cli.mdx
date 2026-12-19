@@ -174,12 +174,14 @@ huxerui package windows,web
 huxerui package android --device emulator-5554 --config debug
 ```
 
-Packaging is not code signing or store submission.
-The produced files are the input to the platform's signing, notarization, store, or deployment workflow.
+Signing depends on the target and the export format. Packaging never submits the application to a store.
 
 When Linux is the only selected platform, `--format` (`-f`) selects `appimage` (default), `deb`, or `rpm`. All three require `patchelf` 0.19.0 or later and binutils. AppImage requires `appimagetool`, DEB requires CPack and `dpkg-shlibdeps`, and RPM requires CPack and `rpmbuild`. Build DEBs and RPMs in the intended distribution family.
 
-On macOS, `huxerui package ios` archives for physical devices (`arm64`) and exports a signed `.ipa` by default. Select export behavior with `-f development|ad-hoc|app-store|enterprise|xcarchive|simulator`, pass `--team <team-id>`, `--sign-identity <name>`, `--provisioning-profile <name>`, or `--export-options <plist>`, or supply `APP_STORE_CONNECT_API_KEY_*` environment variables for headless signing.
+On macOS, run `huxerui signing ios` to inspect local signing credentials. With signing configured, `huxerui package ios` uses Xcode to archive for physical devices (`arm64`) and export a signed development `.ipa` by default.
+
+- Select an IPA export method with `-f development|ad-hoc|app-store|enterprise`. Signing options include `--team <team-id>`, `--sign-identity <name>`, `--provisioning-profile <name>`, `--export-options <plist>`, and the `APP_STORE_CONNECT_API_KEY_*` environment variables.
+- Use `-f xcarchive` to keep the archive without exporting an IPA or `-f simulator` to build an unsigned Simulator `.app`. With mcpp, `--no-shell` supports only the Simulator bundle.
 
 Running `huxerui package <platform-list>` from a library project root packages a closed-source prebuilt CMake library under `dist/<name>/` and `dist/<name>.zip`. Platform slices built on Windows, macOS, and Linux merge incrementally into one package directory, preserving public headers, precompiled `resources.bin`, transitive `huxerui_use_library` dependencies, bundled companion binaries, Android local Maven repositories, and iOS `.xcframework` companions. Consumers attach the packaged library using the standard `huxerui_use_library` syntax.
 

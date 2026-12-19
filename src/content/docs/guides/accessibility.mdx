@@ -30,7 +30,23 @@ Canvas(PaintChart).With(Semantics{
 `Semantics` can describe checked, selected, expanded, busy, required, invalid, range, text selection, scroll, collection, live-region, and descendant-policy state.
 Do not duplicate visible text mechanically; communicate the action or state an assistive user needs.
 
-Use `SemanticDescendantPolicy::Merge` when several visual children form one accessible value, and `Exclude` only when the descendants would duplicate a complete parent description.
+The default, `SemanticDescendantPolicy::Preserve`, keeps child semantics available. Keep it when a child has its own action or needs separate focus.
+
+When an icon and text describe a single status, give the parent the complete label and value. Use `SemanticDescendantPolicy::Exclude` to omit the child nodes from the accessibility tree. HuxerUI does not combine their labels automatically.
+
+```cpp fragment
+Row {
+  Image(images::status),
+  Text("Online"),
+}.With(
+    Semantics{
+        .label = "Connection",
+        .value = "Online",
+        .descendants = SemanticDescendantPolicy::Exclude,
+    }
+)
+```
+
 Use a live region for asynchronous status that must be announced without moving focus.
 
 ## Preserve state and actions

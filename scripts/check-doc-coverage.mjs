@@ -9,7 +9,9 @@ import {
   platformHeaders,
   publicHeaders,
 } from "./api-coverage.mjs";
-import { normalizeDeclaration, headerReviewHash, typeBody } from "./api-contract.mjs";
+import {
+  collectPublicEnums, cppFence, enumReferenceErrors, headerReviewHash, normalizeDeclaration, typeBody,
+} from "./api-contract.mjs";
 import review from "./api-review.json" with { type: "json" };
 import { loadSourceConfig } from "./source-config.mjs";
 import { resolveHuxerUISource } from "./resolve-huxerui-source.mjs";
@@ -149,8 +151,12 @@ for (const contract of memberContracts) {
     }
   }
 }
+
+const enums = new Map();
 for (const header of actualPublicHeaders) {
-  if (review.headers[header] !== headerReviewHash(await readHeader(header))) {
+  const source = await readHeader(header);
+  collectPublicEnums(source, enums);
+  if (review.headers[header] !== headerReviewHash(source)) {
     failures.push(`Public header needs documentation review: ${header}`);
   }
 }
@@ -166,7 +172,10 @@ const discouraged = [
 for (const document of documents) {
   const content = await readFile(document, "utf8");
   const relative = path.relative(docsRoot, document).split(path.sep).join("/");
-  const cppBlocks = [...content.matchAll(/^```(?:cpp|c\+\+)(?:[ \t][^\n]*)?\r?\n([\s\S]*?)^```[ \t]*\r?$/gm)].map((match) => match[1]).join("\n");
+  for (const { line, reference } of enumReferenceErrors(content, enums)) {
+    failures.push(`${relative}:${line}: Unknown public enum value ${reference}`);
+  }
+  const cppBlocks = [...content.matchAll(cppFence)].map((match) => match[1]).join("\n");
   for (const rule of discouraged) {
     rule.pattern.lastIndex = 0;
     if (rule.pattern.test(cppBlocks)) {
@@ -181,7 +190,7 @@ if (failures.length > 0) {
 } else {
   console.log(
     `Verified ${publicHeaders.length} public headers, ${components.length} component contracts, ` +
-      `${modules.length} API modules, ${platformHeaders.length} platform headers, and ` +
+      `${modules.length} API modules, ${platformHeaders.length} platform headers, ${enums.size} public enums, and ` +
       `${documents.length} documentation pages against ${frameworkRoot}.`
   );
 }
