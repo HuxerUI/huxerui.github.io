@@ -644,8 +644,22 @@ main {
   overflow-wrap: anywhere;
 }
 
-.download-panel > .card-link {
+.download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.download-panel > .card-link,
+.download-panel-links {
   margin-top: 12px;
+}
+
+.download-panel-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
 }
 
 .command {
@@ -812,6 +826,10 @@ main {
 
   .download-asset .button {
     justify-self: start;
+  }
+
+  .download-actions {
+    justify-content: flex-start;
   }
 
   .demo-frame iframe,

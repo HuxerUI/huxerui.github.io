@@ -46,6 +46,26 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:image" content={image} />
     <meta name="twitter:card" content="summary" />
     <title>{pageTitle}</title>
+    {Astro.url.pathname === "/" && (
+      <script is:inline>
+        (() => {
+          try {
+            const stored = localStorage.getItem("huxerui-locale");
+            if (stored === "en") return;
+            if (stored === "zh-CN") {
+              location.replace(`/zh-cn/${location.search}${location.hash}`);
+              return;
+            }
+            const primary = (navigator.languages?.[0] ?? navigator.language ?? "").toLowerCase();
+            if (primary === "zh" || primary === "zh-cn" || primary === "zh-sg" || primary.startsWith("zh-hans")) {
+              location.replace(`/zh-cn/${location.search}${location.hash}`);
+            }
+          } catch {
+            // Ignore storage access errors in restricted contexts.
+          }
+        })();
+      </script>
+    )}
     <script is:inline>
       (() => {
         const stored = localStorage.getItem("huxerui-theme");

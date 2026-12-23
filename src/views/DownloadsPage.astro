@@ -10,6 +10,7 @@ interface Props {
 interface ReleaseAsset {
   name: string;
   url: string;
+  mirrorUrl?: string;
   bytes: number;
   sha256?: string;
   platform: string;
@@ -25,6 +26,7 @@ type ReleaseData =
       name?: string;
       publishedAt: string;
       releaseUrl: string;
+      mirrorReleaseUrl?: string;
       assets: ReleaseAsset[];
     }
   | {
@@ -105,10 +107,24 @@ function assetHeading(asset: ReleaseAsset) {
                 <p>{asset.name} · {formatBytes(asset.bytes)}</p>
                 {asset.sha256 && <div class="checksum">SHA-256 {asset.sha256}</div>}
               </div>
-              <a class="button button--primary" href={asset.url}>{isZh ? "下载" : "Download"}</a>
+              {isZh && asset.mirrorUrl ? (
+                <div class="download-actions">
+                  <a class="button button--primary" href={asset.mirrorUrl}>CNB 镜像下载</a>
+                  <a class="button" href={asset.url}>GitHub 下载</a>
+                </div>
+              ) : (
+                <a class="button button--primary" href={asset.url}>{isZh ? "下载" : "Download"}</a>
+              )}
             </article>
           ))}
-          <a class="card-link" href={release.releaseUrl}>{isZh ? "发布说明与安装脚本" : "Release notes and installers"}</a>
+          {isZh && release.mirrorReleaseUrl ? (
+            <div class="download-panel-links">
+              <a class="card-link" href={release.releaseUrl}>GitHub 发布说明与安装脚本</a>
+              <a class="card-link" href={release.mirrorReleaseUrl}>CNB 国内镜像 Release 页面</a>
+            </div>
+          ) : (
+            <a class="card-link" href={release.releaseUrl}>{isZh ? "发布说明与安装脚本" : "Release notes and installers"}</a>
+          )}
         </div>
       ) : (
         <div class="callout">

@@ -5,6 +5,7 @@ import { websiteRoot } from "./source-config.mjs";
 
 const apiUrl = "https://api.github.com/repos/HuxerUI/HuxerUI/releases/latest";
 const releasesUrl = "https://github.com/HuxerUI/HuxerUI/releases";
+const cnbMirrorBase = "https://cnb.cool/HuxerUI/HuxerUI/-";
 const headers = {
   Accept: "application/vnd.github+json",
   "User-Agent": "HuxerUI-website-build",
@@ -36,6 +37,21 @@ async function checksumFor(asset, assets) {
   return (await response.text()).trim().split(/\s+/)[0];
 }
 
+async function mirrorUrlFor(tag, assetName) {
+  const url = `${cnbMirrorBase}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(assetName)}`;
+  try {
+    const response = await fetch(url, {
+      method: "HEAD",
+      redirect: "follow",
+      signal: AbortSignal.timeout(10_000),
+      headers: { "User-Agent": "HuxerUI-website-build" },
+    });
+    return response.ok ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const response = await fetch(apiUrl, { headers });
 let output;
 if (response.status === 404) {
@@ -50,6 +66,23 @@ if (response.status === 404) {
   }
   const release = await response.json();
   const archives = release.assets.filter((asset) => classifyAsset(asset.name));
+  const assets = await Promise.all(
+    archives.map(async (asset) => {
+      const [sha256, mirrorUrl] = await Promise.all([
+        checksumFor(asset, release.assets),
+        mirrorUrlFor(release.tag_name, asset.name),
+      ]);
+      return {
+        name: asset.name,
+        url: asset.browser_download_url,
+        ...(mirrorUrl ? { mirrorUrl } : {}),
+        bytes: asset.size,
+        sha256,
+        ...classifyAsset(asset.name),
+      };
+    }),
+  );
+  const hasMirror = assets.some((asset) => asset.mirrorUrl);
   output = {
     available: true,
     releasesUrl,
@@ -57,19 +90,20 @@ if (response.status === 404) {
     name: release.name,
     publishedAt: release.published_at,
     releaseUrl: release.html_url,
-    assets: await Promise.all(
-      archives.map(async (asset) => ({
-        name: asset.name,
-        url: asset.browser_download_url,
-        bytes: asset.size,
-        sha256: await checksumFor(asset, release.assets),
-        ...classifyAsset(asset.name),
-      })),
-    ),
+    ...(hasMirror ? { mirrorReleaseUrl: `${cnbMirrorBase}/releases/tag/${encodeURIComponent(release.tag_name)}` } : {}),
+    assets,
   };
 }
 
 const generatedRoot = path.join(websiteRoot, "src", "generated");
 await mkdir(generatedRoot, { recursive: true });
 await writeFile(path.join(generatedRoot, "release.json"), `${JSON.stringify(output, null, 2)}\n`, "utf8");
-console.log(output.available ? `Collected ${output.assets.length} SDK archives for ${output.tag}.` : output.message);
+if (output.available) {
+  const mirrorCount = output.assets.filter((asset) => asset.mirrorUrl).length;
+  console.log(
+    `Collected ${output.assets.length} SDK archives for ${output.tag}` +
+      (mirrorCount > 0 ? ` (${mirrorCount} CNB mirror links available).` : "."),
+  );
+} else {
+  console.log(output.message);
+}

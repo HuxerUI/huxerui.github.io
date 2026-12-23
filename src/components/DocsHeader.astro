@@ -30,6 +30,25 @@ const shouldRenderSearch =
   </div>
 </div>
 
+<script>
+  document.addEventListener(
+    "change",
+    (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLSelectElement) || !target.closest("starlight-lang-select")) {
+        return;
+      }
+      try {
+        const next = target.value === "/zh-cn" || target.value.startsWith("/zh-cn/") ? "zh-CN" : "en";
+        localStorage.setItem("huxerui-locale", next);
+      } catch {
+        // Ignore storage access errors in restricted contexts.
+      }
+    },
+    true,
+  );
+</script>
+
 <style>
   @layer starlight.core {
     .header {
