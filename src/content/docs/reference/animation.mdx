@@ -23,6 +23,7 @@ Declared by `<huxerui/animation.h>`.
 
 - `RepeatMode`: `Restart` or `Reverse`.
 - `AnimationPlayback`: `delay`, optional `iterations`, and `repeat_mode`.
+- `ScrimMotion`: independent `enter` and `exit` `AnimationSpec` values for modal scrims (`DialogStyle`, `BottomSheetStyle`, `DrawerMotion`).
 - `MotionAdvanceResult`: progress and whether another frame is required.
 - `MotionController`: inspect `Value`, `Target`, `Velocity`, and `IsRunning`; change motion with `Set`, `Seek`, `AnimateTo`, and `Advance`.
 
@@ -32,34 +33,34 @@ Declared by `<huxerui/animation.h>`.
 - `AnimateTo(target, spec, playback = {})` constructs it.
 - Presentation properties: `Opacity`, `Offset`, `Scale`, and `Rotation`.
 - `TransformOrigin` controls scale/rotation origin.
-- `Transition(progress)` accepts a float or `Animated<float>` and adds `Opacity(from, to)`, `Offset(from, to)`, `Scale(from, to, origin)`, and `Rotation(from, to, origin)` tracks.
+- `ViewMotion(progress)` accepts a `float` or `Animated<float>` and adds `Opacity(from, to)`, `Offset(from, to)`, `Scale(from, to, origin)`, and `Rotation(from, to, origin)` tracks. `ViewMotion(progress, effect)` alternatively samples a copyable, equality-comparable custom evaluator (`TransitionSample Evaluate(const TransitionContext&) const`, returning finite transform and opacity only; do not combine with property tracks).
 
 ## Scene transitions
 
-- `TransitionSpec(effect, AnimationSpec, delay = 0)` describes a one-shot effect. Built-ins are FadeTransition, SlideTransition, ScaleFadeTransition, and CircularRevealTransition.
-- `UseSceneTransition() -> SceneTransitionHandle`. `Run(TransitionSpec, mutation)` applies a synchronous state mutation for an effect without an origin.
-- `RunAt(origin, spec, mutation)` supplies a window-local logical point.
-- `RunFromView(target, spec, mutation)` captures the mounted target's presentation center before mutation. An unavailable target or a target from another window throws `std::logic_error`.
-- `RunFromCurrentInteraction(spec, mutation)` uses the pointer position or the activated control's center for keyboard and accessibility input. Call it before the interaction callback returns.
+- `Transition(effect, AnimationSpec, delay = 0)` describes a one-shot two-sided effect. Built-ins are `FadeTransition`, `SlideTransition`, `ScaleFadeTransition`, and `CircularRevealTransition`.
+- `UseSceneTransition() -> SceneTransitionHandle`. `Run(Transition, mutation)` applies a synchronous state mutation for an effect without an origin.
+- `RunAt(origin, transition, mutation)` supplies a window-local logical point.
+- `RunFromView(target, transition, mutation)` captures the mounted target's presentation center before mutation. An unavailable target or a target from another window throws `std::logic_error`.
+- `RunFromCurrentInteraction(transition, mutation)` uses the pointer position or the activated control's center for keyboard and accessibility input. Call it before the interaction callback returns.
 
-Navigation uses PageTransition from navigation.h with independent push/pop/replace TransitionSpec values. Presentation services retain their owning PresentationMotion contract; choosing a scene effect does not change Dialog or Popup layout.
+Navigation uses `PageTransition` from `navigation.h` with independent `push`/`pop`/`replace` `Transition` values. Presentation services use `PresentationMotion` (`PresentationEffect` enter/exit endpoints) and optional `ScrimMotion`; choosing a scene effect does not change `Dialog` or `Popup` layout.
 
 ## Transition effects
 
-TransitionContext contains progress, container-local logical bounds, and optional origin. Spring progress can overshoot 0–1; custom effects must return valid finite output even then. TransitionFrame contains outgoing and incoming TransitionSample values plus TransitionOrder (IncomingAbove or OutgoingAbove).
+`TransitionContext` contains progress, container-local logical bounds, and optional origin. Spring progress can overshoot 0–1; custom effects must return valid finite output even then. `TransitionFrame` contains outgoing and incoming `TransitionSample` values plus `TransitionOrder` (`IncomingAbove` or `OutgoingAbove`).
 
-Each sample has a transform, opacity, optional post-transform clip, and optional fragments. A TransitionFragment selects a source_clip before its transform and opacity; fragments share the side's common transform and final clip. Empty fragments draw the original content once; nonempty fragments replace that drawing and add no layout or input nodes.
+Each sample has a transform, opacity, optional post-transform clip, and optional fragments. A `TransitionFragment` selects a `source_clip` before its transform and opacity; fragments share the side's common transform and final clip. Empty fragments draw the original content once; nonempty fragments replace that drawing and add no layout or input nodes.
 
 | Effect | Configuration |
 | --- | --- |
-| FadeTransition | Crossfade with clamped opacity. |
-| SlideTransition | incoming_offset and outgoing_offset are fractions of container dimensions, not DIPs. |
-| ScaleFadeTransition | incoming_scale (0.92), outgoing_scale (1), and TransformOrigin pivot. |
-| CircularRevealTransition | Requires context.origin; a page has no implicit origin. Supply one in a custom page effect or use a scene RunAt. |
+| `FadeTransition` | Crossfade with clamped opacity. |
+| `SlideTransition` | `incoming_offset` and `outgoing_offset` are fractions of container dimensions, not DIPs. |
+| `ScaleFadeTransition` | `incoming_scale` (0.92), `outgoing_scale` (1), and `TransformOrigin` pivot. |
+| `CircularRevealTransition` | Requires `context.origin`; a page has no implicit origin. Supply one in a custom page effect or use a scene `RunAt`, `RunFromView`, or `RunFromCurrentInteraction`. |
 
-TransitionSpec requires a copyable, equality-comparable effect with `TransitionFrame Evaluate(const TransitionContext&) const`. Optional `void Paint(PaintContext&, const TransitionContext&) const` records decoration above both sides. Neither method may mutate application state, call hooks, advance time, or start another transition. Output validation rejects invalid geometry atomically; effect exceptions propagate.
+`Transition` requires a copyable, equality-comparable effect with `TransitionFrame Evaluate(const TransitionContext&) const`. Optional `void Paint(PaintContext&, const TransitionContext&) const` records decoration above both sides. Neither method may mutate application state, call hooks, advance time, or start another transition. Output validation rejects invalid geometry atomically; effect exceptions propagate.
 
-Animation(), Delay(), IsImmediate(), Evaluate(), Paint(), and Reversed() inspect or sample the value. Reversed(animation) also replaces timing. Default specs finish immediately; repetition is unsupported and springs require positive damping. Runtime handles reduced motion. Specs share immutable effect data; they do not own mutable progress.
+`Animation()`, `Delay()`, `IsImmediate()`, `Evaluate()`, `Paint()`, and `Reversed()` inspect or sample the value. `Reversed(animation)` also replaces timing. Default transitions finish immediately; repetition is unsupported and springs require positive damping. Runtime handles reduced motion. Transitions share immutable effect data; they do not own mutable progress.
 
 ## Shared-element and shared-bounds motion
 
@@ -79,4 +80,4 @@ Missing, unrealized, partially ancestor-clipped, rotated/skewed, fragment-render
 | Validation | Invalid Bézier control points, keyframe order, duration, spring parameters, or playback values throw `std::invalid_argument` at construction or start. |
 | Frame time | Call `Advance(FrameInfo)` with runtime frame time; do not advance from a detached timer. |
 | Reduced motion | Theme/runtime policy may resolve an animation to an immediate state. Application logic must not depend on intermediate frames. |
-| Selection | Use `Animated<T>` for one presentation property, `Transition` for coordinated properties, and scene transitions for a rendered before/after snapshot. |
+| Selection | Use `Animated<T>` for one presentation property, `ViewMotion` for coordinated properties on one view, `PresentationMotion` for overlay enter/exit effects, and `Transition` for two-sided page or scene effects. |

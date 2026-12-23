@@ -47,11 +47,11 @@ Declared in `<huxerui/navigation.h>`. Both modes accept the same initializer-lis
 
 | `NavigationPaneStyle` fields | Use |
 | --- | --- |
-| `background`, `label_style`, `selected_content`, `disabled_content` | Pane and destination colors/typography. |
+| `surface`, `label_style`, `selected_content`, `disabled_content` | Pane `SurfaceStyle` and destination colors/typography. |
 | `compact_width`, `expanded_min_width` | Preferred compact width and expanded minimum width. |
 | `item_height`, `item_margin`, `item_padding` | Row height, outer spacing, and content inset. |
 | `icon_size`, `icon_spacing` | Icon geometry and label gap. |
-| `indicator`, `compact_indicator_size`, `indicator_corner_radius` | Selected surface; compact mode uses an icon-sized indicator. |
+| `indicator`, `compact_indicator_size`, `indicator_corner_radius`, `indicator_border`, `indicator_shadow`, `indicator_accent_bar`, `sliding_indicator` | Selected pill appearance, optional leading accent bar, and continuous sliding motion. |
 | `indication`, `selection_animation` | State feedback and selection motion. |
 
-Keep the pane background transparent when it should share a drawer's surface. Copying a Flat style wholesale into a Material drawer also replaces its typography and geometry; prefer changing just the inherited fields you need.
+Keep the pane surface transparent when it should share a drawer's surface. Copying a Huxer Design style wholesale into a Material drawer also replaces its typography and geometry; prefer changing just the inherited fields you need.

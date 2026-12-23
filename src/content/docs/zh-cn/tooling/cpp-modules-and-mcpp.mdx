@@ -75,7 +75,7 @@ int main() {
 
 使用 `--build-system cmake,mcpp` 的头文件库在 `[package.metadata.huxerui]` 中声明导出命名空间并将 `[lib] path` 指向 `modules/<package>.cppm`，`mcpp build` 会在头文件变动时自动重新生成接口（设置 `cpp_modules_gen = false` 可改为手动维护，或在 `modules/macros.cppm` 中以 `<module>.macros` 单元暴露必要的常量）。在库根目录运行 `huxerui doctor` 可直接查看其导出的模块名。
 
-仓库维护的[模块示例](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/buildtools/mcpp/examples)覆盖了最小导入、多模块单元、纯模块库与双模头文件库。
+仓库维护的[模块示例](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/buildtools/mcpp/examples)覆盖了最小导入、多模块单元、纯模块库与双模头文件库。要在 mcpp 中运行无窗口 UI 测试，可启用 `testing` 特性（`import std; import huxerui.testing;`）并执行 `mcpp test --features huxerui/testing`。
 
 ## 资源与打包
 
@@ -85,14 +85,14 @@ int main() {
 
 | 目标平台 | 默认产物 | 其他选项 |
 | --- | --- | --- |
-| Windows | Setup 安装程序 | 如需 MSI，直接运行 `mcpp pack --pkg-format msi`。 |
-| macOS | DMG | 如需独立应用包，直接运行 `mcpp pack --pkg-format app`。 |
+| Windows | Burn Setup 安装程序（通过 `platform/windows/package/mcpp.toml.in` 使用 Huxer Design 定制安装界面） | 向 `huxerui package windows` 传入 `-f zip` 或 `-f exe`，或直接运行 `mcpp pack --pkg-format msi` / `zip`。 |
+| macOS | 定制样式 DMG（无需 Finder 无头构建） | 向 `huxerui package macos` 传入 `-f app` 或 `-f zip`，或直接运行 `mcpp pack --pkg-format app`。 |
 | Linux | AppImage | 给 `huxerui package linux` 添加 `--format deb` 或 `--format rpm`。 |
 | Web | Web 应用包 | 部署时请保留生成的全部文件。 |
 | Android | Gradle 生成的 APK | 使用 `--no-shell` 可由 mcpp 直接生成 APK。如需 ARM64 的 AAB，直接运行 `mcpp pack --target aarch64-linux-android --pkg-format aab`。 |
 | iOS | Xcode 导出的已签名真机 IPA | `--no-shell` 只能生成模拟器应用包。真机签名需要保留 Xcode 工程。 |
 
-在 Linux 上，mcpp 默认使用 xlings 提供的 GTK 库。若要链接发行版提供的 GTK 库，请在目标发行版上安装开发包，在 `build.mcpp` 的 `.package.depends` 中声明运行时依赖，再直接调用 mcpp 使用本机的 `pkg-config`。以 DEB 为例，在项目根目录执行以下命令。
+在 Linux 上，mcpp 默认使用 xlings 提供的 GTK 与 `xim:graphics` 库。若要链接发行版提供的 GTK 库，请在目标发行版上安装开发包，在 `build.mcpp` 的 `.package.depends` 中声明运行时依赖，再直接调用 mcpp 使用本机的 `pkg-config`。以 DEB 为例，在项目根目录执行以下命令。
 
 ```bash
 mcpp build --sysroot path:/

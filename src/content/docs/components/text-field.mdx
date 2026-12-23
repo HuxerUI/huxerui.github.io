@@ -121,7 +121,7 @@ Call `UseWindow().ShowKeyboard()` or `HideKeyboard()` from an application action
 
 | `TextFieldStyle` fields | Effect |
 | --- | --- |
-| `variant`, `show_label`, `standard`, `filled`, `outlined` | Default variant, visual label policy, and per-variant surfaces. Hiding the visual label does not remove the semantic label. |
+| `variant`, `label_placement`, `standard`, `filled`, `outlined` | Default variant, visual label placement (`TextFieldLabelPlacement::Floating`, `Above`, or `Hidden`), and per-variant surfaces. Hiding the visual label does not remove the semantic label. |
 | `text_style`, `label_style`, `floating_label_style`, `placeholder_style` | Editor and label typography. |
 | `disabled_text`, `focused_label`, `disabled_label`, `error_label`, `disabled_placeholder`, `disabled_supporting_text` | State-specific text colors. |
 | `leading_icon`, `focused_leading_icon`, `disabled_leading_icon`, `error_leading_icon` | Leading icon state colors. |
@@ -132,4 +132,4 @@ Call `UseWindow().ShowKeyboard()` or `HideKeyboard()` from an application action
 | `label_animation_duration`, `caret_blink_interval` | Seconds for label motion and caret blinking. |
 | `validation_error`, `validation_border_width`, `focused_validation_border_width`, `validation_text_style`, `validation_spacing` | Invalid state and supporting error message. |
 
-Each `TextFieldVariantStyle` contains `background`, optional `disabled_background`, `border`, `hovered_border`, `focused_border`, `disabled_border`, `corner_radii`, and `minimum_height`. Material provides filled/outlined label treatments while Flat's baseline is compact. Copy the effective style before overriding fields so the active family's other states remain coherent.
+Each `TextFieldVariantStyle` contains `background`, optional `disabled_background`, `border`, `hovered_border`, `focused_border`, `disabled_border`, optional `focused_shadow`, `corner_radii`, and `minimum_height`. Huxer Design defaults to `TextFieldLabelPlacement::Above` with a 40-DIP outlined editor, while Material uses `Floating` labels. Copy the effective style before overriding fields so the active family's other states remain coherent.

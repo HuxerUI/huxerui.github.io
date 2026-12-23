@@ -26,7 +26,7 @@ The normal visual is the component's base style.
 
 ## Indication layers
 
-An `IndicationLayer` can add an optional `VisualFill`, border, corner radii, `foreground` color override, placement, and enter/exit animation.
+An `IndicationLayer` can add an optional `VisualFill`, `foreground` color override, border, corner radii, `shadow`, `backdrop` filter, placement, and enter/exit animation.
 The fill can be a color, linear gradient, radial gradient, or image fill. Setting `foreground` switches the color of text and vector images immediately as the interaction state changes, and propagates to descendants that opt in with `InheritForeground` within the interaction boundary:
 
 ```cpp compile="indication-foreground"
@@ -114,7 +114,7 @@ Component styles can replace the indication when geometry or visual intent diffe
 - `ChipStyle` can distinguish selected and unselected indication.
 - Menu, navigation, text-field, and presentation styles can choose feedback consistent with their visual family.
 
-Material can use state layers and ripple while Flat can use direct hover and press fills.
+Material can use state layers and ripple while Huxer Design uses subtle surface fills, borders, and shadows.
 The component event contract remains unchanged when the theme changes.
 
 ## Custom interactive nodes

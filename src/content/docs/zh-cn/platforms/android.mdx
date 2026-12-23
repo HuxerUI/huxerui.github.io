@@ -69,7 +69,7 @@ return launcher.launch(intent, new HuxerUIActivityResultLauncher.Callback() {
 
 ## 打开可随机访问的文档描述符
 
-可移植的按偏移量 I/O 请使用 `FileReference::OpenRandomAccess()`。若需向 Android 原生库传递文件描述符，包含 `<huxerui/android/jni.h>` 并在工作线程调用 `android::OpenSeekableFileDescriptor(reference, access, mode)`。它支持可提供兼容描述符的现有整文件 `content` URI；读写或截断模式要求原始授权已授予相应权限。
+可移植的按偏移量 I/O 请使用 `FileReference::OpenRandomAccess()`；若 Provider 提供可直接映射的文件，也可在工作线程调用 `FileReference::MapReadOnly()` 获取零拷贝只读内存映射。若需向 Android 原生库传递文件描述符，包含 `<huxerui/android/jni.h>` 并在工作线程调用 `android::OpenFileDescriptor(reference, access, mode)`。它支持可提供兼容描述符的现有整文件 `content` URI；读写或截断模式要求原始授权已授予相应权限。
 
 返回的 `FileDescriptor` 拥有底层 fd 并持有 Provider 授权。对不接管所有权的消费方可借用 `Get()` 返回值，并在整个使用期间保持所有者存活、使用完毕后关闭。描述符的使用、关闭与移动须自行串行化。若 Provider 无法提供可寻址访问或依赖可靠的 Java 关闭通知，请改用引用的顺序 I/O。
 

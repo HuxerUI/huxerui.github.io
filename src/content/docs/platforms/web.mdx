@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-Web builds use Emscripten and link the HuxerUI static SDK library into a WebAssembly application.
+Web builds use Emscripten (at least the installed SDK archive's Emscripten version, or 4.0.19+ for source checkouts; `huxerui setup web` defaults to 6.0.13) and link the HuxerUI static SDK library into a WebAssembly application. The generated Web shell displays a delayed light/dark splash overlay with the app icon and loading indicator before the first animation frame mounts and surfaces load or mount failures.
 
 ```bash
 huxerui setup web

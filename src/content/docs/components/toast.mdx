@@ -39,6 +39,6 @@ The handle captures the Environment when `UseToast()` runs. Capture the handle b
 
 ## `ToastStyle` fields
 
-`background`, `text_style`, `padding`, `shadow`, and `corner_radii` describe the message surface. `minimum_height` and `maximum_width` bound its geometry; `viewport_padding` leaves space at safe edges. `placement` is Top, Center, or Bottom. `motion` is optional `PresentationMotion`, with `std::nullopt` disabling transitions.
+`surface` (`SurfaceStyle`: background, border, `corner_radii`, shadow, optional backdrop filter), `text_style`, and `padding` describe the message surface. `minimum_height` and `maximum_width` bound its geometry; `viewport_padding` leaves space at safe edges. `placement` is `Top`, `Center`, or `Bottom`. `motion` is optional `PresentationMotion`, with `std::nullopt` disabling transitions.
 
 Use [SnackBar](/docs/components/snack-bar/) for an action or replacement-style feedback. Do not put essential errors only in an expiring toast; retain them near the affected form or operation as well.

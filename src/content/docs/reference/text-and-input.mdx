@@ -5,7 +5,7 @@ sidebar:
   order: 19
 ---
 
-Declared by `<huxerui/text.h>`, `<huxerui/text_input.h>`, `<huxerui/validation.h>`, and `<huxerui/clipboard.h>`.
+Declared by `<huxerui/text.h>`, `<huxerui/text_input.h>`, `<huxerui/validation.h>`, and `<huxerui/transfer.h>`.
 
 ## Fonts and styles
 
@@ -82,12 +82,12 @@ Queries use UTF-16 offsets and paragraph-local logical coordinates from the top-
 
 Obtain the application-owned `Clipboard` with `UseApplication().Clipboard()`. Start operations on the application thread in response to a user action. `SupportsSynchronousText()` describes whether `ReadText()` and `WriteText(text)` are available. An individual operation can still fail.
 
-A `ClipboardItem` can carry UTF-8 plain text, HTML, an encoded `ImageAsset`, and custom MIME representations of the same content. `ClipboardItem::FromAttributedText` produces HTML and a plain-text fallback, which also satisfies Android's requirement for HTML publication.
+A `TransferItem` (shared by the clipboard and external drag-and-drop) can carry UTF-8 plain text, HTML, an encoded `ImageAsset`, an external `Uri` link (`uri`), and custom MIME representations (`custom_formats`) of the same content. `TransferItem::FromAttributedText` produces HTML and a plain-text fallback, which also satisfies Android's requirement for HTML publication.
 
 | Operation | Contract |
 | --- | --- |
-| `WriteItem(item)`, `WriteItemAsync(item)` | Publish all representations as one item. Rejection returns false. An empty item, conflicting MIME names, invalid UTF-8, embedded nulls in text or HTML, or an empty image throws `std::invalid_argument`. |
-| `ReadItemAsync(ClipboardReadOptions)` | Returns `Task<IoResult<ClipboardItem>>` for one system item. The defaults request text and HTML. Set `image` or specify `custom_mime_types` when needed. Use `ToAttributedText()` on a successful item to parse supported styles and links or fall back to plain text. |
+| `WriteItem(item)`, `WriteItemAsync(item)` | Publish all representations as one `TransferItem`. Rejection returns false. An empty item, conflicting MIME names, invalid UTF-8, embedded nulls in text or HTML, or an empty image throws `std::invalid_argument`. |
+| `ReadItemAsync(TransferFormats)` | Returns `Task<IoResult<TransferItem>>` for one system item. When omitted, defaults to `{.text = true, .html = true}`. Explicit `TransferFormats` values default all fields to false—opt into `text`, `html`, `image`, `uri`, or `custom_mime_types` as needed. Use `ToAttributedText()` on a successful item to parse supported styles and links or fall back to plain text. |
 | `ReadTextAsync()`, `ReadImageAsync()` | Read a single representation. An empty stored string counts as successful text. An image file in a file list remains a file. |
 | `WriteFiles(files)`, `ReadFilesAsync()` | Publish or read a nonempty file list separately from a multi-format item. Reads return the complete ordered list as read-only `FileReference` values or fail the entire operation. The system can revoke provider access when clipboard contents change. |
 
@@ -115,7 +115,7 @@ View CopyHeading() {
       const AttributedText heading{
         TextSpan("Build ready").Style({.font_weight = FontWeight::Bold}),
       };
-      tasks.Launch(ReportClipboardWrite(clipboard->WriteItemAsync(ClipboardItem::FromAttributedText(heading)), status));
+      tasks.Launch(ReportClipboardWrite(clipboard->WriteItemAsync(TransferItem::FromAttributedText(heading)), status));
     }),
     Text(status),
   }.With(Spacing(8.0F));

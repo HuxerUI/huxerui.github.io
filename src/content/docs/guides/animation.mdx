@@ -4,13 +4,13 @@ description: Animate values, transitions, repeated motion, and scene changes wit
 ---
 
 HuxerUI retains animation state on mounted nodes.
-`AnimateTo` describes a target and timing policy; `Transition` maps one animated progress value to several presentation properties.
+`AnimateTo` describes a target and timing policy; `ViewMotion` maps one animated progress value to several presentation properties on a single view, `PresentationMotion` defines independent enter/exit overlay effects, and `Transition` pairs a two-sided page or scene effect with timing.
 
 ## Animate a presentation value
 
 ```cpp fragment
 return ContentCard().With(
-    Transition(AnimateTo(
+    ViewMotion(AnimateTo(
         visible ? 1.0F : 0.0F,
         TweenSpec{.duration = 0.2, .easing = Easing::EaseOut}
     ))
@@ -20,7 +20,7 @@ return ContentCard().With(
 ```
 
 Changing `visible` updates the target during recomposition.
-The retained transition continues advancing opacity and offset through scheduled frames without rebuilding the component every frame.
+The retained motion continues advancing opacity and offset through scheduled frames without rebuilding the component every frame.
 
 ## Choose a motion specification
 
@@ -32,8 +32,9 @@ Animatable presentation values include opacity, offset, scale, and rotation with
 
 ## Coordinate several properties
 
-Use one `Transition` when opacity and transforms describe one visual state change.
+Use one `ViewMotion` when opacity and transforms describe one visual state change on a single view (or pass a custom evaluator returning a `TransitionSample`).
 Use independent `AnimateTo` modifiers when properties have unrelated targets or timing.
+For overlays (dialogs, menus, popups, toasts, snack bars), configure `PresentationMotion` with separate `enter` and `exit` `PresentationEffect` endpoints and optional `ScrimMotion`.
 Presentation animation does not change measurement, so reserve layout changes for composition and layout rather than attempting to animate parent constraints indirectly.
 
 For procedural motion, retain a `MotionController` in a `NodeExtension` and advance it from `FrameInfo`.
@@ -41,10 +42,10 @@ Application code should not update `State` on every display frame.
 
 ## Run a scene transition
 
-`UseSceneTransition()` returns a handle that applies a synchronous mutation with a `TransitionSpec`. Use `Run` for a fade and provide an origin for a circular reveal. Navigation uses the same effect descriptions through `PageTransition`.
+`UseSceneTransition()` returns a handle that applies a synchronous mutation with a `Transition`. Use `Run` for a fade and provide an origin for a circular reveal. Navigation uses the same effect descriptions through `PageTransition`.
 
 Scene transitions capture the current visual state around a declared mutation.
-They are appropriate for theme changes and other whole-scene changes; use ordinary `Transition` for a component that remains in the same scene.
+They are appropriate for theme changes and other whole-scene changes; use `ViewMotion` for a component that remains in the same scene.
 
 The mutation is synchronous; complete asynchronous loading before starting it. This example changes the theme using the activating control as the reveal origin:
 
@@ -58,12 +59,12 @@ View ThemeSwitcher() {
   auto dark = UseState(false);
   auto scene = UseSceneTransition();
   auto origin = UseViewHandle();
-  const auto theme = dark ? FlatDarkThemeSpec() : FlatLightThemeSpec();
-  return FlatTheme(theme, Column {
+  const auto theme = dark ? HuxerDarkThemeSpec() : HuxerLightThemeSpec();
+  return HuxerTheme(theme, Column {
     Text("Appearance", TextRole::Title),
     Button("Switch theme").With(origin).OnClick([dark, scene, origin] {
       scene.RunFromView(origin,
-          TransitionSpec{CircularRevealTransition{}, TweenSpec{.duration = 0.4}},
+          Transition{CircularRevealTransition{}, TweenSpec{.duration = 0.4}},
           [dark] { dark = !dark; });
     }),
   }.With(Padding(24.0F), Spacing(12.0F), Background(theme.colors.background)));
@@ -74,7 +75,7 @@ View ThemeSwitcher() {
 
 ## Configure navigation motion
 
-Put PageTransition on the destination's root, including a transparent Scope or Environment boundary. Configure all three operations explicitly when overriding the theme:
+Put `PageTransition` on the destination's root, including a transparent `Scope` or `Environment` boundary. Configure all three operations explicitly when overriding the theme:
 
 ```cpp compile="page-transition"
 #include <huxerui/huxerui.h>
@@ -82,7 +83,7 @@ Put PageTransition on the destination's root, including a transparent Scope or E
 using namespace huxerui;
 
 View Details() {
-  const TransitionSpec enter{
+  const Transition enter{
       SlideTransition{.incoming_offset = {0.0F, 1.0F}, .outgoing_offset = {0.0F, -0.15F}},
       TweenSpec{.duration = 0.3, .easing = Easing::EaseOut}
   };
@@ -92,7 +93,7 @@ View Details() {
   }.With(PageTransition{
       .push = enter,
       .pop = enter.Reversed(TweenSpec{.duration = 0.22}),
-      .replace = TransitionSpec{FadeTransition{}, TweenSpec{.duration = 0.18}},
+      .replace = Transition{FadeTransition{}, TweenSpec{.duration = 0.18}},
   });
 }
 ```
@@ -101,7 +102,7 @@ Push/replace select the incoming page policy; pop selects the departing page pol
 
 ## Author a custom effect
 
-An effect is a small immutable value, not a subclass or another animation controller. Evaluate both sides from one TransitionContext and keep geometry valid during spring overshoot:
+An effect is a small immutable value, not a subclass or another animation controller. Evaluate both sides from one `TransitionContext` and keep geometry valid during spring overshoot:
 
 ```cpp compile="custom-transition"
 #include <huxerui/huxerui.h>
@@ -122,12 +123,12 @@ struct LiftAndFade {
   bool operator==(const LiftAndFade&) const = default;
 };
 
-TransitionSpec DialogPageEffect() {
+Transition DialogPageEffect() {
   return {LiftAndFade{}, TweenSpec{.duration = 0.24}, 0.02};
 }
 ```
 
-Optional Paint records decoration above both sides. Use TransitionSample fragments for sliced visuals without duplicating mounted content. Neither Evaluate nor Paint may mutate State, call composition hooks, or schedule animations. See [Transition effects](/docs/reference/animation/#transition-effects) and the [Transition Studio source](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/transition) for more elaborate effects.
+Optional `Paint` records decoration above both sides. Use `TransitionSample` fragments for sliced visuals without duplicating mounted content. Neither `Evaluate` nor `Paint` may mutate `State`, call composition hooks, or schedule animations. See [Transition effects](/docs/reference/animation/#transition-effects) and [UI Gallery's Motion studio](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/ui_gallery/motion.cpp) for more elaborate effects.
 
 ## Animate a local layout change
 
@@ -162,7 +163,7 @@ The toggle stays outside the scope, so it remains available during motion. Attac
 
 In NavigationStack, SharedElement/SharedBounds match between pages automatically; no local scope is required. Prefer SharedElement for a cover image that does not change and SharedBounds for a summary that expands into different text. Text scales/crossfades rather than reflowing at every intermediate size. Missing or unsuitable content uses ordinary drawing, not a broken placeholder.
 
-For a custom travel path, BoundsTransform accepts a pure Rect-to-Rect evaluator with progress. Preserve both endpoints and handle finite overshoot. Prepare images, scroll position, and realized content before starting; PlatformView and ExternalTexture are not captured shared visuals. See [shared transitions example source](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/shared_transition) for navigation and local demonstrations.
+For a custom travel path, `BoundsTransform` accepts a pure `Rect`-to-`Rect` evaluator with progress. Preserve both endpoints and handle finite overshoot. Prepare images, scroll position, and realized content before starting; `PlatformView` and `ExternalTexture` are not captured shared visuals. See [UI Gallery](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/ui_gallery) for live navigation and local shared-element demonstrations.
 
 ## Respect reduced motion
 

@@ -24,7 +24,7 @@ Resource and vector forms can follow resource and theme configuration without ap
 The shared activation path handles pointer input, Enter, and Space.
 `Enabled(false)` disables activation and resolves disabled icon styling.
 
-`IconButtonStyle` owns foreground colors, icon size, minimum interactive size, state-layer size, radius, and optional indication.
+`IconButtonStyle` owns `normal` and `disabled` `SurfaceStyle` values (including icon tint and corner radii), icon size, minimum interactive size, state-layer size, and optional indication.
 The required `StringVariant` label becomes button semantics; add `Tooltip` when sighted pointer users also need a textual explanation.
 
 ## API
@@ -42,11 +42,10 @@ The declared signature is `IconButton(ImageVariant icon, StringVariant semantic_
 
 | `IconButtonStyle` field | Effect |
 | --- | --- |
-| `foreground`, `disabled_foreground` | Icon tint for enabled and disabled states. |
+| `normal`, `disabled` | Normal and disabled `SurfaceStyle` values (including icon `foreground` tint, surface fill, border, and `corner_radii`). |
 | `icon_size` | Visible image size. |
 | `minimum_interactive_size` | Minimum hit-target dimensions, separate from visible icon size. |
 | `state_layer_size` | Visible hover/pressed feedback area. |
-| `corner_radius` | State-layer rounding. |
 | `indication` | Optional interaction visual override. |
 
 Material uses a 48-DIP interactive target while displaying a smaller icon and state layer. A tight `Frame` can constrain that target, so do not size the whole control to the glyph merely to make the glyph smaller. Change `icon_size` through [the theme](/docs/reference/theme/#override-one-component-style) instead.

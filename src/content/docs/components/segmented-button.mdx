@@ -56,12 +56,12 @@ The constructor consumes item declarations by value. Labels use `StringVariant`,
 
 | Fields | Use |
 | --- | --- |
-| `background`, `selected_background` | Normal and selected segment fills. |
+| `track_background`, `track_border`, `track_shadow`, `track_backdrop`, `track_padding`, `corner_radii` | Optional outer track container styling and outer corners. |
+| `background`, `selected_background`, `selected_shadow` | Normal and selected segment fills and optional selected elevation. |
 | `label_style`, `selected_label` | Typography and selected foreground. |
-| `border`, `selected_border` | Normal and selected outlines. |
+| `border`, `selected_border`, `segment_corner_radii` | Normal and selected outlines and per-segment corners. |
 | `padding`, `minimum_segment_width`, `minimum_height` | Content padding and minimum segment geometry. |
 | `icon_size`, `icon_spacing` | Optional icon dimensions and label gap. |
-| `corner_radii` | The segmented surface's outer corners. |
-| `indication`, `selected_indication` | Interaction visuals for each selection state. |
+| `indication`, `selected_indication`, `selection_animation` | Interaction visuals and optional sliding selection `AnimationSpec`. |
 
-Material supplies a 40-DIP minimum height; the Flat baseline is more compact. Theme changes affect appearance, not the requirement to handle `OnChanged`.
+Material supplies a 40-DIP minimum height; Huxer Design provides a compact pill track with spring selection motion. Theme changes affect appearance, not the requirement to handle `OnChanged`.

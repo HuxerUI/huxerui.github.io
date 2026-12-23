@@ -68,8 +68,12 @@ Use `Started`, `Ended`, and `Canceled` to track whether a gesture is active. A t
 
 Attach `DragSource(record_id)` to a source and `DropTarget::Accepts<RecordId>()` to a destination. Handle `DropEvents<RecordId>::Dropped` to mutate application state; hover is not a completed transfer. A preview factory is optional and should return display content.
 
-This operation stays within HuxerUI. Receiving files from another application uses [FileDropTarget](/docs/reference/file/#external-file-drops), which returns access-bearing `FileReference` values.
-
 For typed mouse drag-and-drop between participating windows of one application, set `.Scope(DragDropScope::Application)` on the source and target. Windows, macOS, and Linux support this transport. Keep payloads scoped to the application and use the receiving node's local coordinates for drop targeting. Ordinary drag-and-drop remains window-local by default. See [DockLayout](/docs/components/dock-layout/#dock-across-windows) for a controlled example.
 
-[Read the gesture example source](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/gestures) or consult the [gesture API](/docs/reference/gesture/) for thresholds, coordinates, and cancellation.
+To exchange content or files **between applications**:
+
+- Use `DragSource::FromContent(TransferItem)` or `.OfferContent(TransferItem)` to drag text, HTML, links, images, or custom MIME bytes out to other apps, and `ContentDropTarget::Accepts(ContentDropOptions)` (from `<huxerui/external_drop.h>`) to receive them via `ContentDropEvents::Dropped`.
+- Use `DragSource::FromFiles(vector<File | FileReference | FilePromise>)` or `.OfferFiles(...)` to offer existing files/folders or on-demand `FilePromise` exports as system copies, and [FileDropTarget](/docs/reference/file/#external-file-drops) to receive files, directories, or mixed batches as read-only `FileReference` values.
+- `FileDropTarget` and `ContentDropTarget` share one hit route (the deepest eligible node wins, and the last eligible modifier wins on the same node). Check `DragDropResult::dropped_externally` to distinguish host acceptance from an in-app typed drop, and always provide an equivalent paste, picker, or export button.
+
+[Read the gesture example source](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/gestures) or consult the [gesture API](/docs/reference/gesture/) for thresholds, coordinates, and cancellation.

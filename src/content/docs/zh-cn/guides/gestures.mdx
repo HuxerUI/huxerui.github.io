@@ -68,8 +68,12 @@ View ImagePreview(ImageResource image) {
 
 在源视图上附加 `DragSource(record_id)`，在目标视图上附加 `DropTarget::Accepts<RecordId>()`。通过 `DropEvents<RecordId>::Dropped` 提交应用状态变更——悬停阶段不代表传输完成。拖拽预览工厂为可选项，应返回展示用视图。
 
-此类强类型拖放发生在 HuxerUI 内部。接收来自其他操作系统应用的文件拖放请使用 [`FileDropTarget`](/zh-cn/docs/reference/file/#external-file-drops)，它会交付携带访问权限的 `FileReference`。
-
 如需在同一应用的多个桌面窗口之间执行强类型鼠标拖放，在源和目标上同时设置 `.Scope(DragDropScope::Application)`（Windows、macOS 与 Linux 支持该传输）。载荷范围保持在应用内部，投放定位使用接收节点的局部坐标。常规拖放默认限定在单窗口内。受控跨窗口停靠示例见 [DockLayout](/zh-cn/docs/components/dock-layout/#dock-across-windows)。
 
-完整演示见 [gestures 示例源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/gestures)，阈值、坐标与取消语义见 [Gesture API](/zh-cn/docs/reference/gesture/)。
+若要在**不同应用之间**拖放内容或文件：
+
+- 使用 `DragSource::FromContent(TransferItem)` 或 `.OfferContent(TransferItem)` 将文本、HTML、链接、图片或自定义 MIME 字节拖出到其他应用，并使用 `<huxerui/external_drop.h>` 中的 `ContentDropTarget::Accepts(ContentDropOptions)` 通过 `ContentDropEvents::Dropped` 接收。
+- 使用 `DragSource::FromFiles(vector<File | FileReference | FilePromise>)` 或 `.OfferFiles(...)` 将已有文件/文件夹或按需导出的 `FilePromise` 以系统副本形式拖出，并使用 [`FileDropTarget`](/zh-cn/docs/reference/file/#external-file-drops) 接收文件、目录或混合批次（以只读 `FileReference` 交付）。
+- `FileDropTarget` 与 `ContentDropTarget` 共享同一条命中路由（最深的可接收节点优先；同一节点上后声明的可接收修饰符优先）。通过 `DragDropResult::dropped_externally` 区分被外部宿主接收与应用内强类型投放，并始终提供等价的粘贴、选择器或导出按钮。
+
+完整演示见 [gestures 示例源码](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/gestures)，阈值、坐标与取消语义见 [Gesture API](/zh-cn/docs/reference/gesture/)。

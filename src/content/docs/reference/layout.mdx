@@ -31,6 +31,11 @@ Applications implement the static measurement contract on `Layout<Derived>` and 
 ## Scrolling
 
 - `ScrollAlignment`: `Start`, `Center`, `End`.
+- `ScrollSource`: `Drag`, `Wheel`, `Gesture` (continuous gesture under user control), `Momentum` (platform or framework inertia), `Overscroll`, `Scrollbar`, `Keyboard`, `Programmatic`, `DragDrop`.
+- `ScrollPhase`: `Begin`, `Update`, `End`, `Cancel`; `ScrollActivity` carries `source`, `phase`, `axis`, `delta`, `release_velocity`, and updated `ScrollMetrics`.
+- `ScrollDecay`: `ScrollDecay::Exponential(rate = 3.0F)` or `ScrollDecay::Spline(friction = 0.015F)` for framework-driven fling deceleration.
+- `OverscrollMode`: `Disabled`, `DragOnly`, or `Bounce`.
+- `ScrollPhysics`: optional per-container overrides (`fling_enabled`, `decay`, `minimum_fling_velocity`, `maximum_fling_velocity`, `overscroll`, `overscroll_resistance`, `maximum_overscroll`, `overscroll_settle_rate`) layered on top of platform defaults; system-supplied momentum retains its own timing curve.
 - `ScrollMetrics`: axis, offset, maximum offset, viewport extent, and content extent.
 - `ScrollController`: `Metrics`, `Offset`, `MaxOffset`, `ViewportExtent`, `ContentExtent`, `IsConnected`, `ScrollTo`, `ScrollBy`, and `ScrollToItem`.
 - `UseScrollController(initial_offset = 0, source_location)` creates a scope-stable controller.
@@ -120,6 +125,6 @@ Placements are logical content coordinates. Runtime applies the scroll offset; s
 
 ## Geometry and cache ownership
 
-`ViewNode::Bounds()` is local geometry including resolved padding; `ContentBounds()` removes that padding. `PresentationBounds()` is a window-space axis-aligned box, not a clipped polygon. Match coordinate spaces before placing children, painting an extension, or positioning an anchored surface.
+`ViewNode::Bounds()` is local geometry including resolved padding; `ContentBounds()` removes that padding; `ResolvedCornerRadii()` returns the outer surface corner radii fitted to `Bounds()` (including size-dependent corners). `PresentationBounds()` is a window-space axis-aligned box, not a clipped polygon. Match coordinate spaces before placing children, painting an extension, or positioning an anchored surface.
 
 A node's `Cache<T>` is retained algorithm state, not storage for raw child references across reconciliation. Recompute input-dependent estimates when declarations change, and do not use a cache as a second authoritative copy of application selection. See the [complete ordinary layout example](/docs/guides/extensions/#own-a-measurement-policy-with-layout) for eager child placement.

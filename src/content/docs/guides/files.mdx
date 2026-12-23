@@ -49,7 +49,7 @@ On Android it may represent a document-provider URI, on Apple a security-scoped 
 Use `Name`, `Size`, and `ContentType` as hints; validate the bytes you actually read.
 
 An edit workflow normally keeps the original reference while the document is open, writes an application-owned temporary file, then calls `ReplaceWithAsync` only when `CanWrite()` is true.
-If replacement is unavailable, offer `SaveFileAsync` and let the platform picker choose a destination.
+If replacement is unavailable, offer `SaveFileAsync`, which returns `SaveFileResult` (`saved` plus an optional retained `destination` `FileReference` when the host grants further access). For **Save As**, replace the document's tracked reference whenever `saved` is true—even if `destination` is empty—so later saves do not overwrite the original file.
 
 ## Reopen a file next time
 
@@ -100,6 +100,10 @@ See the [complete file-copy example](/docs/reference/stream/#copy-a-file-with-bo
 
 Use `FileReference::OpenRead()` or `OpenWrite()` when a provider supports synchronous I/O and the call runs on an appropriate worker. When a parser needs to jump among known offsets, use [random-access streams](/docs/reference/stream/#random-access-streams). A browser-selected reference needs the asynchronous path. Prefer reading through the reference so provider access stays attached to the operation.
 
+## Read-only file mappings
+
+For large, stable files that should be read without copying the entire document into heap memory, call synchronous `File::MapReadOnly()` or `FileReference::MapReadOnly()` on a worker thread. Both return `IoResult<BufferReference>` (empty buffer for an empty file); copies and slices retain the mapping and any required provider grant. Keep the backing file unchanged while any view or slice survives, because truncation or storage loss can fault on a later memory read. Web, coordinated Apple documents, and Android providers without directly mappable files return `Unsupported` without substituting a full copy.
+
 ## Filter and save
 
 Picker filters describe names, extensions, and MIME intent where supported.
@@ -128,7 +132,7 @@ Check `CanOpenDirectories(writable)`, then await `OpenDirectoryAsync(writable)`.
 
 Use `AsFile()` only when a path-based integration really needs a local path. Retain the original FileReference for the duration of grant-dependent path access. Provider names are display metadata, not trusted path fragments.
 
-For OS drag reception, use [FileDropTarget](/docs/reference/file/#external-file-drops) and the same FileReference processing code as your picker/activation handlers. Keep a picker button available for users who cannot drag.
+For OS drag reception—files, folders (`entry_type = FileType::Directory`), or mixed batches (`entry_type = std::nullopt`)—use [FileDropTarget](/docs/reference/file/#external-file-drops) from `<huxerui/external_drop.h>` and share the same `FileReference` processing code as your picker and activation handlers. To drag files, folders, or deferred `FilePromise` exports *out* to other applications, use `DragSource::FromFiles(...)` or `.OfferFiles(...)` (see [Gestures and drag-and-drop](/docs/guides/gestures/#transfer-domain-values)). Keep a picker button available for users who cannot drag.
 
 ## Open external URIs, files, and folders
 

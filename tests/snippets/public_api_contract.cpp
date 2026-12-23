@@ -187,11 +187,16 @@ static_assert(requires(LocalNotificationHandle handle, LocalNotification notific
   { handle.ShowAsync(notification) } -> std::same_as<Task<LocalNotificationOperationStatus>>;
   { handle.CancelAsync("notice") } -> std::same_as<Task<LocalNotificationOperationStatus>>;
 });
-static_assert(requires(TransitionSpec spec, TransitionContext context) {
+static_assert(requires(Transition spec, TransitionContext context) {
   { spec.Evaluate(context) } -> std::same_as<TransitionFrame>;
-  { spec.Reversed() } -> std::same_as<TransitionSpec>;
+  { spec.Reversed() } -> std::same_as<Transition>;
 });
-static_assert(std::same_as<decltype(PageTransition{}.replace), TransitionSpec>);
+static_assert(std::same_as<decltype(PageTransition{}.replace), Transition>);
+static_assert(ViewModifier<ViewMotion>);
+static_assert(requires(PresentationEffect effect) {
+  { std::move(effect).Opacity(0.0F).Offset({0.0F, 8.0F}).Scale(0.94F) } -> std::same_as<PresentationEffect>;
+});
+static_assert(std::same_as<decltype(ScrimMotion{}.enter), AnimationSpec>);
 static_assert(PubliclyConstructible<SharedElement, int>);
 static_assert(PubliclyConstructible<SharedBounds, std::string>);
 static_assert(std::same_as<decltype(UseSharedTransition()), SharedTransitionHandle>);
@@ -291,10 +296,11 @@ static_assert(requires(testing::UiTest& ui, testing::UiNodeQuery query, testing:
   { snapshot.Diff(snapshot) } -> std::same_as<std::string>;
 });
 
-static_assert(requires(const Clipboard& clipboard, ClipboardItem item) {
+static_assert(requires(const Clipboard& clipboard, TransferItem item, TransferFormats formats) {
   { clipboard.WriteItemAsync(item) } -> std::same_as<Task<bool>>;
   { clipboard.ReadTextAsync() } -> std::same_as<Task<IoResult<std::string>>>;
-  { clipboard.ReadItemAsync() } -> std::same_as<Task<IoResult<ClipboardItem>>>;
+  { clipboard.ReadItemAsync() } -> std::same_as<Task<IoResult<TransferItem>>>;
+  { clipboard.ReadItemAsync(formats) } -> std::same_as<Task<IoResult<TransferItem>>>;
   { item.ToAttributedText() } -> std::same_as<IoResult<AttributedText>>;
   { clipboard.ReadImageAsync() } -> std::same_as<Task<IoResult<ImageAsset>>>;
   { clipboard.ReadFilesAsync() } -> std::same_as<Task<IoResult<std::vector<FileReference>>>>;
@@ -441,6 +447,35 @@ static_assert(requires(std::vector<BreadcrumbItem> items, std::function<void(std
       -> std::same_as<RangeSlider>;
   { SpinBox(16.0).Range(0.0, 100.0).Step(1.0).Decimals(1).ButtonPlacement(SpinBoxButtonPlacement::Split)
         .OnChanged(std::move(on_spin)) } -> std::same_as<SpinBox>;
+});
+
+static_assert(ViewModifier<SurfaceStyle>);
+static_assert(PubliclyConstructible<HuxerTheme, View>);
+static_assert(PubliclyConstructible<HuxerDarkTheme, View>);
+static_assert(std::same_as<decltype(HuxerThemeDefinition(HuxerLightThemeSpec(), HuxerThemeOptions{.glass = false})),
+                           ThemeDefinition>);
+static_assert(TextFieldLabelPlacement::Above != TextFieldLabelPlacement::Floating);
+static_assert(TabIndicatorStyle::Underline != TabIndicatorStyle::Pill);
+static_assert(ScrollInputKind::Wheel != ScrollInputKind::Gesture);
+static_assert(OverscrollMode::Disabled != OverscrollMode::Bounce);
+static_assert(std::same_as<decltype(ScrollDecay::Spline()), ScrollDecay>);
+static_assert(NodeExtension::PaintScope::None != NodeExtension::PaintScope::Subtree);
+static_assert(requires(const File& file, const FileReference& reference, const FilePicker& picker,
+                       const ExternalTexture& texture, std::function<void()> on_frame) {
+  { file.MapReadOnly() } -> std::same_as<IoResult<BufferReference>>;
+  { reference.MapReadOnly() } -> std::same_as<IoResult<BufferReference>>;
+  { picker.SaveFileAsync(file) } -> std::same_as<Task<SaveFileResult>>;
+  { texture.SubscribeFrameAvailable(std::move(on_frame)) } -> std::same_as<ExternalTexture::FrameSubscription>;
+});
+static_assert(requires(TransferItem item, std::vector<File> files, std::vector<FilePromise> promises) {
+  { DragSource::FromContent(std::move(item)) } -> std::same_as<DragSource>;
+  { DragSource::FromFiles(std::move(files)) } -> std::same_as<DragSource>;
+  { DragSource::FromFiles(std::move(promises)) } -> std::same_as<DragSource>;
+  { ContentDropTarget::Accepts(ContentDropOptions{}) } -> std::same_as<ContentDropTarget>;
+});
+static_assert(requires(SplitLayout split, DockLayout dock) {
+  { std::move(split).ShowSeparators(false) } -> std::same_as<SplitLayout>;
+  { std::move(dock).ShowSeparators(false) } -> std::same_as<DockLayout>;
 });
 
 } // namespace

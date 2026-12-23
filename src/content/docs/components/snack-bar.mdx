@@ -42,9 +42,9 @@ Labels accept `StringVariant`, including string resources. Keep essential applic
 
 | Fields | Use |
 | --- | --- |
-| `background`, `message_style` | Message surface and typography. |
+| `surface`, `message_style` | Container `SurfaceStyle` (`background`, `border`, `corner_radii`, `shadow`, optional `backdrop`) and message typography. |
 | `padding`, `content_spacing`, `minimum_height`, `maximum_width` | Content inset, message/action gap, and surface sizing. |
-| `shadow`, `corner_radii`, `viewport_padding`, `motion` | Surface treatment, safe-edge spacing, and optional transitions. |
+| `viewport_padding`, `motion` | Safe-edge spacing and optional `PresentationMotion` transitions. |
 | `action_text_style`, `action_background`, `action_indication` | The action's typography, fill, and interaction states. |
 | `action_padding`, `action_minimum_height`, `action_corner_radii` | The action's geometry. |
 

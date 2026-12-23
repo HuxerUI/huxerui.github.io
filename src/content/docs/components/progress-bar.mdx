@@ -26,8 +26,8 @@ The component does not start work, poll a task, or mutate a supplied `State<floa
 Progress-indicator semantics distinguish determinate range values from indeterminate busy state.
 Add a semantic label when surrounding text does not name the operation.
 
-`ProgressBarStyle` controls width, height, track and indicator colors, corner radius, gaps, stop indicator, indeterminate motion, segment fraction, and duration.
-Material and Flat themes can choose different sweep or segmented motion.
+`ProgressBarStyle` controls width, height, track color, `Brush` indicator, corner radius, gaps, stop indicator, indeterminate motion, segment fraction, and duration.
+Huxer Design and Material themes can choose different sweep or segmented motion.
 
 ## API
 
@@ -44,11 +44,11 @@ All constructors are in `huxerui`, `<huxerui/view.h>`. `ProgressBar()` means unk
 | `ProgressBarStyle` field | Effect |
 | --- | --- |
 | `width`, `height` | Preferred linear dimensions. |
-| `track_color`, `indicator_color` | Unfinished and completed/animated parts. |
+| `track_color`, `indicator` | Unfinished track color and completed/animated `Brush` fill. |
 | `corner_radius`, `track_gap` | Rounded segment ends and separation. |
 | `stop_indicator_size` | Endpoint marker size; zero hides it. |
 | `indeterminate_motion` | `Sweep` for a moving segment or `Segmented` for the built-in multi-segment sequence. |
 | `indeterminate_fraction` | Moving width for Sweep; Segmented defines its own extents. |
 | `animation_duration` | Indeterminate cycle duration in seconds. |
 
-Material selects segmented motion, gaps, and an endpoint marker; Flat selects a simple sweep. Use the same component identity when switching from unknown to known progress. The task/request owns cancellation and errors; pair the indicator with status text and a separate Cancel action rather than encoding errors as negative progress.
+Material selects segmented motion, gaps, and an endpoint marker; Huxer Design selects a rounded sweep. Use the same component identity when switching from unknown to known progress. The task/request owns cancellation and errors; pair the indicator with status text and a separate Cancel action rather than encoding errors as negative progress.

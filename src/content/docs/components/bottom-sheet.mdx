@@ -53,6 +53,6 @@ Both outside-press and cancel dismissal default to true. `on_dismiss_request`, i
 
 ## `BottomSheetStyle` fields
 
-`scrim`, `background`, `shadow`, and `corner_radii` define the barrier and bottom surface. `maximum_width` caps the sheet on large windows. `drag_handle`, `drag_handle_size`, and `drag_handle_padding` control the visible handle; transparent handle color hides it. `enter` and `exit` are independent `AnimationSpec` values, unlike Dialog's optional `PresentationMotion`.
+`scrim` and `surface` (`SurfaceStyle`: background, border, `corner_radii`, shadow, optional backdrop filter) define the barrier and bottom surface. `maximum_width` caps the sheet on large windows. `drag_handle`, `drag_handle_size`, and `drag_handle_padding` control the visible handle; transparent handle color hides it. `hidden_opacity` controls opacity at the hidden edge (`1.0F` keeps the slide opaque). `enter`, `exit`, and optional `settle_motion` (recovery after a drag that does not dismiss) are independent `AnimationSpec` values, and optional `scrim_motion` (`ScrimMotion`) controls scrim fade timing independently.
 
 Do not infer configurable detents, nested scrolling handoff, or a persistent side panel from the handle's appearance. Those are not constructor options on this API. Use [DrawerLayout](/docs/components/drawer-layout/) for responsive side content.

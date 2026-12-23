@@ -4,13 +4,13 @@ description: 在不逐帧重组组件树的前提下驱动数值动画、属性�
 ---
 
 HuxerUI 将动画状态保留在已挂载节点上。
-`AnimateTo` 描述目标值与时间曲线；`Transition` 将单一动画进度映射到多项展示属性。
+`AnimateTo` 描述目标值与时间曲线；`ViewMotion` 将单一动画进度映射到单个视图的多项展示属性，`PresentationMotion` 定义浮层独立的进出场效果，`Transition` 则将双侧页面或场景转场效果与时序配对。
 
 ## 为展示属性添加动画
 
 ```cpp fragment
 return ContentCard().With(
-    Transition(AnimateTo(
+    ViewMotion(AnimateTo(
         visible ? 1.0F : 0.0F,
         TweenSpec{.duration = 0.2, .easing = Easing::EaseOut}
     ))
@@ -20,7 +20,7 @@ return ContentCard().With(
 ```
 
 修改 `visible` 会在重组阶段更新目标值。
-节点上保留的过渡状态会按调度帧持续推进透明度与偏移量，无需每一帧重新组合组件。
+节点上保留的动效状态会按调度帧持续推进透明度与偏移量，无需每一帧重新组合组件。
 
 ## 选择动画规格
 
@@ -32,8 +32,9 @@ return ContentCard().With(
 
 ## 协同驱动多项属性
 
-当透明度与几何变换共同表达同一次视觉状态切换时，使用单个 `Transition`。
+当透明度与几何变换共同表达单个视图的同一次视觉状态切换时，使用单个 `ViewMotion`（也可传入返回 `TransitionSample` 的自定义求值器）。
 如果各项属性的目标值或时序彼此独立，则分别使用独立的 `AnimateTo` 修饰符。
+对于对话框、菜单、气泡、Toast 与 SnackBar 等浮层，通过 `PresentationMotion` 分别配置 `enter` 与 `exit` 的 `PresentationEffect` 端点以及可选的 `ScrimMotion`。
 展示动画不会触发布局测量，尺寸和排布变更应交给组合与布局系统，不要试图借此间接动画化父级约束。
 
 对于程序化自定义动效，在 `NodeExtension` 中持有 `MotionController` 并按 `FrameInfo` 推进。
@@ -41,9 +42,9 @@ return ContentCard().With(
 
 ## 运行场景转场
 
-`UseSceneTransition()` 返回的句柄可在一次同步状态变更前后施加 `TransitionSpec`。调用 `Run` 执行淡入淡出，指定原点可执行圆形揭示等效果。页面导航通过 `PageTransition` 复用同一套效果描述。
+`UseSceneTransition()` 返回的句柄可在一次同步状态变更前后施加 `Transition`。调用 `Run` 执行淡入淡出，指定原点可执行圆形揭示等效果。页面导航通过 `PageTransition` 复用同一套效果描述。
 
-场景转场会围绕一次声明式状态变更捕获切换前后的视觉快照，适合主题切换等全场景变化；停留在同一场景内的单个组件动画仍应使用常规 `Transition`。
+场景转场会围绕一次声明式状态变更捕获切换前后的视觉快照，适合主题切换等全场景变化；停留在同一场景内的单个组件动画仍应使用 `ViewMotion`。
 
 变更回调是同步执行的，异步加载需在启动转场之前完成。下例以触发按钮为圆形揭示原点切换明暗主题：
 
@@ -57,12 +58,12 @@ View ThemeSwitcher() {
   auto dark = UseState(false);
   auto scene = UseSceneTransition();
   auto origin = UseViewHandle();
-  const auto theme = dark ? FlatDarkThemeSpec() : FlatLightThemeSpec();
-  return FlatTheme(theme, Column {
+  const auto theme = dark ? HuxerDarkThemeSpec() : HuxerLightThemeSpec();
+  return HuxerTheme(theme, Column {
     Text("Appearance", TextRole::Title),
     Button("Switch theme").With(origin).OnClick([dark, scene, origin] {
       scene.RunFromView(origin,
-          TransitionSpec{CircularRevealTransition{}, TweenSpec{.duration = 0.4}},
+          Transition{CircularRevealTransition{}, TweenSpec{.duration = 0.4}},
           [dark] { dark = !dark; });
     }),
   }.With(Padding(24.0F), Spacing(12.0F), Background(theme.colors.background)));
@@ -81,7 +82,7 @@ View ThemeSwitcher() {
 using namespace huxerui;
 
 View Details() {
-  const TransitionSpec enter{
+  const Transition enter{
       SlideTransition{.incoming_offset = {0.0F, 1.0F}, .outgoing_offset = {0.0F, -0.15F}},
       TweenSpec{.duration = 0.3, .easing = Easing::EaseOut}
   };
@@ -91,7 +92,7 @@ View Details() {
   }.With(PageTransition{
       .push = enter,
       .pop = enter.Reversed(TweenSpec{.duration = 0.22}),
-      .replace = TransitionSpec{FadeTransition{}, TweenSpec{.duration = 0.18}},
+      .replace = Transition{FadeTransition{}, TweenSpec{.duration = 0.18}},
   });
 }
 ```
@@ -121,12 +122,12 @@ struct LiftAndFade {
   bool operator==(const LiftAndFade&) const = default;
 };
 
-TransitionSpec DialogPageEffect() {
+Transition DialogPageEffect() {
   return {LiftAndFade{}, TweenSpec{.duration = 0.24}, 0.02};
 }
 ```
 
-可选的 `Paint` 钩子可在进出两层之上绘制叠加装饰；需要切片视觉效果而又不想复制挂载内容时，使用 `TransitionSample` 片段。`Evaluate` 与 `Paint` 中均禁止修改 `State`、调用组合钩子或调度新动画。详见 [Transition effects](/zh-cn/docs/reference/animation/#transition-effects) 以及 [transition 示例源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/transition)。
+可选的 `Paint` 钩子可在进出两层之上绘制叠加装饰；需要切片视觉效果而又不想复制挂载内容时，使用 `TransitionSample` 片段。`Evaluate` 与 `Paint` 中均禁止修改 `State`、调用组合钩子或调度新动画。详见 [Transition effects](/zh-cn/docs/reference/animation/#transition-effects) 以及 [UI Gallery 的动效演示源码](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/ui_gallery/motion.cpp)。
 
 ## 为局部布局变化添加共享元素动画
 
@@ -161,7 +162,7 @@ View ExpandingCard() {
 
 在 `NavigationStack` 中，页面间的 `SharedElement` 与 `SharedBounds` 会自动匹配，无需额外创建局部作用域。内容不变的封面图优先用 `SharedElement`，展开后文本不同的摘要卡片用 `SharedBounds`。文本过渡采用缩放加交叉淡入淡出，而不会在每个中间尺寸重新排版。缺失或不适合捕获的内容会回退为常规绘制，不会出现破损占位块。
 
-如需自定义移动轨迹，`BoundsTransform` 接受按进度计算矩形的纯函数求值器，需保证起止端点准确且能处理有限过冲。启动前应准备好图片、滚动位置和已实例化的内容；`PlatformView` 与 `ExternalTexture` 不参与共享视觉捕获。完整导航与局部演示见 [shared_transition 示例源码](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/shared_transition)。
+如需自定义移动轨迹，`BoundsTransform` 接受按进度计算矩形的纯函数求值器，需保证起止端点准确且能处理有限过冲。启动前应准备好图片、滚动位置和已实例化的内容；`PlatformView` 与 `ExternalTexture` 不参与共享视觉捕获。完整导航与局部演示见 [UI Gallery 示例源码](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/ui_gallery)。
 
 ## 尊重减弱动态效果偏好
 

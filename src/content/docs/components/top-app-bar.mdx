@@ -47,7 +47,7 @@ See also [NavigationBar](../navigation-bar/) and [WindowTitleBar](../window-titl
 
 Declared in `<huxerui/navigation.h>`. Pass `std::nullopt` as the leading view when supplying only trailing actions. Action views are ordinary children: each needs its own handler and enabled state. The app bar does not infer that a menu icon opens a DrawerLayout, or that a back icon pops a NavigationStack.
 
-`TopAppBarStyle::height` is the bar's content height. `horizontal_padding` insets the bar contents; `title_inset` supplies the title inset, `title_spacing` separates it from neighboring content, and `action_spacing` separates trailing actions. `background` and `title_style` control the surface and title. These fields do not replace the styles of child IconButtons.
+`TopAppBarStyle::height` is the bar's content height. `horizontal_padding` insets the bar contents; `title_inset` supplies the title inset, `title_spacing` separates it from neighboring content, and `action_spacing` separates trailing actions. `surface` (`SurfaceStyle`), `outer_margin`, `floating` (allowing shells to overlay a translucent capsule bar above scrolling content), and `title_style` control the container and title. These fields do not replace the styles of child `IconButton`s.
 
 `TitleAlignment` defaults to `Start`; `Center` changes the title's layout while the leading and action slots remain at their edges. Use a concise title and a bounded action set on narrow screens. This is not a scroll-collapsing large app bar.
 

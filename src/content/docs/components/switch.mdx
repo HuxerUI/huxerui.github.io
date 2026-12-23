@@ -24,7 +24,7 @@ Use a checkbox when the value participates in a form or a set of independently s
 
 ## Interaction and theme
 
-`SwitchStyle` controls track and thumb geometry, checked and unchecked colors and borders, disabled states, state-layer size, radius, and animation duration.
+`SwitchStyle` controls track and thumb geometry, checked and unchecked colors/brushes and borders, disabled states, state-layer size, radius, and `motion` (`AnimationSpec`).
 Switch role, checked state, label, focus, and activation semantics are provided automatically.
 
 ## API
@@ -46,10 +46,10 @@ Enter, Space, pointer activation, and accessibility activation use that same pro
 | --- | --- |
 | `width`, `height`, `corner_radius` | Track geometry. |
 | `minimum_interactive_height`, `state_layer_size` | Interaction and feedback area. |
-| `unchecked_track`, `checked_track`, `unchecked_track_border`, `checked_track_border` | Each track state's fill and outline color. |
-| `unchecked_thumb`, `checked_thumb` | Thumb colors. |
+| `unchecked_track`, `checked_track`, `unchecked_track_border`, `checked_track_border` | Unchecked track color, checked track `Brush`, and track outline colors. |
+| `unchecked_thumb`, `checked_thumb`, `thumb_border`, `thumb_shadow`, `pressed_thumb_extension` | Thumb colors, optional outline/shadow, and press stretch. |
 | `disabled_unchecked_track`, `disabled_checked_track`, `disabled_unchecked_track_border`, `disabled_checked_track_border`, `disabled_unchecked_thumb`, `disabled_checked_thumb` | Disabled counterparts. |
 | `unchecked_thumb_radius`, `checked_thumb_radius`, `track_border_width` | State-dependent thumb and stroke geometry. |
-| `animation_duration` | Checked-state transition duration in seconds. |
+| `motion` | `AnimationSpec` for checked-state transitions. |
 
-Material varies thumb size and outlines between states. Flat uses the same-radius thumb on a compact track. Override the style through Theme rather than attempting to replace the switch's internal children.
+Material varies thumb size and outlines between states. Huxer Design uses a compact rounded track with spring motion. Override the style through Theme rather than attempting to replace the switch's internal children.

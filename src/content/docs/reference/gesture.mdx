@@ -29,13 +29,19 @@ Unset thresholds use platform-provided `GestureSettings`. Invalid thresholds are
 
 Use the [preview example](/docs/guides/gestures/#zoom-and-rotate-a-preview) for application code. Hosts deliver [`TransformInputEvent`](/docs/reference/event/#interaction-and-input-values) in window coordinates.
 
-## Typed drag-and-drop
+## Typed and external drag-and-drop
 
-`DragSource(payload[, preview_factory], gesture = {})` retains an owned typed payload and optionally presents a preview. `DropTarget::Accepts<T>([predicate])` accepts the exact payload type. Its predicate is a quick decision, not a place to perform I/O.
+`DragSource(payload[, preview_factory], gesture = {})` retains an owned typed payload and optionally presents a preview. `DropTarget::Accepts<T>([predicate])` accepts the exact payload type. Its predicate is a quick decision, not a place to perform I/O. Set `.Scope(DragDropScope::Application)` on both source and target for cross-window typed dragging on desktop.
 
-`DropEvents<T>` has `Entered`, `Moved`, `Exited`, and `Dropped`, receiving the payload and target-relative `DropEvent`. `DragSourceEvents::Ended` carries `DragDropResult::dropped`; normal completion does not necessarily mean a target accepted the drop.
+To publish a copy to other applications as well:
 
-These are in-process UI transfers, not an operating-system file exchange. Use `FileDropTarget` from `<huxerui/file_drop.h>` for external files, and provide an equivalent accessible button/picker workflow.
+- `DragSource::FromContent(TransferItem, gesture = {})` offers multi-representation content to the system and delivers the same `TransferItem` to local `DropTarget::Accepts<TransferItem>()`.
+- `DragSource::FromFiles(vector<File | FileReference | FilePromise>, gesture = {})` offers existing files/directories or deferred `FilePromise` entries (`name`, optional `mime_type`, and async `write` callback invoked only when an external receiver requests contents) for copying.
+- `.OfferContent(TransferItem)` and `.OfferFiles(...)` attach or replace an external system offer on an existing typed `DragSource` without changing its private typed payload, preview, or scope.
+
+`DropEvents<T>` has `Entered`, `Moved`, `Exited`, and `Dropped`, receiving the payload and target-relative `DropEvent`. `DragSourceEvents::Ended` carries `DragDropResult` with `dropped` (either typed or external acceptance), `released_outside_application`, and `dropped_externally` (host confirmed acceptance of the external offer, without guaranteeing that a deferred read or export succeeded).
+
+For incoming external drops from other applications, use `FileDropTarget` or `ContentDropTarget` from `<huxerui/external_drop.h>` (see [Files API](/docs/reference/file/#external-file-drops)), and provide an equivalent accessible button, paste, or picker workflow.
 
 ## Lifetime and alternatives
 

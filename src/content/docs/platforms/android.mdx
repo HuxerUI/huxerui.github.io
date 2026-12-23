@@ -69,7 +69,7 @@ Pass that reference through PlatformPayload rather than extracting a path. Keep 
 
 ## Open a seekable document descriptor
 
-Use `FileReference::OpenRandomAccess()` for portable offset-based I/O. To pass a descriptor to an Android library, include `<huxerui/android/jni.h>` and call `android::OpenSeekableFileDescriptor(reference, access, mode)` on a worker. It supports existing whole-file content URIs that can supply a compatible descriptor. Read-write or truncating access requires the original grant to authorize it.
+Use `FileReference::OpenRandomAccess()` for portable offset-based I/O, or `FileReference::MapReadOnly()` on a worker for zero-copy read-only memory mappings when the provider supplies a directly mappable file. To pass a descriptor to an Android library, include `<huxerui/android/jni.h>` and call `android::OpenFileDescriptor(reference, access, mode)` on a worker. It supports existing whole-file content URIs that can supply a compatible descriptor. Read-write or truncating access requires the original grant to authorize it.
 
 The returned `FileDescriptor` owns the fd and retains the provider grant. Borrow its `Get()` value for a consumer that leaves ownership with the caller. Keep the owner alive throughout the consumer's work and close it afterward. Serialize descriptor use, close, and moves. If the provider cannot supply seekable access or requires reliable Java close signaling, use the reference's sequential I/O instead.
 

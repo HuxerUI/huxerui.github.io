@@ -19,7 +19,7 @@ The label is required component input rather than an arbitrary child view.
 ## Interaction
 
 `.OnClick(...)` uses the shared pointer, Enter, and Space activation path.
-The current theme resolves hover, pressed, focus-visible, disabled state, and Material ripple or Flat feedback.
+The current theme resolves hover, pressed, focus-visible, disabled state, and Huxer Design or Material feedback.
 
 ```cpp fragment
 Button("Delete")
@@ -31,7 +31,7 @@ Button("Delete")
 
 ## Theme and accessibility
 
-`ButtonStyle` controls background, label style, disabled colors, padding, minimum size, radius, and optional indication.
+`ButtonStyle` controls `normal` and `disabled` `SurfaceStyle` values, label style, padding, minimum size, and optional indication.
 The component exposes button role, accessible label, focus, and activate action automatically.
 
 Use `Semantics{.hint = ...}` only when the visible label does not fully explain the result.
@@ -51,14 +51,13 @@ Declared in `<huxerui/view.h>`, namespace `huxerui`. The actual constructor is `
 
 | `ButtonStyle` field | Effect |
 | --- | --- |
-| `background`, `disabled_background` | Normal and disabled surface fills, including supported brush/image fills. |
-| `label_style`, `disabled_label` | Normal typography and disabled text color. |
+| `normal`, `disabled` | Normal and disabled `SurfaceStyle` values (`background`, `foreground`, `border`, `corner_radii`, `shadow`, `backdrop`). |
+| `label_style` | Label typography and default foreground color (overridden by `normal.foreground` / `disabled.foreground` when set). |
 | `padding` | Space between the label and the control surface. |
 | `minimum_width`, `minimum_height` | Lower size preferences; parent constraints still apply. |
-| `corner_radii` | Per-corner surface geometry. |
 | `indication` | Optional interaction visual override. |
 
-Material supplies a 40-DIP minimum height and a rounded filled treatment. Flat uses its compact padding-based treatment. To customize a subtree, override `ButtonStyle` in its theme definition; see [style overrides](/docs/reference/theme/#override-one-component-style). Use `Frame` for application layout requirements, not a style override on every individual button.
+Material supplies a 40-DIP minimum height and a rounded filled treatment. Huxer Design is the default theme family. To customize a subtree, override `ButtonStyle` in its theme definition; see [style overrides](/docs/reference/theme/#override-one-component-style). Use `Frame` for application layout requirements, not a style override on every individual button.
 
 ## Prevent repeated submission
 

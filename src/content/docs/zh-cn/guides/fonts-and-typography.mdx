@@ -53,9 +53,9 @@ void InstallFonts(ApplicationContext& context) {
 using namespace huxerui;
 
 View BrandedContent(FontFamily family) {
-  auto theme = FlatLightThemeSpec();
+  auto theme = HuxerLightThemeSpec();
   theme.typography.family = family;
-  return FlatTheme(theme, Column {
+  return HuxerTheme(theme, Column {
     Text("A shared typographic voice", TextRole::Title),
     Text("Body text keeps the theme's role size."),
     Button("Continue"),

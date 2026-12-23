@@ -65,7 +65,7 @@ enable_testing()
 add_test(NAME editor_test COMMAND editor_test)
 ```
 
-源码消费方需开启 `HUXERUI_BUILD_TESTING_LIBRARY`。可复用组件仍需启用常规代码生成，测试 `main` 与应用平台入口保持分离。
+源码消费方需开启 `HUXERUI_BUILD_TESTING_LIBRARY`。使用名为 `huxerui` 的 mcpp 源码依赖时，在测试文件中写入 `import std;` 与 `import huxerui.testing;` 并运行 `mcpp test --features huxerui/testing`。可复用组件仍需启用常规代码生成，测试 `main` 与应用平台入口保持分离。
 
 ## 测试动画、语义与响应式状态
 
@@ -149,8 +149,8 @@ huxerui run windows --config release --sdk ../HuxerUI --profile
 
 | 平台 | 分发检查事项 |
 | --- | --- |
-| Windows | 安装包或压缩包制作、代码签名、纯净机器启动验证。 |
-| macOS | 应用包签名、公证（Notarization）与分发打包。 |
+| Windows | Burn 安装包（默认）、便携 ZIP（`-f zip`）或独立 `/MT` EXE（`-f exe`），配合代码签名与纯净机器启动验证。 |
+| macOS | 无头定制样式 DMG（默认）、独立 `.app`（`-f app`）或公证用 ZIP（`-f zip`），配合 Developer ID 签名与公证（Notarization）。 |
 | iOS | 打包前用 `huxerui signing ios` 检查签名凭据。发布到 App Store 时，使用 `huxerui package ios -f app-store` 导出已签名的 IPA，再单独上传。 |
 | Android | 正式发布签名与 Google Play 兼容的 AAB / APK 流程。 |
 | Linux | AppImage、DEB 或 RPM，并在目标发行版验证安装与启动。 |

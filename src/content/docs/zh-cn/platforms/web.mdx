@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-Web 端使用 Emscripten 将 HuxerUI 静态 SDK 库链接为 WebAssembly 应用。
+Web 端使用 Emscripten（版本不低于所用 SDK 压缩包内置的 Emscripten 版本，从源码构建需 4.0.19 及以上；`huxerui setup web` 默认安装 6.0.13）将 HuxerUI 静态 SDK 库链接为 WebAssembly 应用。生成的 Web 壳在首帧挂载前会延迟展示跟随明暗配色的启动页（含应用图标与加载指示器），并在加载或挂载失败时呈现错误提示。
 
 ```bash
 huxerui setup web

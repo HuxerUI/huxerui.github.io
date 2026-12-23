@@ -10,41 +10,41 @@ Declared by `<huxerui/theme.h>`.
 ## Theme tokens
 
 - `ColorScheme`: primary/secondary roles, containers, background/surface levels, on-colors, outline, inverse roles, scrim, and error.
-- `TypographyScheme`: body large/medium/small, label large, title large, and headline small sizes, plus the shared FontFamily in `family`.
+- `TypographyScheme`: body large/medium/small, label large, title large, and headline small sizes, `title_weight` / `label_weight`, plus the shared `FontFamily` in `family`.
 - `ShapeScheme`: extra-small through extra-large plus full radius.
 - `SpacingScheme`: extra-small through extra-large spacing.
 - `ElevationScheme`: low, medium, and high elevation.
-- `MotionScheme`: fast/normal/slow durations and `reduced_motion`.
+- `MotionScheme`: `fast`/`normal`/`slow` durations, `standard`/`enter`/`exit` `TimingCurve` values, `gentle`/`responsive` `SpringSpec` presets, and `reduced_motion`.
 - `InteractionScheme`: default `Indication`, `FocusRing`, and disabled opacity.
-- `ThemeSpec`: aggregates all schemes, includes semantic ThemeBrightness in `brightness`, and provides `Default()`. Changing brightness alone does not transform the palette.
+- `ThemeSpec`: aggregates all schemes, includes semantic `ThemeBrightness` in `brightness`, and provides `Default()`. Changing brightness alone does not transform the palette.
 
 ## Follow system appearance
 
-UseSystemThemeBrightness reads the current window host's effective Light/Dark preference during composition. It observes host changes without allocating a State slot. A local Theme does not overwrite that preference.
+`UseSystemThemeBrightness` reads the current window host's effective Light/Dark preference during composition. It observes host changes without allocating a State slot. A local `Theme` does not overwrite that preference.
 
-Application policy chooses a theme family and any manual override. Use matching Flat/Material light and dark specs/definitions. ThemeSpec::brightness describes that selected theme; it is distinct from system-bar foreground contrast. Open presentation surfaces follow updates to their captured provider while retaining content state and transient lifetime.
+Application policy chooses a theme family and any manual override. Use matching Huxer Design or Material light and dark specs/definitions. `ThemeSpec::brightness` describes that selected theme; it is distinct from system-bar foreground contrast. Open presentation surfaces follow updates to their captured provider while retaining content state and transient lifetime.
 
 See [Theme and styling](/docs/guides/theme-and-styling/) and [Fonts and typography](/docs/guides/fonts-and-typography/).
 
 ## Component styles
 
-The component-level style structures are equality-comparable and provide `Default()`; `TextFieldVariantStyle` is an embedded value configured through `TextFieldStyle`:
+The component-level style structures are equality-comparable and provide `Default()` (returning the Huxer Design light default); `TextFieldVariantStyle` is an embedded value configured through `TextFieldStyle`:
 
-- `ButtonStyle`: background/label/disabled colors, padding, minimum geometry, radius, indication.
-- `IconButtonStyle`: foreground, icon and interactive geometry, radius, indication.
-- `ChipStyle`: normal/selected/disabled surfaces, labels, borders, icon geometry, indication.
-- `DividerStyle`: color and thickness.
-- `SegmentedButtonStyle`: segment surfaces, labels, borders, padding, geometry, indication.
-- `TabsStyle`: labels, indicator/divider geometry, item geometry, expansion, indication, and animation duration; `TabIndicatorSizing` is `Item` or `Content`.
+- `ButtonStyle`: `normal` and `disabled` `SurfaceStyle` values, `label_style`, padding, minimum geometry, indication.
+- `IconButtonStyle`: `normal` and `disabled` `SurfaceStyle` values, icon/interactive/state-layer geometry, indication.
+- `ChipStyle`: `normal`, `selected`, `disabled`, and `disabled_selected` `SurfaceStyle` layers, `label_style`, padding, icon geometry, indication.
+- `DividerStyle`: color and thickness (shared by `Divider`, `SplitLayout`, and `DockLayout` pane separators).
+- `SegmentedButtonStyle`: optional track surface/padding/backdrop, segment surfaces, labels, borders, `segment_corner_radii`, `selected_shadow`, padding, geometry, indication, and optional `selection_animation`.
+- `TabsStyle`: container surface/padding, labels, `indicator_style` (`TabIndicatorStyle::Underline` or `Pill`), `Brush` `indicator`, `TabIndicatorSizing` (`Item` or `Content`), indicator geometry/border/shadow, divider geometry, item geometry, expansion, indication, and `indicator_motion` (`AnimationSpec`).
 - `BreadcrumbStyle`: ancestor and current text styles, hover/press/disabled colors, separator tint and size, item padding, spacing, `maximum_item_width` elision cap, corner radii, and optional `indication`.
-- `TextFieldVariantStyle` and `TextFieldStyle`: standard/filled/outlined surfaces and borders, typography, icons, selection/caret/composition, geometry, timing, and validation treatment.
+- `TextFieldVariantStyle` and `TextFieldStyle`: `variant`, `label_placement` (`TextFieldLabelPlacement::Floating`, `Above`, or `Hidden`), standard/filled/outlined surfaces and borders (with optional `focused_shadow`), typography, icons, selection/caret/composition, geometry, timing, and validation treatment.
 - `SpinBoxStyle`: default field `variant`, `button_placement` (`Compact`, `Split`, `Hidden`), step-button and affix geometry/colors, and `repeat_delay` / `repeat_interval` timing (outer field surface inherits `TextFieldStyle`).
-- `CheckboxStyle`, `RadioButtonStyle`, and `SwitchStyle`: state colors and control geometry.
+- `CheckboxStyle`, `RadioButtonStyle`, and `SwitchStyle`: state colors/brushes (`SwitchStyle::checked_track` is a `Brush`, with optional `thumb_border`, `thumb_shadow`, `pressed_thumb_extension`, and `AnimationSpec` `motion`) and control geometry.
 - `ProgressCircleStyle`; `ProgressCircleIndeterminateMotion` is `Sweep` or `PulsingArc`.
-- `ProgressBarStyle`; `ProgressBarIndeterminateMotion` is `Sweep` or `Segmented`.
-- `SelectStyle`, `ComboBoxStyle`, `DatePickerStyle`, and `TimePickerStyle`: field/popup appearance without changing controlled value contracts.
-- `TreeViewStyle`: fixed row/disclosure/selection geometry; `RefreshBoxStyle`: pull-to-refresh appearance, thresholds, and `move_content_on_pull`.
-- `SliderStyle`: track, thumb, tick, disabled, focus, and animation values (shared by `Slider` and `RangeSlider`).
+- `ProgressBarStyle`: `track_color`, `Brush` `indicator`, `corner_radius`, `track_gap`, `stop_indicator_size`, and `ProgressBarIndeterminateMotion` (`Sweep` or `Segmented`).
+- `SelectStyle`, `ComboBoxStyle`, `DatePickerStyle`, and `TimePickerStyle`: field/popup appearance (`popup_surface` `SurfaceStyle`, `item_corner_radii`, optional `focused_border`, `trigger_shadow`, `focus_ring`, and `shadow`) without changing controlled value contracts.
+- `TreeViewStyle`: fixed row/disclosure/selection geometry, `show_focus_indicator`, `indent_guide`, `show_indent_guides`, `item_spacing`, `item_inset`, `show_disclosure`, and `item_corner_radii`; `RefreshBoxStyle`: pull-to-refresh appearance, thresholds, and `move_content_on_pull`.
+- `SliderStyle`: track (`active_track` is a `Brush`), thumb (with optional `thumb_border` and `thumb_shadow`), tick, disabled, focus, and animation values (shared by `Slider` and `RangeSlider`).
 
 Navigation styles (`TopAppBarStyle`, `NavigationBarStyle`, `NavigationPaneStyle`, `DrawerStyle`) are declared by `navigation.h`; presentation styles by `presentation.h`.
 
@@ -53,11 +53,12 @@ Navigation styles (`TopAppBarStyle`, `NavigationBarStyle`, `NavigationPaneStyle`
 - `ThemeDefinition(ThemeSpec)` and `Set(EnvironmentValue)` build typed overrides.
 - `UseTheme()` returns the nearest `ThemeSpec`.
 - `Theme(definition, content)` provides a definition.
-- `FlatLightThemeSpec`, `FlatDarkThemeSpec`, `MaterialLightThemeSpec`, and `MaterialDarkThemeSpec` create token sets.
-- `FlatThemeDefinition`, `FlatDarkThemeDefinition`, `MaterialThemeDefinition`, and `MaterialDarkThemeDefinition` create complete component definitions.
-- `FlatTheme`, `FlatDarkTheme`, `MaterialTheme`, and `MaterialDarkTheme` accept declarative child content; light-family overloads also accept a custom `ThemeSpec`.
+- `HuxerThemeOptions{.glass = true}` controls whether Huxer Design floating surfaces (menus, dialogs, popups, floating bars) use translucent glass materials or opaque surfaces without backdrop filtering.
+- `HuxerLightThemeSpec`, `HuxerDarkThemeSpec`, `MaterialLightThemeSpec`, and `MaterialDarkThemeSpec` create token sets.
+- `HuxerThemeDefinition(spec, options = {})`, `HuxerThemeDefinition()`, `HuxerDarkThemeDefinition`, `MaterialThemeDefinition`, and `MaterialDarkThemeDefinition` create complete component definitions.
+- `HuxerTheme`, `HuxerDarkTheme`, `MaterialTheme`, and `MaterialDarkTheme` accept declarative child content; light-family overloads also accept a custom `ThemeSpec`. Huxer Design is the framework default when no theme provider is installed.
 
-Use `MaterialTheme {Content()}` or `Theme(definition, Content())` in codegen-enabled source. Providers are ordinary View declarations; do not add a factory lambda around child content.
+Use `HuxerTheme {Content()}`, `MaterialTheme {Content()}`, or `Theme(definition, Content())` in codegen-enabled source. Providers are ordinary View declarations; do not add a factory lambda around child content.
 
 ## Complete theme and indication example
 
@@ -90,7 +91,7 @@ The theme supplies the normal component style; the explicit `Indication` replace
 
 ## Reusable surface values
 
-Where a component style exposes a surface, use its current typed `VisualFill`, `Border`, and `CornerRadii` fields rather than parallel color/width/radius values from older snippets. Not every numeric corner field was replaced: indicator/thumb geometry still follows the owning control's contract. Material and Flat also resolve `SnackBarStyle` alongside existing presentation styles.
+`SurfaceStyle` (declared in `<huxerui/modifier.h>`) groups optional `background` (`VisualFill`), `foreground`, `border`, `corner_radii`, `shadow`, and `backdrop` (`BackdropFilter`). Apply it directly with `.With(...)` or through component styles (`normal`/`disabled` on buttons and chips, `surface` on floating containers, and `popup_surface` on `SelectStyle` and `ComboBoxStyle`). Omitted fields preserve earlier values; use a zero-width border, transparent shadow, or zero-radius blur to clear an inherited effect. Both Huxer Design and Material also resolve `SnackBarStyle` alongside existing presentation styles.
 
 ## Override one component style
 
@@ -115,7 +116,7 @@ View CompactActions() {
 }
 ```
 
-`ThemeDefinition()` starts with no overrides. `Set(value)` replaces that type's whole value and returns `ThemeDefinition&` for chaining; it does not merge individual struct fields. Unspecified types inherit from the surrounding environment. `ThemeDefinition(spec)` supplies a ThemeSpec, but does not derive a complete Material/Flat component family from changed colors by itself. Use `MaterialThemeDefinition(spec)` or `FlatThemeDefinition(spec)` when deriving a complete family.
+`ThemeDefinition()` starts with no overrides. `Set(value)` replaces that type's whole value and returns `ThemeDefinition&` for chaining; it does not merge individual struct fields. Unspecified types inherit from the surrounding environment. `ThemeDefinition(spec)` supplies a `ThemeSpec`, but does not derive a complete Huxer Design or Material component family from changed colors by itself. Use `HuxerThemeDefinition(spec, options)` or `MaterialThemeDefinition(spec)` when deriving a complete family.
 
 Component pages document the fields of their corresponding Style. Numbers in those fields are logical pixels except where named as fractions or durations. Defaults in a struct declaration describe a fallback, while an installed theme definition may override them. Reading `UseEnvironment<Style>()` obtains the effective style at the caller, before any provider returned by that caller.
 

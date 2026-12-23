@@ -47,7 +47,7 @@ View OpenTextButton(State<std::string> content) {
 `Name`、`Size` 与 `ContentType` 仅作提示信息，读取后的字节内容仍需校验。
 
 典型的文档编辑流程是在文档打开期间保留原 `FileReference`，先写入应用自有的临时文件，仅当 `CanWrite()` 为 `true` 时再调用 `ReplaceWithAsync`。
-如果不支持原地替换，则提供 `SaveFileAsync` 让用户通过平台保存对话框选择输出位置。
+如果不支持原地替换，则提供 `SaveFileAsync`，返回 `SaveFileResult`（包含 `saved` 以及宿主授予后续访问权限时可选的 `destination` `FileReference`）。对于“另存为”，只要 `saved` 为 `true`（即使 `destination` 为空）就应替换文档跟踪的引用，避免后续保存覆盖原文件。
 
 ## 下次启动时重新打开文件
 
@@ -98,6 +98,10 @@ Task<IoResult<void>> RememberDocument(FileReference document) {
 
 当提供方支持同步 I/O 且运行在合适的工作线程时，可使用 `FileReference::OpenRead()` 或 `OpenWrite()`。需要按已知偏移量跳转读取的解析器可使用[随机访问流](/zh-cn/docs/reference/stream/#random-access-streams)。浏览器选中的引用必须走异步路径。尽量直接通过 `FileReference` 读写，使提供方访问权限始终绑定在操作上。
 
+## 只读内存映射
+
+对于需要读取、又不想把整份大文件复制到堆内存中的稳定文件，可在工作线程调用同步的 `File::MapReadOnly()` 或 `FileReference::MapReadOnly()`。二者均返回 `IoResult<BufferReference>`（空文件返回空缓冲区）；拷贝和切片会保持映射与所需提供方授权存活。只要任意视图或切片仍在生命周期内，就不要修改或截断底层文件，否则后续内存读取可能触发异常。Web、Apple 协调文档以及不提供可直接映射文件的 Android Provider 会返回 `Unsupported`，不会暗中回退为整文件拷贝。
+
 ## 筛选器与保存错误处理
 
 文件选择器筛选条件在受支持平台上描述类别名称、扩展名与 MIME 意图。
@@ -126,7 +130,7 @@ Task<IoResult<void>> RememberDocument(FileReference document) {
 
 仅当外部基于路径的库确实需要本地路径时才调用 `AsFile()`，并在依赖该授权的路径访问期间始终保持原 `FileReference` 存活。提供方返回的显示名称只是展示元数据，不可当作可信路径片段直接拼接。
 
-接收操作系统文件拖放请使用 [`FileDropTarget`](/zh-cn/docs/reference/file/#external-file-drops)，并复用与文件选择器/外部激活相同的 `FileReference` 处理逻辑，同时保留普通选择按钮照顾不便拖拽的用户。
+接收操作系统拖入的文件、文件夹（`entry_type = FileType::Directory`）或混合批次（`entry_type = std::nullopt`），请使用 `<huxerui/external_drop.h>` 中的 [`FileDropTarget`](/zh-cn/docs/reference/file/#external-file-drops)，复用与文件选择器、外部激活相同的 `FileReference` 处理逻辑。若要将文件、文件夹或按需生成的 `FilePromise` 拖出到其他应用，请使用 `DragSource::FromFiles(...)` 或 `.OfferFiles(...)`（见[手势与拖放](/zh-cn/docs/guides/gestures/#拖放传递业务数据)），同时保留普通选择按钮照顾不便拖拽的用户。
 
 ## 打开外部 URI、文件与文件夹
 

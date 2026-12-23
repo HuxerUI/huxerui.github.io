@@ -14,13 +14,19 @@ resources/
   images/logo@2x.png
   images/logo@3x.png
   images/mark.svg
+  images-zh/logo.png
   raw/defaults.json
-  strings/default.properties
-  strings/zh.properties
+  raw-zh-Hant/defaults.json
+  strings/common.properties
+  strings/account/settings.properties
+  strings-zh/common.properties
+  strings-zh-TW/menu.properties
 ```
 
 生成的命名空间由应用 CMake 中的资源声明指定。
 应用资源包通常会暴露诸如 `app::images::logo`、`app::raw::defaults` 与 `app::strings::welcome` 等强类型常量。
+
+在 `strings`、`images` 或 `raw` 后追加语言标签（如 `strings-zh`、`raw-zh-Hant`、`images-zh-Hant-TW`、`strings-pt-BR`、`strings-es-419`），即可按语言区域本地化任意一类资源，默认资源保留在无后缀目录中。语言后缀目录不会出现在生成的 C++ 标识符或逻辑路径中，查找按单个键逐级回退（例如 `zh-TW` 依次查找 `zh-TW`、`zh-Hant-TW`、`zh-Hant`、`zh` 和默认目录）。位图会先匹配语言区域，再按屏幕显示倍率选择。
 
 ## 直接传递资源 ID
 
@@ -39,7 +45,7 @@ Column {
 
 ## 格式化本地化字符串
 
-字符串目录采用 UTF-8 编码的 `.properties` 文件，以 `key = value` 声明条目，并支持按序号占位符格式化：
+字符串目录支持在 `strings/` 与 `strings-<locale>/` 的任意子目录中按模块拆分 UTF-8 `.properties` 文件；只有其中的 `key = value` 键名决定生成的 C++ 标识符，并支持按序号占位符格式化：
 
 ```properties
 welcome = Welcome
@@ -93,7 +99,7 @@ RawAsset defaults = UseRawResource(app::raw::defaults);
 std::string json = defaults.ReadString();
 ```
 
-读取二进制内容使用 `ReadBytes()`。`UseRawResource` 本身不会立即加载字节；大文件读取应推迟到由 `TaskScope` 管理的异步任务中执行。需要流式增量读取时用 `OpenReadAsync()`，需要显式保留共享整包缓存时用 `ReadString(true)`。生命周期与错误规则见 [RawAsset](/zh-cn/docs/reference/resource/#rawasset)。
+读取二进制内容使用 `ReadBytes()`。`UseRawResource` 在组合阶段会订阅当前生效的语言区域，但本身不会立即加载字节（后续语言切换时，已返回的旧句柄仍保留原先选中的数据）；大文件读取应推迟到由 `TaskScope` 管理的异步任务中执行。需要流式增量读取时用 `OpenReadAsync()`，需要显式保留共享整包缓存时用 `ReadString(true)`。生命周期与错误规则见 [RawAsset](/zh-cn/docs/reference/resource/#rawasset)。
 `ImageAsset` 与 `RawAsset` 也提供从运行时内存字节或外部文件构造的工厂，用于非打包资产。
 
 ## 响应语言与屏幕变化

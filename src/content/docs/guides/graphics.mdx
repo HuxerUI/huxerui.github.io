@@ -22,7 +22,7 @@ Padding and parent placement are resolved before the painter runs, so drawing co
 
 The painter is retained paint input, not a composition callback.
 Capture stable values needed for drawing and let recomposition replace the painter when those declarative inputs change.
-For frame-by-frame motion, use `Transition`, `MotionController`, or another retained animation source rather than writing application `State` every frame.
+For frame-by-frame motion, use `ViewMotion`, `MotionController`, or another retained animation source rather than writing application `State` every frame.
 
 ## Append paint commands
 
@@ -63,7 +63,7 @@ Hit testing follows the mounted view bounds unless an explicit extension supplie
 
 ## Apply backdrop filters
 
-Use the `Backdrop` modifier or `PaintContext::DrawBackdrop` to blur or shade pixels already composited behind a view within the current drawing slice and opacity group:
+Use the `Backdrop` modifier or `PaintContext::DrawBackdrop` to blur or shade pixels already composited behind a view within the current drawing slice, including behind opacity groups during fades:
 
 ```cpp compile="backdrop-blur-card"
 #include <huxerui/huxerui.h>

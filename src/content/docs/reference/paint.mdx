@@ -19,12 +19,12 @@ Declared by `<huxerui/paint.h>` and `<huxerui/render_scene.h>`.
 
 `PaintCommand` is a variant of:
 
-- `DrawRectCommand` carrying a Brush, and `DrawLineCommand` carrying stroke geometry.
+- `DrawRectCommand` carrying a `Brush` and per-corner `CornerRadii` (`corner_radii`), and `DrawLineCommand` carrying stroke geometry.
 - `DrawTextCommand`, `TextRun`, `DrawTextRunsCommand`.
 - `DrawImageCommand`, `DrawExternalTextureCommand`.
-- `DrawCircleCommand`, `DrawArcCommand`, `DrawBorderCommand`, `DrawShadowCommand`, `DrawBackdropCommand`.
-- `FillPathCommand`, `StrokePathCommand`, `DrawPathShadowCommand`.
-- `PushClipCommand`, `PopClipCommand`, `PushPathClipCommand`.
+- `DrawCircleCommand`, `DrawArcCommand`, `DrawBorderCommand` (with `corner_radii`), `DrawShadowCommand` (outer shadow with `corner_radii` excluding the original rounded rectangle), `DrawBackdropCommand`.
+- `FillPathCommand`, `StrokePathCommand`, `DrawPathShadowCommand` (outer shadow with optional `excluded_path`).
+- `PushClipCommand` (with `corner_radii`), `PopClipCommand`, `PushPathClipCommand`.
 - `PushTransformCommand`, `PopTransformCommand`.
 - `PlacePlatformViewCommand`, whose queries expose identity, type, properties/revision, and bounds.
 
@@ -35,7 +35,7 @@ Each command is immutable platform-neutral data with equality. Command fields co
 - `BackdropFilter::GaussianBlur(float sigma)` blurs already-composited pixels behind the destination in logical pixels (`0` leaves pixels unchanged; negative or non-finite values throw `std::invalid_argument`).
 - `BackdropShader::FromSources(sources, parameter_count)` compiles backend-specific fragment functions on demand across `BackdropShader::Language` (`GlslEs100`, `GlslEs300`, `Glsl`, `Hlsl`, `Metal`). Each source defines `huxerui_backdrop(HuxerUIBackdropInput)` and reads premultiplied sRGB RGBA via `huxerui_sample_backdrop`, `huxerui_sample_blurred_backdrop`, and `huxerui_parameter`. Reuse one `BackdropShader` program when animating parameters.
 - `BackdropFilter::FromShader(shader, parameters = {}, sampling = {})` pairs a shader program with per-draw float parameters and `BackdropFilter::Sampling` (`outsets` and optional `blur_sigma`).
-- Apply filters declaratively with the `Backdrop` modifier (see [Modifier API](/docs/reference/modifier/)) or record them directly with `PaintContext::DrawBackdrop(rect, filter, corner_radii = {})`. Filters sample within the current drawing slice and opacity group; unreadable backdrops fall back safely without failing the frame.
+- Apply filters declaratively with the `Backdrop` modifier (see [Modifier API](/docs/reference/modifier/)) or record them directly with `PaintContext::DrawBackdrop(rect, filter, corner_radii = {})`. Filters sample pixels already composited in the active drawing slice, including the backdrop behind opacity groups; unreadable backdrops fall back safely without failing the frame.
 
 ## Record and replay a drawing
 
@@ -114,8 +114,8 @@ ImageFill contains `source`, `fit`, `horizontal_alignment`, `vertical_alignment`
 | `DrawImage` | Whole ImageAsset, VectorAsset, or shared ExternalTexture into a destination rectangle. |
 | `DrawImageRect` | A source subrectangle into a destination; source coordinates are intrinsic logical units, not encoded pixel coordinates. |
 | `DrawCircle`, `DrawLine`, `DrawArc` | Color-based primitives; line/arc take StrokeStyle, arc angles are radians. |
-| `DrawBorder` / `DrawShadow` | Rectangular border or shadow geometry; shadow offset, blur, and spread are separate values. |
-| `DrawBackdrop` | Filters already-composited pixels behind a rounded rectangle in the active drawing slice and opacity group. |
+| `DrawBorder` / `DrawShadow` | Rectangular border or outer shadow geometry; shadow offset, blur, and spread move or resize only the shadow without affecting the excluded original rectangle. |
+| `DrawBackdrop` | Filters already-composited pixels behind a rounded rectangle in the active drawing slice, including behind opacity groups. |
 | `FillPath` / `StrokePath` | Path plus Brush and fill rule or stroke style; optional explicit brush bounds decouple gradient mapping from path bounds. |
 | `DrawPathShadow` | A path silhouette rather than a rectangular shadow. |
 | `PushClip` / `PushPathClip` | Intersect the recording clip with a rounded rectangle or path. |

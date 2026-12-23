@@ -50,11 +50,11 @@ Items are owned declarations. `NavigationItem(StringVariant)` is label-only; `Na
 
 | Fields | Use |
 | --- | --- |
-| `background`, `label_style` | Bar surface and baseline label typography. |
+| `surface`, `label_style` | Bar `SurfaceStyle` (including optional backdrop filtering) and baseline label typography. |
 | `selected_content`, `disabled_content` | Icon/label state colors. |
-| `height`, `minimum_item_width`, `item_padding` | Bar and item geometry. |
+| `height`, `minimum_item_width`, `outer_margin`, `bar_padding`, `item_padding` | Bar, floating margin, and item geometry. |
 | `icon_size`, `icon_spacing` | Icon size and label gap. |
-| `indicator`, `indicator_size`, `indicator_corner_radius` | Selected destination's background shape. |
+| `indicator`, `indicator_size`, `indicator_corner_radius`, `indicator_border`, `indicator_shadow`, `sliding_indicator` | Selected destination pill styling and continuous sliding motion. |
 | `show_unselected_labels` | Whether inactive labels remain visible. |
 | `indication`, `selection_animation` | Interactive feedback and selection transition specification. |
 

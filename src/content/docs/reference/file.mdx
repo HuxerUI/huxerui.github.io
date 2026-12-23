@@ -29,6 +29,10 @@ I/O methods have synchronous and `Async` forms: read bytes/string; write and app
 
 `File::OpenRandomAccess(access, mode)` and `FileReference::OpenRandomAccess(access, mode)` return `IoResult<RandomAccessStream>`. Both default to `FileAccessMode::ReadOnly` and `FileOpenMode::OpenExisting`. `WriteOnly` and `ReadWrite` authorize writes on the opened stream. `CreateNew` is an exclusive create for a local `File`. `TruncateExisting` requires write access and an existing entry. A `FileReference` accepts the existing-file modes when the provider offers compatible seekable access. See [random-access streams](/docs/reference/stream/#random-access-streams) for the operation contract.
 
+## Read-only memory mappings
+
+`File::MapReadOnly()` and `FileReference::MapReadOnly()` synchronously map an entire stable file into read-only memory without copying it, returning `IoResult<BufferReference>` (empty buffer for an empty file). Copies and slices retain the mapping and any underlying provider grant; `AsBytes()` borrows the mapped memory while a `BufferReference` stays alive. Keep the backing file unchanged while any view survives—truncation or storage loss can fault on a later read. Web, coordinated Apple documents, and providers without direct mappable files report `Unsupported` without falling back to a whole-file copy.
+
 ## `FileReference`
 
 A capability for a selected, activated, or copied entry. Inspect `Name`, optional `Size` and `ContentType`, and `CanWrite`. `ReadBytes()` and `ReadString()` read the complete file into owned memory on the calling thread. `ReadString()` validates UTF-8 and removes a UTF-8 byte-order mark when present. Use `ReadBytesAsync` and `ReadStringAsync` for nonblocking application work. `ImportToAsync` and `ReplaceWithAsync` transfer content through the provider.
@@ -39,7 +43,7 @@ Keep the reference or its open stream alive while using provider access. When av
 
 ## `FilePicker`
 
-`FilePickerFilter` contains name, extensions, and content types. `SaveFileOptions` contains suggested name and filter. Capability queries are `CanOpenFiles` and `CanSaveFiles`; operations are `OpenFileAsync`, `OpenFilesAsync`, and `SaveFileAsync`.
+`FilePickerFilter` contains name, extensions, and content types. `SaveFileOptions` contains suggested name and filter. `SaveFileResult` holds `bool saved` and `std::optional<FileReference> destination`. Capability queries are `CanOpenFiles`, `CanOpenDirectories`, and `CanSaveFiles`; operations are `OpenFileAsync`, `OpenFilesAsync`, `OpenDirectoryAsync`, and `SaveFileAsync`.
 
 ## Application directories
 
@@ -94,7 +98,7 @@ Treat display names, captured MIME metadata, and sizes as potentially stale/untr
 
 ## External file drops
 
-Declared by `<huxerui/file_drop.h>`. `FileDropTarget::Accepts(FileDropOptions[, predicate])` receives ordinary files from the host drag system with Copy effect only.
+Declared by `<huxerui/external_drop.h>`. `FileDropTarget::Accepts(FileDropOptions[, predicate])` receives files and directories from the host drag system with Copy effect only (`FileDropOptions::entry_type` defaults to `FileType::File`, accepts `FileType::Directory` for folders alone, or `std::nullopt` for mixed batches). `ContentDropTarget::Accepts(ContentDropOptions[, predicate])` receives non-file content as `TransferItem` values through `ContentDropEvents` (`Entered`, `Moved`, `Exited`, `Dropped`, `Failed`). Both targets share one hit route, where the deepest eligible node wins (and the last eligible modifier wins on the same node).
 
 ```cpp compile="external-file-drop"
 #include <huxerui/huxerui.h>
@@ -107,20 +111,20 @@ using namespace huxerui;
 View FileDropArea(State<std::string> status) {
   return Text("Drop text files here")
       .With(Padding(24.0F), FileDropTarget::Accepts({.extensions = {"txt"}}))
-      .On<FileDropEvents::Dropped>([status](const std::vector<FileReference>& files, const FileDropEvent&) {
+      .On<FileDropEvents::Dropped>([status](const std::vector<FileReference>& files, const ExternalDropEvent&) {
         status = "Received " + std::to_string(files.size()) + " files";
       })
-      .On<FileDropEvents::Failed>([status](const IoError& error, const FileDropEvent&) {
+      .On<FileDropEvents::Failed>([status](const IoError& error, const ExternalDropEvent&) {
         status = error.message;
       });
 }
 ```
 
-`extensions` and `content_types` are alternative filters; every file must pass before delivery. `allows_multiple = false` rejects a multiple-file batch in full. Metadata predicates must be quick and side-effect-free; unknown hover metadata is not proof of final acceptance.
+`extensions` and `content_types` are alternative filters for top-level ordinary files (directory-only targets reject both filters, and `FileType::Other` throws `std::invalid_argument`). `allows_multiple = false` limits the drop to one top-level entry (a folder counts as one entry). Metadata predicates inspect provisional `ExternalDropOffer` values and must stay fast and side-effect-free; unknown hover metadata is not proof of final acceptance.
 
-`Entered/Moved/Exited` report hover; Exited also occurs at physical drop and does not imply cancellation. Deferred `Dropped` delivers a complete batch after validation; `Failed` reports preparation failure without partial delivery. Handlers run on the UI thread and do not run after unmount. Copy FileReference values if retaining them beyond a handler.
+`Entered`/`Moved`/`Exited` report hover; `Exited` also occurs at physical drop and does not imply cancellation. Deferred `Dropped` delivers a complete batch after validation; `Failed` reports preparation failure without partial delivery. Handlers run on the UI thread and do not run after unmount. Copy `FileReference` or `TransferItem` values if retaining them beyond a handler.
 
-A drop does not read/import the content or grant write permission. Always provide an equivalent FilePicker button for touch, keyboard, accessibility, and unsupported hosts. Use [DragSource/DropTarget](/docs/reference/gesture/) for typed in-process transfers.
+A drop does not read/import file contents or grant write permission. Always provide an equivalent `FilePicker` or paste action for touch, keyboard, accessibility, and unsupported hosts. Use [`DragSource` / `DropTarget`](/docs/reference/gesture/) for typed in-process transfers and dragging files or content out to other apps.
 
 ## Path operations are not access grants
 
@@ -134,7 +138,7 @@ ReadBytes/ReadString return `IoResult<T>`; an empty file is successful empty dat
 
 Write/append operations return bool, not IoResult. A write creates or truncates the target, requires an existing parent, and is not atomic. Failure/cancellation may leave partial output. Async inputs are owned by the Task; synchronous spans/views are borrowed only for the call. Prefer asynchronous operations from UI work, and use them for Web persistent paths where persistence requires the async path.
 
-`FilePicker::SaveFileAsync(source, options)` exports an **existing local file**; it does not return a writable destination path. Prepare the source first, then show the picker. The source remains in place. A false result is not enough to claim the user explicitly canceled.
+`FilePicker::SaveFileAsync(source, options)` exports an **existing local file** and returns `Task<SaveFileResult>`. Check `result.saved` to determine whether export succeeded; dismissal, denial, unsupported hosts, or I/O failures yield `saved == false` and an empty `destination`. When the host retains access to the chosen destination, `result.destination` supplies a `FileReference` (keep it alive and check `CanWrite()` before subsequent `ReplaceWithAsync()` saves, or call `RememberAsync()` to request persistence). Prepare the source first, then show the picker; the source remains in place.
 
 ```cpp compile="file-export-text"
 #include <huxerui/huxerui.h>
@@ -154,11 +158,11 @@ Task<void> ExportText(std::shared_ptr<FilePicker> picker, File prepared, std::st
     status = "Could not prepare the export";
     co_return;
   }
-  const bool exported = co_await picker->SaveFileAsync(prepared, {
+  const auto result = co_await picker->SaveFileAsync(prepared, {
       .suggested_name = "notes.txt",
       .filter = {.name = "Text", .extensions = {"txt"}, .content_types = {"text/plain"}},
   });
-  status = exported ? "Exported" : "No export completed";
+  status = result.saved ? "Exported" : "No export completed";
 }
 ```
 

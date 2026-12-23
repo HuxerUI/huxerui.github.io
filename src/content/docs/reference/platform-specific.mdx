@@ -34,7 +34,7 @@ JavaWindowPlatformModuleFactory adapts HuxerUIPlatformModule.WindowFactory for a
 
 HuxerUIFileReference.fromUri(Context, Uri) creates a read-only retained file capability while source access is valid. It can block/copy and should run on an allowed worker; metadata does not grant write access. See [Android](/docs/platforms/android/).
 
-`android::OpenSeekableFileDescriptor(reference, access, mode)` from `<huxerui/android/jni.h>` opens a compatible whole-file content URI on the calling thread. It returns a move-only `android::FileDescriptor` that retains provider access. `Get()` borrows the fd and `Close()` releases it. The operation accepts `ReadOnly` or `ReadWrite` for an existing file. A nonseekable source or a provider that needs reliable Java close signaling reports `Unsupported`. See [descriptor ownership](/docs/platforms/android/#open-a-seekable-document-descriptor).
+`android::OpenFileDescriptor(reference, access, mode)` from `<huxerui/android/jni.h>` opens a compatible whole-file content URI on the calling thread. It returns a move-only `android::FileDescriptor` that retains provider access. `Get()` borrows the fd and `Close()` releases it. The operation accepts `ReadOnly` or `ReadWrite` for an existing file. A nonseekable source or a provider that needs reliable Java close signaling reports `Unsupported`. See [descriptor ownership](/docs/platforms/android/#open-a-seekable-document-descriptor).
 
 ## iOS scoped modules and presentation
 
@@ -42,7 +42,7 @@ ObjectiveCPlatformModuleFactory adapts HUXPlatformModuleFactory to an applicatio
 
 HUXGetPresentationCoordinator(owner) returns that controller's shared main-thread presentation queue. Enqueued UI retains its slot through active cancellation until the finished callback confirms absence. Inactive windows defer admission; unmanaged modal UI can fail admission. See [iOS presentation](/docs/platforms/ios/#window-modules-and-native-presentation).
 
-HUXFileReference.copyFromFileURL:error: (Swift FileReference.copy(from:)) snapshots a provider file into SDK temporary storage while the URL is valid. Retain the capability rather than only its URL; the last owner releases temporary content.
+`HUXFileReference.copyFromFileURL:error:` (Swift `FileReference.copy(from:)`) snapshots a provider file into SDK temporary storage while the URL is valid. References, streams, mappings, and pending operations keep the copy alive; retaining `fileURL` alone does not.
 
 ## Web bridge and routing
 

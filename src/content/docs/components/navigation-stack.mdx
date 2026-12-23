@@ -83,7 +83,7 @@ Route equality is destination identity for reconciliation. Put stable identifier
 
 ## Transition fields and page work
 
-`NavigationStyle::motion` is an optional PageTransition. Each push/pop/replace field is a TransitionSpec. A PageTransition attached to the page root overrides the complete inherited policy; it is not a partial field merge. PageTransition{} makes all three operations immediate. Push and replace use the incoming page; pop uses the departing page. See [navigation motion](/docs/guides/animation/#configure-navigation-motion) for a complete declaration.
+`NavigationStyle::motion` is an optional `PageTransition`. Each `push`/`pop`/`replace` field is a `Transition`. A `PageTransition` attached to the page root overrides the complete inherited policy; it is not a partial field merge. `PageTransition{}` makes all three operations immediate. Push and replace use the incoming page; pop uses the departing page. See [navigation motion](/docs/guides/animation/#configure-navigation-motion) for a complete declaration.
 
 SharedElement and SharedBounds marks inside participating pages follow that operation automatically. They preserve visual continuity without creating another navigation stack or global registry. Use distinct stable keys and prepare assets before the operation. Page content does not accept interaction during motion; Back and predictive cancellation are handled by the container.
 

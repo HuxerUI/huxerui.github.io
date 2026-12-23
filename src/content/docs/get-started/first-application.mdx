@@ -57,8 +57,8 @@ The root already owns a composition scope, so `App` does not need `[[huxerui::co
 `Counter` does need an independent scope because it owns local `State`.
 The code generator rewrites the attribute into the runtime scope boundary used to preserve the state across recomposition.
 
-The generated project starts without choosing a visual family.
-Wrap `Counter` in `MaterialTheme`, `FlatTheme`, or an application `ThemeDefinition` when the application is ready to select and customize its visual system.
+HuxerUI uses Huxer Design by default.
+Wrap `Counter` in `HuxerTheme`, `HuxerDarkTheme`, `MaterialTheme`, or an application `ThemeDefinition` when the application is ready to select or customize its visual system.
 
 `Column` and `Row` receive child `View` values through braced DSL syntax.
 `.With(...)` applies reusable modifiers from left to right, while `.OnClick(...)` binds the typed click event.

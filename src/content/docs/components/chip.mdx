@@ -50,11 +50,9 @@ Bind `OnClick(void())` for an action and `OnChanged(void(bool))` for the selecti
 
 | Fields | What they control |
 | --- | --- |
-| `background`, `selected_background` | Unselected and selected surfaces. |
-| `label_style`, `selected_label` | Label typography and selected foreground. |
-| `disabled_background`, `disabled_selected_background`, `disabled_label`, `disabled_selected_label` | Each disabled state independently. |
-| `border`, `selected_border`, `disabled_border`, `disabled_selected_border` | Surface outlines; optional selected overrides permit inheritance. |
+| `normal`, `selected`, `disabled`, `disabled_selected` | `SurfaceStyle` layers applied in order for the active selection and enabled state (`background`, `foreground`, `border`, `corner_radii`, `shadow`, `backdrop`). |
+| `label_style` | Base label typography and foreground (overridden by active surface `foreground`). |
 | `padding`, `icon_size`, `icon_spacing`, `minimum_height` | Content and touch layout. |
-| `corner_radii`, `indication`, `selected_indication` | Shape and feedback for each selection state. |
+| `indication`, `selected_indication` | Interaction feedback for unselected and selected states. |
 
-Material uses a 32-DIP minimum-height chip treatment; Flat uses a more compact 28-DIP baseline. Theme overrides change presentation only. There is no built-in trailing delete action in these constructors; use a separate action if removing a token is different from selecting it.
+Material uses a 32-DIP minimum-height chip treatment; Huxer Design uses a more compact baseline. Theme overrides change presentation only. There is no built-in trailing delete action in these constructors; use a separate action if removing a token is different from selecting it.

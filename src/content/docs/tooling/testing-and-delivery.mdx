@@ -69,7 +69,7 @@ enable_testing()
 add_test(NAME editor_test COMMAND editor_test)
 ```
 
-Configure with your installed SDK and compatible host toolchain, build, then run CTest. Source consumers enable HUXERUI_BUILD_TESTING_LIBRARY. Request `COMPONENTS testing static` or `testing shared` only when explicitly selecting an available core form. Reusable annotated functions still need the usual codegen integration; keep the test main separate from the application's generated platform entry.
+Configure with your installed SDK and compatible host toolchain, build, then run CTest. Source consumers enable `HUXERUI_BUILD_TESTING_LIBRARY`. Request `COMPONENTS testing static` or `testing shared` only when explicitly selecting an available core form. With an mcpp source dependency named `huxerui`, write `import std;` and `import huxerui.testing;` in the test and run `mcpp test --features huxerui/testing`. Reusable annotated functions still need the usual codegen integration; keep the test main separate from the application's generated platform entry.
 
 ## Test transitions, semantics, and responsive state
 
@@ -182,8 +182,8 @@ Check the [signing requirements](/docs/tooling/cli/#package-artifacts) for your 
 
 | Platform | Distribution checklist |
 | --- | --- |
-| Windows | Installer or archive creation, code signing, clean-machine launch test. |
-| macOS | Bundle signing, notarization, and distribution packaging. |
+| Windows | Burn setup installer (default), portable ZIP (`-f zip`), or standalone `/MT` EXE (`-f exe`), code signing, and clean-machine launch test. |
+| macOS | Headless styled DMG (default), standalone `.app` (`-f app`), or notarization-ready ZIP (`-f zip`), plus Developer ID signing and notarization. |
 | iOS | Inspect signing credentials with `huxerui signing ios` before packaging. For App Store distribution, export with `huxerui package ios -f app-store` and upload the signed IPA separately. |
 | Android | Release signing and Play-compatible bundle or APK workflow. |
 | Linux | AppImage, DEB, or RPM. Verify installation and launch on the target distribution. |

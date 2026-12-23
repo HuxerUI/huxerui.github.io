@@ -162,6 +162,10 @@ huxerui package windows,web
 huxerui package android --device emulator-5554 --config debug
 ```
 
+仅选择 Windows 平台时，`--format`（`-f`）可选 `setup`（默认 WiX Burn 安装程序，带 Huxer Design 定制安装界面）、`zip`（包含可执行文件、资源与运行时 DLL 的便携压缩包）或 `exe`（内置 HuxerUI 资源的单文件 Release `/MT` 可执行文件；拒绝已签名输入、私有 DLL 依赖和额外应用文件，请在打包后再对最终 EXE 签名）。
+
+仅选择 macOS 平台时，`--format`（`-f`）可选 `dmg`（默认 `<target>-<version>.dmg`，无需 Finder 即可无头构建，包含 Retina HiDPI 拖拽安装背景图、来自 `AppIcon.icns` 的卷图标与 Finder 布局元数据，可通过 `platform/macos/dmg-background.{tiff,png}` 或 `VolumeIcon.icns` 覆盖）、`app`（保留符号链接与代码签名属性的独立 `<Bundle>.app`）或 `zip`（适合公证上传的 `<Bundle>.app` `ditto` 归档，不含 `/Applications` 链接）。
+
 仅选择 Linux 平台时，`--format`（`-f`）可选 `appimage`（默认）、`deb` 或 `rpm`。三者均需 `patchelf` 0.19.0+ 与 binutils；AppImage 需 `appimagetool`，DEB 需 CPack 与 `dpkg-shlibdeps`，RPM 需 CPack 与 `rpmbuild`。请在目标发行版体系中构建 DEB 与 RPM。
 
 签名方式取决于目标平台和导出格式。打包命令不会把应用提交到应用商店。
@@ -187,14 +191,14 @@ huxerui open ios [--build-system cmake|mcpp] [--sdk <path>]
 
 ```bash
 huxerui sdk list
-huxerui sdk use 0.8.0
+huxerui sdk use 0.9.0
 huxerui sdk update --check
 huxerui sdk update
 ```
 
 `list` 列出已安装版本；`use` 切换并在需要时自动安装目标版本；`update` 更新至最新正式版；`--check` 仅检查更新，`--yes` 跳过确认提示。在 Windows 上，安装会移交给独立进程以便当前 CLI 退出，完成后重新运行 `huxerui --version` 即可确认。
 
-完整的[模块示例](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/buildtools/mcpp/examples)演示了最小导入、多模块单元、纯模块库以及头文件双模库。
+完整的[模块示例](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/buildtools/mcpp/examples)演示了最小导入、多模块单元、纯模块库以及头文件双模库。
 
 ## 退出码约定
 

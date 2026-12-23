@@ -52,15 +52,15 @@ Up/Down navigate enabled popup choices; Home/End reach the enabled edges; Enter/
 
 | Fields | Effect |
 | --- | --- |
-| `background`, `foreground`, `border`, `indicator` | Trigger surface, content, outline, and dropdown marker. |
-| `popup_background`, `active_item_background`, `selected_item_background` | Popup surface, keyboard highlight, and controlled selected state. |
+| `background`, `foreground`, `border`, `focused_border`, `trigger_shadow`, `focus_ring`, `indicator` | Trigger surface, content, focus outline/halo, and dropdown marker. |
+| `popup_surface`, `active_item_background`, `selected_item_background` | Popup `SurfaceStyle`, keyboard highlight, and controlled selected state. |
 | `trigger_padding`, `item_padding`, `popup_padding`, `content_spacing` | Spacing for each level. |
 | `minimum_width`, `minimum_height`, `minimum_item_height`, `maximum_popup_height` | Preferred trigger size and bounded scrolling popup. |
-| `indicator_size`, `corner_radii`, `popup_corner_radii`, `popup_shadow` | Marker and surface geometry. |
+| `indicator_size`, `corner_radii`, `item_corner_radii` | Marker, trigger, and popup choice geometry. |
 | `validation_error`, `validation_text_style`, `validation_spacing` | Domain error presentation. |
 | `indication`, `item_indication` | Trigger and choice interaction visuals. |
 
-Material and Flat provide independent field and popup styles. To fit a toolbar, override the relevant padding/minimums together; shrinking the label alone does not shrink the interactive rows.
+Huxer Design and Material provide independent field and popup styles. To fit a toolbar, override the relevant padding/minimums together; shrinking the label alone does not shrink the interactive rows.
 
 ## Observe popup visibility
 

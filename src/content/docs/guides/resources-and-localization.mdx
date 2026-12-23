@@ -14,13 +14,19 @@ resources/
   images/logo@2x.png
   images/logo@3x.png
   images/mark.svg
+  images-zh/logo.png
   raw/defaults.json
-  strings/default.properties
-  strings/zh.properties
+  raw-zh-Hant/defaults.json
+  strings/common.properties
+  strings/account/settings.properties
+  strings-zh/common.properties
+  strings-zh-TW/menu.properties
 ```
 
 The generated namespace is selected by the application's CMake resource declaration.
 An application package commonly exposes values such as `app::images::logo`, `app::raw::defaults`, and `app::strings::welcome`.
+
+Append a language tag to `strings`, `images`, or `raw` (`strings-zh`, `raw-zh-Hant`, `images-zh-Hant-TW`, `strings-pt-BR`, `strings-es-419`) to localize any resource category while keeping defaults in the unsuffixed directory. Locale folders do not appear in generated C++ identifiers or logical paths, and lookup falls back per key (for example, `zh-TW` tries `zh-TW`, `zh-Hant-TW`, `zh-Hant`, `zh`, then the default). For raster images, locale is selected first and then display density.
 
 ## Pass resource IDs directly
 
@@ -39,7 +45,7 @@ Do not resolve an image before passing it to `Image`; direct construction preser
 
 ## Format localized strings
 
-String catalogs are UTF-8 `.properties` files with `key = value` entries and ordered placeholders:
+Split UTF-8 `.properties` string catalogs by feature in any subdirectory under `strings/` and `strings-<locale>/`; only the `key = value` entry names determine the generated C++ identifiers (with ordered placeholders):
 
 ```properties
 welcome = Welcome
@@ -93,7 +99,7 @@ RawAsset defaults = UseRawResource(app::raw::defaults);
 std::string json = defaults.ReadString();
 ```
 
-Use `ReadBytes()` for owned binary data. `UseRawResource` does not read payload bytes; defer large reads to work owned by a TaskScope. `OpenReadAsync()` provides incremental consumption, and `ReadString(true)` explicitly retains a complete shared cache. See [RawAsset](/docs/reference/resource/#rawasset) for lifetime and failure rules.
+Use `ReadBytes()` for owned binary data. `UseRawResource` observes the effective locale during composition without reading payload bytes (previously returned handles keep their selected payload if the locale later changes); defer large reads to work owned by a `TaskScope`. `OpenReadAsync()` provides incremental consumption, and `ReadString(true)` explicitly retains a complete shared cache. See [RawAsset](/docs/reference/resource/#rawasset) for lifetime and failure rules.
 `ImageAsset` and `RawAsset` also provide factories for runtime bytes or files that are not part of the packaged application resources.
 
 ## Follow locale and display changes

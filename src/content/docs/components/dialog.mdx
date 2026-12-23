@@ -30,7 +30,7 @@ The factory composes in the Environment captured by `UseDialog()`, including the
 
 ## Control dismissal and updates
 
-`DialogOptions` controls outside-press and cancel dismissal and can observe dismissal requests. `Update` replaces custom content for an existing layer. `DialogStyle` owns scrim, surface, typography, action layout, placement, geometry, indication, and motion, so Material and Flat themes can present the same intent differently.
+`DialogOptions` controls outside-press and cancel dismissal and can observe dismissal requests. `Update` replaces custom content for an existing layer. `DialogStyle` owns scrim, surface, typography, action layout, placement, geometry, indication, and motion, so Huxer Design and Material themes can present the same intent differently.
 
 Declarative visibility is also available through the `Dialog` modifier descriptor when the view tree should own visibility.
 
@@ -112,15 +112,15 @@ The declarative `Dialog` modifier instead defaults both policies to false. When 
 
 | Fields | Responsibility |
 | --- | --- |
-| `scrim`, `background`, `shadow`, `corner_radii` | Modal barrier and surface treatment. |
+| `scrim`, `surface` | Modal barrier color and dialog container `SurfaceStyle` (`background`, `border`, `corner_radii`, `shadow`, `backdrop`). |
 | `minimum_width`, `maximum_width`, `viewport_margin`, `placement` | Width limits and safe viewport placement. |
 | `title_style`, `message_style`, `content_padding`, `content_spacing`, `content_alignment` | Standard alert text layout. |
 | `positive_action_style`, `negative_action_style` | Standard action typography/foreground. |
-| `positive_action_background`, `negative_action_background` | Standard action fills. |
+| `positive_action_background`, `positive_action_shadow`, `negative_action_background`, `negative_action_border` | Standard action fills, optional positive shadow, and optional negative outline. |
 | `positive_action_indication`, `negative_action_indication` | Standard action interaction visuals. |
 | `action_padding`, `minimum_action_height`, `action_corner_radii` | Standard action geometry. |
 | `action_layout`, `action_alignment`, `action_spacing` | Horizontal/vertical action arrangement, alignment, and gap. |
 | `action_separator_color`, `action_separator_thickness` | Standard action separators; zero thickness disables them. |
-| `motion` | Optional `PresentationMotion`; `std::nullopt` disables transitions. |
+| `motion`, `scrim_motion` | Optional `PresentationMotion` (`std::nullopt` disables transitions) and optional independent `ScrimMotion`. |
 
 Custom content owns its internal layout and child styles; changing standard title/action fields does not restyle an arbitrary custom View tree. See [theme overrides](/docs/reference/theme/#override-one-component-style) for inheriting a theme while changing selected fields.

@@ -61,7 +61,7 @@ Left/Down decrease and Right/Up increase by the step, or by one percent of the r
 | Fields | Effect |
 | --- | --- |
 | `width`, `height`, `track_height` | Preferred control and track size. |
-| `inactive_track`, `active_track`, `thumb` | Main enabled colors. |
+| `inactive_track`, `active_track`, `thumb`, `thumb_border`, `thumb_shadow` | Main track color, active track `Brush`, and thumb appearance. |
 | `stop_indicator`, `active_tick`, `inactive_tick` | Endpoint and step-mark colors. |
 | `disabled_inactive_track`, `disabled_active_track`, `disabled_thumb`, `disabled_stop_indicator`, `disabled_active_tick`, `disabled_inactive_tick` | Matching disabled colors. |
 | `thumb_width`, `thumb_height`, `hovered_thumb_width`, `hovered_thumb_height`, `pressed_thumb_width`, `pressed_thumb_height` | Handle geometry for each interaction state. |
@@ -70,7 +70,7 @@ Left/Down decrease and Right/Up increase by the step, or by one percent of the r
 | `focus_ring` | Optional ring override; empty inherits the theme. |
 | `animation_duration` | Handle/state transition duration in seconds. |
 
-Material uses a handle-and-gap treatment with endpoint/tick details; Flat uses a compact round thumb. Width remains constrained by the parent. In a Row with a trailing value label, use `Grow` on the slider when it should receive the remaining width.
+Material uses a handle-and-gap treatment with endpoint/tick details; Huxer Design uses a round thumb with optional border and shadow. Width remains constrained by the parent. In a Row with a trailing value label, use `Grow` on the slider when it should receive the remaining width.
 
 ## Adjustment lifecycle
 

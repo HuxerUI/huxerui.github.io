@@ -70,12 +70,13 @@ Capture command inputs by value when callbacks outlive the event that opens the 
 
 | Fields | Use |
 | --- | --- |
-| `background`, `foreground`, `icon_tint` | Surface, label, and icon colors. |
+| `surface` | Container `SurfaceStyle` (`background`, `border`, `corner_radii`, `shadow`, optional `backdrop`). |
+| `foreground`, `icon_tint` | Default label and icon colors. |
 | `shortcut_foreground`, `shortcut_spacing` | Shortcut label color and minimum gap from item content in DIPs (24 by default). |
-| `item_indication` | Hover, press, focus, and disabled visuals. |
+| `item_indication`, `item_corner_radii` | Row hover, press, focus, disabled visuals, and item highlight rounding. |
 | `minimum_width`, `minimum_item_height` | Natural menu/item sizing floor. |
 | `content_padding`, `item_padding`, `item_content_spacing`, `icon_size` | Surface inset and row composition. |
 | `separator_mode`, `separator_color`, `separator_thickness`, `separator_padding` | Section/item separator policy and geometry. |
-| `shadow`, `corner_radii`, `motion` | Surface outline treatment and optional transitions. |
+| `motion` | Optional `PresentationMotion` for enter and exit transitions. |
 
 `MenuSeparatorMode::BetweenSections` respects logical `MenuSection` markers, `BetweenItems` separates adjacent items, and `None` paints none. Do not emulate a separator with a tall empty MenuItem: that adds an action-shaped row instead of a semantic boundary.

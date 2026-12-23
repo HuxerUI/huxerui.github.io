@@ -27,9 +27,9 @@ Prefer `Text::Format(resource, ...)` for `Text`, `UseString(resource, ...)` for 
 
 ## Resources service
 
-`UseService<Resources>()` resolves application resources outside composition as well as during application work. Configuration returns the calling context's effective locale/density snapshot. GetRawResource, GetImage, GetVectorImage and GetString return immediate owned values; image/string overloads can accept an explicit ResourceConfiguration.
+`UseService<Resources>()` resolves application resources outside composition as well as during application work. `Configuration()` returns the calling context's effective locale/density snapshot. `GetRawResource`, `GetImage`, `GetVectorImage`, and `GetString` return immediate owned values and each accepts an optional explicit `ResourceConfiguration` (`GetRawResource` uses the snapshot's locale and ignores display scale).
 
-These methods require the original application thread and live application, and do not subscribe composition. Use UseString, UseImage and UseVectorImage when a View should react to locale/density changes. Application-only work uses application defaults; a window event/task preserves its original window/local Locale context.
+These methods require the original application thread and live application, and do not subscribe composition. Use `UseString`, `UseImage`, `UseVectorImage`, and `UseRawResource` when a View should react to locale or density changes. Application-only work uses application defaults; a window event/task preserves its original window/local `Locale` context.
 
 ### Load an independent resource package
 
@@ -73,7 +73,7 @@ View InboxSummary(int unread_count) {
 
 `RawAsset::FromBytes` accepts owned Bytes, `CopyBytes` copies a borrowed span, and `FromSharedBytes(owner, data, size, mime_type)` keeps a supplied owner alive while referencing its immutable byte region. The pointer must remain valid within that owner's lifetime; shared ownership does not freeze a mutable producer buffer for you.
 
-`UseRawResource` resolves identity and metadata without reading the package payload. `ReadBytes(true)` or `ReadString(true)` retains a complete successful read in a cache shared by asset copies; false does not evict an existing cache. Complete reads can block. `OpenRead` and `OpenReadAsync` create independent cursors and do not populate that complete-content cache.
+`UseRawResource` observes the effective `Locale` during composition and resolves identity and metadata without reading the package payload (previously returned handles keep their selected payload when the locale later changes). `ReadBytes(true)` or `ReadString(true)` retains a complete successful read in a cache shared by asset copies; false does not evict an existing cache. Complete reads can block. `OpenRead` and `OpenReadAsync` create independent cursors and do not populate that complete-content cache.
 
 Raw `ReadString()` preserves arbitrary bytes, BOMs and embedded nulls without encoding validation. Use [File::ReadString](/docs/reference/file/#read-write-and-export-contracts) when UTF-8 validation is intended. Default missing assets return empty complete reads, but opening a missing asset throws. Valid zero-length assets still have HasValue().
 

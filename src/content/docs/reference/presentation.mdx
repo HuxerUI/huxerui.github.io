@@ -31,7 +31,9 @@ For in-window menus, `MenuStyle::shortcut_foreground` controls shortcut text col
 
 ## Anchoring and motion
 
-Bind a `ViewHandle` with `.With(target)` and pass it to `PopupHandle::Show`, `PopupHandle::ShowAtAnchor`, or `MenuHandle::Show`. The first and last methods use the view bounds, while `ShowAtAnchor` accepts a local rectangle. `ShowAt` accepts a fixed window point. `AnchorSide` (`Below`, `Above`, `Right`, `Left`), `AnchorAlignment` (`Start`, `Center`, `End`), and `AnchorPlacement` describe preference. `PresentationMotion` carries initial scale, slide distance, and enter/exit specs. `VerticalPlacement` is `Top`, `Center`, or `Bottom`.
+Bind a `ViewHandle` with `.With(target)` and pass it to `PopupHandle::Show`, `PopupHandle::ShowAtAnchor`, or `MenuHandle::Show`. The first and last methods use the view bounds, while `ShowAtAnchor` accepts a local rectangle. `ShowAt` accepts a fixed window point. `AnchorSide` (`Below`, `Above`, `Right`, `Left`), `AnchorAlignment` (`Start`, `Center`, `End`), and `AnchorPlacement` describe preference.
+
+`PresentationEffect` describes the hidden endpoint of an enter or exit overlay animation using a shared `AnimationSpec` with fluent `Opacity`, `Offset`, `Scale`, `Rotation`, and `Origin` tracks (each track may also supply an independent `AnimationSpec`), or a pure custom evaluator (`TransitionSample Evaluate(const TransitionContext&) const`). `PresentationMotion` pairs independent `enter` and `exit` `PresentationEffect` values. `DialogStyle` and `BottomSheetStyle` also accept optional `ScrimMotion` for independent scrim timing; `BottomSheetStyle` adds `hidden_opacity` and optional `settle_motion`. Container styles (`ToastStyle`, `SnackBarStyle`, `DialogStyle`, `BottomSheetStyle`, `MenuStyle`, `TooltipStyle`) group background, corners, shadow, and optional backdrop filter under `surface` (`SurfaceStyle`), and `MenuStyle` adds `item_corner_radii`. `VerticalPlacement` is `Top`, `Center`, or `Bottom`.
 
 Each [presentation component page](../../components/dialog/) lists exact `Show`, `Update`, and dismissal overloads.
 

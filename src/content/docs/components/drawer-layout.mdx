@@ -54,6 +54,6 @@ Inline presentation is automatically visible; `.Open(...)` is the controlled **m
 
 ## `DrawerStyle` reference
 
-`background` applies to the drawer surface. `scrim`, `shadow`, and `corner_radius` belong to modal presentation; inline drawers are flat and rectangular. `preferred_width`, `minimum_width`, and `minimum_content_width` define the responsive budget. `modal_content_reveal` reserves visible main content beside a modal drawer, and `edge_drag_width` defines its edge gesture region. Optional `motion` contains independent `DrawerMotion::open` / `close` animation specs.
+`surface` (`SurfaceStyle`) configures the drawer container (background, optional backdrop filter, border, shadow). `scrim` and `corner_radius` belong to modal presentation; inline drawers remain rectangular. `preferred_width`, `minimum_width`, and `minimum_content_width` define the responsive budget. `modal_content_reveal` reserves visible main content beside a modal drawer, and `edge_drag_width` defines its edge gesture region. Optional `motion` contains independent `DrawerMotion::open` / `close` animation specs and optional `scrim_motion`.
 
 Content remains in the application tree; a responsive mode change is not a request to replace its stateful subtree. Keep the drawer declarations stable and update their inputs. Do not build a second copy of the same destination pane in a separate Dialog to emulate the modal mode.

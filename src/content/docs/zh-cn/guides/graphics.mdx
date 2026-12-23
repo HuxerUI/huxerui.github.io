@@ -22,7 +22,7 @@ Canvas([](PaintContext& paint, Size size) {
 
 绘制函数是保留式绘制输入，而非组合回调。
 请按值捕获绘制所需的稳定数据；当声明式输入变化时，重组会替换为新的绘制函数。
-逐帧动画请使用 `Transition`、`MotionController` 或其他保留式动画源，不要每帧写入应用 `State`。
+逐帧动画请使用 `ViewMotion`、`MotionController` 或其他保留式动画源，不要每帧写入应用 `State`。
 
 ## 追加绘制命令
 
@@ -63,7 +63,7 @@ Canvas([](PaintContext& paint, Size size) {
 
 ## 应用背景滤镜
 
-使用 `Backdrop` 修饰符或 `PaintContext::DrawBackdrop` 对视图后方已在当前绘制切片与透明度组内合成的像素施加模糊或着色器效果：
+使用 `Backdrop` 修饰符或 `PaintContext::DrawBackdrop` 对视图后方已在当前绘制切片内合成的像素（包括淡入淡出期间透明度组后方的内容）施加模糊或着色器效果：
 
 ```cpp compile="backdrop-blur-card"
 #include <huxerui/huxerui.h>

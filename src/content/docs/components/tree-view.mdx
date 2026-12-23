@@ -56,12 +56,17 @@ Put stable sibling keys on the returned row root. Factories run for the expanded
 
 - `OnExpandedChanged(Node, bool)` and `OnSelectionChanged(Node, bool)` request controlled changes.
 - `OnActivated(Node)` is an independent command such as opening a document.
-- `ItemExtent` is positive and fixed; `CacheExtent` is nonnegative.
+- `ItemExtent` is positive and fixed; `ItemSpacing`, `ItemInset`, and `CacheExtent` are nonnegative.
 - `Controller` accepts a `ScrollController`.
-- `DisclosureIcon` accepts a right-facing image, rotated for expanded items.
+- `DisclosureIcon` accepts a right-facing image rotated 90° clockwise for expanded items (clears any custom `Disclosure` factory).
+- `Disclosure(factory)` supplies a lazy custom `View(bool expanded)` or `View(const Node&, bool expanded)` for realized expandable rows while keeping leaf alignment and disclosure click handling; returning an empty `View` preserves the alignment spacer without a click target.
+- `ShowDisclosure(bool)` removes or restores the leading disclosure column across the entire tree (overriding `TreeViewStyle::show_disclosure`).
+- `ShowIndentGuides(bool = true)` draws vertical hierarchy guide lines beneath ancestor levels (overriding `TreeViewStyle::show_indent_guides`).
+- `ShowFocusIndicator(bool)` shows or hides the leading vertical focus bar on the active row (overriding `TreeViewStyle::show_focus_indicator`).
+- `ExpandOnSingleClick(bool = true)` toggles expandable rows on a single mouse or pen click (default `false` toggles on double click while touch taps toggle immediately).
 - `Style(TreeViewStyle)` overrides the theme's tree appearance.
 
-Declared by `<huxerui/view.h>`. Use [VirtualList](/docs/components/virtual-list/) for flat data. [Read the TreeView example source](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/tree_view).
+Declared by `<huxerui/view.h>`. Use [VirtualList](/docs/components/virtual-list/) for flat data. [Read the folder browser in Files](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/files/main.cpp).
 
 ## Expansion, loading, and row lifetime
 
@@ -71,6 +76,6 @@ A row leaving the realization window may lose its local composition state. Store
 
 ## `TreeViewStyle` fields
 
-`background`, `foreground`, and `disabled_foreground` define the base palette. `selected_background` represents application-owned selection; `active_background` and `focus_indicator` represent interaction/navigation feedback, not a second selected Node. `item_extent` is the fixed row height, `indentation` the depth step, `indicator_size` the disclosure marker size, and `item_padding` the row inset. `disclosure_motion` animates expansion feedback and `indication` overrides row interaction visuals.
+`background`, `foreground`, and `disabled_foreground` define the base palette. `selected_background` represents application-owned selection; `active_background`, `focus_indicator`, and `show_focus_indicator` represent interaction/navigation feedback, not a second selected Node. `indent_guide` and `show_indent_guides` configure vertical hierarchy guide lines. `item_extent` is the fixed row height, `item_spacing` the vertical gap between rows, `item_inset` the horizontal margin of each row highlight box, `indentation` the depth step, `indicator_size` the disclosure marker size, `show_disclosure` whether the leading disclosure column is reserved, `item_padding` the row inset, and `item_corner_radii` the corner radii for row highlights and feedback. `disclosure_motion` animates expansion feedback and `indication` overrides row interaction visuals.
 
 Use `ItemExtent` when the tree needs a different fixed row height; variable-height rows are not this component's model. A custom disclosure image should face right in its unexpanded form. Keep labels and selection semantics in `TreeItemInfo`, even when the visible row is a complex composition.

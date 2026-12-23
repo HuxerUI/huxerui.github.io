@@ -45,7 +45,7 @@ Write back both Frame and Grow together. A proposal can coordinate several panes
 
 ## Construction and events
 
-Declared by `<huxerui/view.h>`. Construct from a vector, initializer list or braced children. Orientation defaults to Axis::Horizontal; Axis::Vertical stacks panes vertically and resizes along that axis.
+Declared by `<huxerui/view.h>`. Construct from a vector, initializer list or braced children. `Orientation` defaults to `Axis::Horizontal`; `Axis::Vertical` stacks panes vertically and resizes along that axis. Separators inherit `DividerStyle` from the active theme; call `.ShowSeparators(false)` to remove the visible lines and their layout space while keeping pointer, keyboard, and accessibility resizing active.
 
 OnChanged receives `const std::vector<SplitChange>&` through SplitEvents::Changed. Each SplitChange contains index, frame and grow. Indices refer to the callback's current flattened nonempty child order, excluding separators. Do not store them as persistent panel identifiers. Use stable View keys for dynamic stateful panes.
 
@@ -63,4 +63,4 @@ Responsive applications can choose Orientation from UseViewportClass. They still
 
 Use Row/Column for fixed composition, DrawerLayout for responsive side surfaces, and [DockLayout](/docs/components/dock-layout/) when users can move panels between tab groups.
 
-See [layout constraints](/docs/layout/) and the [focused source example](https://github.com/HuxerUI/HuxerUI/tree/0c263e509c9ebdf51222174e546b08bf674c5c0b/examples/split_layout).
+See [layout constraints](/docs/layout/) and the [resizable Library panes in UI Gallery](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/ui_gallery/library.cpp).

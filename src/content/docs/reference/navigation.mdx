@@ -9,17 +9,17 @@ Declared by `<huxerui/navigation.h>`.
 
 ## Navigation chrome
 
-- `TopAppBar`, `TopAppBarTitleAlignment`, `TopAppBarStyle`.
+- `TopAppBar`, `TopAppBarTitleAlignment`, `TopAppBarStyle` (using `SurfaceStyle` `surface`, `outer_margin`, and `floating`).
 - `NavigationItem`: label/icon constructors, `SelectedIcon`, and `Enabled`.
 - `NavigationBar` and `NavigationPane`: controlled selected index and `OnChanged`.
-- `NavigationBarStyle` and `NavigationPaneStyle` configure colors, icon/label geometry, selection indicator, indication, and animation.
+- `NavigationBarStyle` and `NavigationPaneStyle` configure `SurfaceStyle` `surface`, colors, icon/label geometry, selection indicator (including `sliding_indicator`, `indicator_border`, `indicator_shadow`, and `NavigationPaneStyle::indicator_accent_bar`), indication, and animation.
 
 ## Drawers
 
 - `StartDrawer` and `EndDrawer`: default empty constructors (omitting the panel while still accepting chained `Open`, `OnOpenChanged`, and modifiers) or `View` content, controlled `Open`, and `OnOpenChanged`.
 - `DrawerLayout`: content-only, either-side, and both-side constructors.
-- `DrawerStyle`: surface/scrim/shadow, preferred/minimum widths, minimum content width, modal reveal, edge drag width, corner radius, and optional motion.
-- `DrawerMotion`: open and close animation specs.
+- `DrawerStyle`: `SurfaceStyle` `surface`, `scrim`, preferred/minimum widths, minimum content width, modal reveal, edge drag width, corner radius, and optional motion.
+- `DrawerMotion`: `open` and `close` animation specs plus optional `ScrimMotion` `scrim_motion`.
 
 ## Factory navigation
 
@@ -31,9 +31,9 @@ Declared by `<huxerui/navigation.h>`.
 
 ## Motion
 
-`PageTransition` has push, pop, and replace TransitionSpec values. Attach it to a page root with With; it overrides the entire inherited NavigationStyle::motion policy. Push/replace select the incoming page's policy; pop selects the departing page's. The selected policy is fixed for that operation.
+`PageTransition` has `push`, `pop`, and `replace` `Transition` values. Attach it to a page root with `With`; it overrides the entire inherited `NavigationStyle::motion` policy. Push/replace select the incoming page's policy; pop selects the departing page's. The selected policy is fixed for that operation.
 
-A default NavigationStyle has no motion; Default() supplies generic slides. An absent motion disables inherited animation unless a page declares its own PageTransition. PageTransition{} explicitly makes all operations immediate. Page interaction is disabled during an operation, while container Back and predictive cancellation remain available. See [Animation](/docs/guides/animation/#configure-navigation-motion).
+A default `NavigationStyle` has no motion; `Default()` supplies the Huxer Design slide policy. An absent motion disables inherited animation unless a page declares its own `PageTransition`. `PageTransition{}` explicitly makes all operations immediate. Page interaction is disabled during an operation, while container Back and predictive cancellation remain available. See [Animation](/docs/guides/animation/#configure-navigation-motion).
 
 See the dedicated [navigation component pages](../../components/navigation-stack/) and [routing guide](../../guides/navigation-and-routing/).
 

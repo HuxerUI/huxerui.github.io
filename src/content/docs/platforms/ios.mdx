@@ -57,7 +57,7 @@ All presentation coordinator operations run on the main thread. Inactive windows
 
 HUXFileReference::copyFromFileURL:error: (Swift FileReference.copy(from:)) snapshots a readable ordinary file into SDK-owned temporary storage. It can run on a background queue and must finish while the provider URL is valid. The result is read-only; source contents are unchanged.
 
-The SDK balances security-scoped access it acquires for that copy. Retain the HUXFileReference or a derived stream/operation, not only its fileURL: the last capability owner releases temporary storage. A nil result carries an NSError and partial copies are removed. Forward the reference through PlatformPayload instead of serializing its URL.
+The SDK balances security-scoped access it acquires for that copy. Retain the `HUXFileReference`, an opened stream, a read-only mapping, or a pending operation, not only its `fileURL`: the last capability owner releases temporary storage. A `nil` result carries an `NSError` and partial copies are removed. Forward the reference through `PlatformPayload` instead of serializing its URL.
 
 ## Window and appearance policy
 

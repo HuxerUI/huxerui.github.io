@@ -18,6 +18,7 @@ Declared by `<huxerui/external_texture.h>`.
 - `IntrinsicSize()`: immutable finite, positive logical size in DIPs, independent of the published frame's pixel dimensions.
 - `Revision()`: monotonically increasing publication revision, not a GPU handle or a frame timestamp.
 - `IsActive()`: whether a committed RenderScene currently displays this identity. It is a production hint, not ownership or guaranteed visibility.
+- `SubscribeFrameAvailable(std::function<void()> handler)` returns a move-only `ExternalTexture::FrameSubscription` (with idempotent `Cancel()`) that observes new publications even when no window displays the texture without changing `IsActive()`. Handlers run synchronously on the publishing thread with no initial replay—subscribe first, then check `Revision()` and coalesce pending work. Keep callbacks short and nonblocking, and use weak captures if a consumer can be destroyed during delivery.
 
 A new frame schedules repaint without recomposing the View or rerecording its `Drawing`. Change ordinary State for playback/error controls, not for every frame.
 
