@@ -20,8 +20,8 @@ huxerui run <platform> [-e|--example <name>] [build-options] [--watch]
 huxerui package <platform-list> [-e|--example <name>] [build-options] [-f|--format <format>]
 huxerui open ios [-e|--example <name>] [--build-system cmake|mcpp] [--sdk <path>]
 huxerui sdk list
-huxerui sdk use <version> [--yes]
-huxerui sdk update [--check] [--yes]
+huxerui sdk use <version> [--mirror <url|default>] [--yes]
+huxerui sdk update [--check] [--mirror <url|default>] [--yes]
 huxerui --version
 ```
 
@@ -175,7 +175,7 @@ huxerui package android --device emulator-5554 --config debug
 - 使用 `-f development|ad-hoc|app-store|enterprise` 选择 IPA 导出方式。可通过 `--team <team-id>`、`--sign-identity <name>`、`--provisioning-profile <name>`、`--export-options <plist>` 及 `APP_STORE_CONNECT_API_KEY_*` 环境变量配置签名和导出。
 - 使用 `-f xcarchive` 只保留归档，跳过 IPA 导出。使用 `-f simulator` 生成未签名的模拟器 `.app`。使用 mcpp 并指定 `--no-shell` 时，只能生成模拟器应用包。
 
-在库项目根目录执行 `huxerui package <platform-list>` 会将库打包为闭源预编译 CMake 包，输出到 `dist/<name>/` 与 `dist/<name>.zip`。在 Windows、macOS、Linux 上分别构建的平台切片可增量合并进同一个目录，同时保留公开头文件、预编译 `resources.bin`、传递性 `huxerui_use_library` 依赖、伴随二进制、Android 本地 Maven 仓库与 iOS `.xcframework`。消费端沿用完全相同的 `huxerui_use_library` 语法接入。
+在库项目根目录执行 `huxerui package <platform-list>` 会将库打包为闭源预编译 CMake 包，输出到 `dist/<name>/` 与 `dist/<name>.zip`。在 Windows、macOS、Linux 上分别构建的平台切片可增量合并进同一个目录，同时保留公开头文件、预编译 `resources.bin`、传递性 `huxerui_use_library` 依赖（目标已声明时通过 `if (TARGET ...)` 自动复用）、伴随二进制、Android 本地 Maven 仓库与 iOS `.xcframework`。消费端沿用完全相同的 `huxerui_use_library` 语法接入。
 
 生成的 Android 项目默认采用开发签名配置，上架前请替换为正式发布签名配置。
 
@@ -194,11 +194,13 @@ huxerui sdk list
 huxerui sdk use 0.9.0
 huxerui sdk update --check
 huxerui sdk update
+huxerui sdk update --mirror https://cnb.cool/HuxerUI/HuxerUI/-/releases
+huxerui sdk update --mirror default
 ```
 
-`list` 列出已安装版本；`use` 切换并在需要时自动安装目标版本；`update` 更新至最新正式版；`--check` 仅检查更新，`--yes` 跳过确认提示。在 Windows 上，安装会移交给独立进程以便当前 CLI 退出，完成后重新运行 `huxerui --version` 即可确认。
+`list` 列出已安装版本；`use` 切换并在需要时自动安装目标版本；`update` 更新至最新正式版；`--check` 仅检查更新，`--yes` 跳过确认提示。`--mirror <url|default>` 指定 HTTPS 发布镜像（传入 `default` 恢复 GitHub 官方源），在非 `--check` 模式下会写入 `share/huxerui/sdk-mirror.txt` 供后续自动沿用；`HUXERUI_MIRROR` 环境变量仅覆盖当次调用。在 Windows 上，安装会移交给独立进程以便当前 CLI 退出，完成后重新运行 `huxerui --version` 即可确认。
 
-完整的[模块示例](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/buildtools/mcpp/examples)演示了最小导入、多模块单元、纯模块库以及头文件双模库。
+完整的[模块示例](https://github.com/HuxerUI/HuxerUI/tree/a46f561aeba05195471a8731534946593d6b187d/buildtools/mcpp/examples)演示了最小导入、多模块单元、纯模块库以及头文件双模库。
 
 ## 退出码约定
 

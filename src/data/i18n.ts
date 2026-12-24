@@ -98,13 +98,13 @@ export function getSiteMeta(locale: SiteLocale) {
 }
 
 const zhPlatformDetails: Record<string, string> = {
-  Windows: "原生窗口、渲染、文本排版、IME、无障碍、文件、HTTP、PlatformView 与 ExternalTexture 集成。",
-  macOS: "AppKit 生命周期、原生文本输入、无障碍、平台服务与应用自定义窗口标题栏。",
-  Linux: "GTK 窗口与输入集成、Pango 文本、GSK 纹理合成、平台服务、文件与 libsoup HTTP。",
-  Web: "ES 模块会话、浏览器输入与 IME、URL 路由、资源、存储与 DOM PlatformView。",
-  Android: "原生宿主 View、Canvas 渲染、IME、无障碍、资源、PlatformView 与系统能力集成。",
-  iOS: "UIKit 生命周期、触摸与文本服务、无障碍、文件、PlatformView 与 ExternalTexture 集成。",
-  OHOS: "计划中的后端。",
+  Windows: "原生窗口、渲染、文本排版、IME、无障碍、文件、HTTP、PlatformView 与 ExternalTexture 集成",
+  macOS: "AppKit 生命周期、原生文本输入、无障碍、平台服务与应用自定义窗口标题栏",
+  Linux: "GTK 窗口与输入集成、Pango 文本、GSK 纹理合成、平台服务、文件与 libsoup HTTP",
+  Web: "ES 模块会话、浏览器输入与 IME、URL 路由、资源、存储与 DOM PlatformView",
+  Android: "原生宿主 View、Canvas 渲染、IME、无障碍、资源、PlatformView 与系统能力集成",
+  iOS: "UIKit 生命周期、触摸与文本服务、无障碍、文件、PlatformView 与 ExternalTexture 集成",
+  OHOS: "计划中的后端",
 };
 
 export function getPlatforms(locale: SiteLocale): Platform[] {
@@ -120,32 +120,32 @@ export function getPlatforms(locale: SiteLocale): Platform[] {
 const zhComponentGroups: Record<string, { name: string; description: string; href: string }> = {
   Controls: {
     name: "基础控件",
-    description: "受控、跟随主题解析的交互原语，统一提供指针、键盘、焦点与语义无障碍支持。",
+    description: "受控、跟随主题解析的交互原语，统一提供指针、键盘、焦点与语义无障碍支持",
     href: "/zh-cn/docs/components/",
   },
   "Text and input": {
     name: "文本与输入",
-    description: "文本测量、可编辑值、校验、选区、IME 输入法集成与提交动作。",
+    description: "文本测量、可编辑值、校验、选区、IME 输入法集成与提交动作",
     href: "/zh-cn/docs/components/text-field/",
   },
   Layout: {
     name: "布局与滚动",
-    description: "基于约束的组合布局、受控分栏与停靠工作区、响应式界面与大数据虚拟化列表。",
+    description: "基于约束的组合布局、受控分栏与停靠工作区、响应式界面与大数据虚拟化列表",
     href: "/zh-cn/docs/layout/",
   },
   Navigation: {
     name: "导航",
-    description: "导航控件、状态保留的页面栈、类型安全路由、嵌套导航与浏览器历史集成。",
+    description: "导航控件、状态保留的页面栈、类型安全路由、嵌套导航与浏览器历史集成",
     href: "/zh-cn/docs/guides/navigation-and-routing/",
   },
   "Feedback and presentation": {
     name: "反馈与浮层",
-    description: "窗口级轻提示、模态浮层、锚点弹窗、进度指示与分层展示。",
+    description: "窗口级轻提示、模态浮层、锚点弹窗、进度指示与分层展示",
     href: "/zh-cn/docs/guides/theme-and-styling/",
   },
   "Graphics and media": {
     name: "图形与媒体",
-    description: "类型化图像资源、矢量资产、自定义路径、保留式绘制与外部纹理流。",
+    description: "类型化图像资源、矢量资产、自定义路径、保留式绘制与外部纹理流",
     href: "/zh-cn/docs/guides/graphics/",
   },
 };

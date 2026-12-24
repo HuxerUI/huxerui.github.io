@@ -29,27 +29,27 @@ const libraryGroups = isZh
       {
         title: "UI、编辑器与文档",
         href: "/zh-cn/docs/libraries/#ui编辑器与文档",
-        description: "代码、富文本与节点编辑器，图表与流程图，Office、PDF 与 Markdown 文档，MVC、骨架屏与分步引导。",
+        description: "代码、富文本与节点编辑器，图表与流程图，Office、PDF 与 Markdown 文档，MVC、骨架屏与分步引导",
       },
       {
         title: "图形、媒体与采集",
         href: "/zh-cn/docs/libraries/#图形媒体与采集",
-        description: "音视频播放、短视频流、相机、麦克风与屏幕采集、语音识别与合成、Live2D、Lottie、LiquidGlass、高德地图、百度地图、Google Maps 与二维码。",
+        description: "音视频播放、透明视频与短视频流、相机/麦克风/屏幕采集、语音识别与合成、Live2D、Lottie、LiquidGlass、高德地图、百度地图、Google Maps 与二维码",
       },
       {
         title: "AI、插件与运行时",
         href: "/zh-cn/docs/libraries/#ai插件与运行时",
-        description: "AgentKit、A2UI 渲染、类型安全插件框架与交互式远程渲染。",
+        description: "AgentKit、A2UI 渲染、类型安全插件框架与交互式远程渲染",
       },
       {
         title: "数据、存储与工作流",
         href: "/zh-cn/docs/libraries/#数据存储与工作流",
-        description: "SQLite 持久化、钥匙串与生物识别安全存储、OAuth/PKCE 登录、应用内购买、压缩归档、Git 操作与跨平台打印。",
+        description: "SQLite 持久化、钥匙串与生物识别安全存储、OAuth/PKCE 登录、应用内购买、压缩归档、Git 操作与跨平台打印",
       },
       {
         title: "系统、连接与硬件",
         href: "/zh-cn/docs/libraries/#系统连接与硬件",
-        description: "远程推送、WebSocket、网络与电源状态、蓝牙、局域网发现、定位、桌面自动更新、系统日历/通讯录/分享、USB/串口、NFC、触觉反馈、传感器与实时活动。",
+        description: "远程推送、WebSocket、网络与电源状态、蓝牙、局域网发现、定位、桌面自动更新、系统日历/通讯录/分享、USB/串口、NFC、触觉反馈、传感器与实时活动",
       },
     ]
   : [
@@ -88,7 +88,7 @@ const libraryGroups = isZh
         {isZh ? (
           <>
             <h1 id="intro">面向 C++20 的<br />声明式 UI</h1>
-            <p>HuxerUI 是一个覆盖桌面、移动端与 Web 的开源框架。用普通 C++ 函数组合界面，跨平台共享应用代码。</p>
+            <p>覆盖桌面、移动端与 Web 的开源声明式 C++ UI 框架，以强类型视图组合驱动各端原生渲染</p>
             <div class="button-row">
               <a class="button button--primary" href={localizePath("/docs/get-started/installation/", locale)}>快速开始</a>
               <a class="button" href={localizePath("/examples/", locale)}>打开 UI Gallery</a>
@@ -124,7 +124,7 @@ const libraryGroups = isZh
       <div class="section-heading">
         <div>
           <h2 id="gallery">UI Gallery</h2>
-          <p>{isZh ? "直接在浏览器中体验由 C++ 编译为 WebAssembly 的控件、布局与主题切换。" : "Try the controls, layouts, and themes in a C++ application running in your browser."}</p>
+          <p>{isZh ? "直接在浏览器中体验由 C++ 编译为 WebAssembly 的控件、布局与主题切换" : "Try the controls, layouts, and themes in a C++ application running in your browser."}</p>
         </div>
         <a class="card-link" href={localizePath("/examples/", locale)}>{isZh ? "运行 Web 示例" : "Run the Web demo"}</a>
       </div>
@@ -156,7 +156,7 @@ const libraryGroups = isZh
     <section class="section framework" aria-labelledby="official-libraries">
       <div>
         <h2 id="official-libraries">{isZh ? "官方库" : "Official libraries"}</h2>
-        <p>{isZh ? "按需为现有 HuxerUI 项目接入官方扩展库，并通过各自独立的 C++ API 使用。" : "Add a library to an existing HuxerUI project and use it through its own C++ API."}</p>
+        <p>{isZh ? "按需为现有 HuxerUI 项目接入官方扩展库，并通过各自独立的 C++ API 使用" : "Add a library to an existing HuxerUI project and use it through its own C++ API."}</p>
         <p><a class="card-link" href={localizePath("/docs/libraries/", locale)}>{isZh ? "浏览全部官方库" : "Browse official libraries"}</a></p>
       </div>
       <dl class="framework-list">
@@ -172,20 +172,20 @@ const libraryGroups = isZh
     <section class="section framework" aria-labelledby="architecture">
       <div>
         <h2 id="architecture">{isZh ? "框架架构" : "Framework architecture"}</h2>
-        <p>{isZh ? "统一的共享运行时驱动整个界面，各平台后端负责对接宿主的窗口、输入、文本与图形能力。" : "A shared runtime drives the interface. Each backend connects it to the host's windowing, input, text, and graphics APIs."}</p>
+        <p>{isZh ? "统一的共享运行时驱动整个界面，各平台后端负责对接宿主的窗口、输入、文本与图形能力" : "A shared runtime drives the interface. Each backend connects it to the host's windowing, input, text, and graphics APIs."}</p>
       </div>
       <dl class="framework-list">
         <div>
           <dt><a href={localizePath("/docs/dsl/fundamentals/", locale)}>{isZh ? "声明式组合" : "Composition"}</a></dt>
-          <dd>{isZh ? "通过强类型修饰符与事件组合视图；状态变化仅重组读取了该状态的作用域。" : "Compose views with typed modifiers and events. State changes recompose the scopes that read them."}</dd>
+          <dd>{isZh ? "通过强类型修饰符与事件组合视图；状态变化仅重组读取了该状态的作用域" : "Compose views with typed modifiers and events. State changes recompose the scopes that read them."}</dd>
         </div>
         <div>
           <dt><a href={localizePath("/docs/guides/extensions/", locale)}>{isZh ? "保留式运行时" : "Retained runtime"}</a></dt>
-          <dd>{isZh ? "运行时维护已挂载节点树，并统一协调布局、输入、动画与绘制命令。" : "The runtime keeps mounted nodes and coordinates layout, input, animation, and drawing."}</dd>
+          <dd>{isZh ? "运行时维护已挂载节点树，并统一协调布局、输入、动画与绘制命令" : "The runtime keeps mounted nodes and coordinates layout, input, animation, and drawing."}</dd>
         </div>
         <div>
           <dt><a href={localizePath("/docs/platforms/", locale)}>{isZh ? "平台集成" : "Platform integration"}</a></dt>
-          <dd>{isZh ? "使用类型安全 API 嵌入原生视图、调用平台服务或接入外部纹理帧。" : "Use typed APIs to embed platform views, access services, or present frames from a texture producer."}</dd>
+          <dd>{isZh ? "使用类型安全 API 嵌入原生视图、调用平台服务或接入外部纹理帧" : "Use typed APIs to embed platform views, access services, or present frames from a texture producer."}</dd>
         </div>
       </dl>
     </section>
@@ -193,7 +193,7 @@ const libraryGroups = isZh
     <section class="section framework" aria-labelledby="first-app">
       <div>
         <h2 id="first-app">{isZh ? "创建第一个应用" : "Build your first app"}</h2>
-        <p>{isZh ? "安装 SDK 与 Web 依赖，创建并运行一个起步项目。" : "Install the SDK and Web prerequisites, then create and run a starter project."}</p>
+        <p>{isZh ? "安装 SDK 与 Web 依赖，创建并运行一个起步项目" : "Install the SDK and Web prerequisites, then create and run a starter project."}</p>
         <div class="button-row">
           <a class="button button--primary" href={localizePath("/downloads/", locale)}>{isZh ? "下载 SDK" : "Download SDK"}</a>
           <a class="button" href={localizePath("/docs/get-started/create-a-project/", locale)}>{isZh ? "阅读快速开始" : "Read the quick start"}</a>

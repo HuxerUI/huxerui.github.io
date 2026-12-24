@@ -27,7 +27,7 @@ Declared by `<huxerui/layer.h>` and `<huxerui/presentation.h>`.
 - `MenuItem(TextEditingAction)`, `MenuItem::Role(MenuRole)`, and `MenuItem::Shortcut(Key, KeyModifiers = {})` for editing commands, top-level menu roles (`Application`, `Window`, `Help`), and menu-bar shortcuts.
 - `Tooltip` retained modifier and `TooltipStyle`.
 
-For in-window menus, `MenuStyle::shortcut_foreground` controls shortcut text color and `MenuStyle::shortcut_spacing` reserves space between the command and its key label. See [MenuStyle fields](/docs/components/menu/#menustyle-fields) and [MenuBar shortcuts](/docs/components/menu-bar/#shortcuts-editing-actions-and-keyboard-navigation).
+For in-window menus, `MenuStyle::shortcut_foreground` controls shortcut text color, `MenuStyle::shortcut_spacing` reserves space between the command and its key label, and `MenuOptions::max_height` / `MenuStyle::maximum_height` bound menu height (scrolling vertically when items overflow the limit or viewport safe area). See [MenuStyle fields](/docs/components/menu/#menustyle-fields) and [MenuBar shortcuts](/docs/components/menu-bar/#shortcuts-editing-actions-and-keyboard-navigation).
 
 ## Anchoring and motion
 

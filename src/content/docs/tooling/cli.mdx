@@ -21,8 +21,8 @@ huxerui run <platform> [-e|--example <name>] [build-options] [--watch]
 huxerui package <platform-list> [-e|--example <name>] [build-options] [-f|--format <format>]
 huxerui open ios [-e|--example <name>] [--build-system cmake|mcpp] [--sdk <path>]
 huxerui sdk list
-huxerui sdk use <version> [--yes]
-huxerui sdk update [--check] [--yes]
+huxerui sdk use <version> [--mirror <url|default>] [--yes]
+huxerui sdk update [--check] [--mirror <url|default>] [--yes]
 huxerui --version
 ```
 
@@ -187,7 +187,7 @@ On macOS, run `huxerui signing ios` to inspect local signing credentials. With s
 - Select an IPA export method with `-f development|ad-hoc|app-store|enterprise`. Signing options include `--team <team-id>`, `--sign-identity <name>`, `--provisioning-profile <name>`, `--export-options <plist>`, and the `APP_STORE_CONNECT_API_KEY_*` environment variables.
 - Use `-f xcarchive` to keep the archive without exporting an IPA or `-f simulator` to build an unsigned Simulator `.app`. With mcpp, `--no-shell` supports only the Simulator bundle.
 
-Running `huxerui package <platform-list>` from a library project root packages a closed-source prebuilt CMake library under `dist/<name>/` and `dist/<name>.zip`. Platform slices built on Windows, macOS, and Linux merge incrementally into one package directory, preserving public headers, precompiled `resources.bin`, transitive `huxerui_use_library` dependencies, bundled companion binaries, Android local Maven repositories, and iOS `.xcframework` companions. Consumers attach the packaged library using the standard `huxerui_use_library` syntax.
+Running `huxerui package <platform-list>` from a library project root packages a closed-source prebuilt CMake library under `dist/<name>/` and `dist/<name>.zip`. Platform slices built on Windows, macOS, and Linux merge incrementally into one package directory, preserving public headers, precompiled `resources.bin`, transitive `huxerui_use_library` dependencies (reusing already-declared CMake targets via `if (TARGET ...)` when present), bundled companion binaries, Android local Maven repositories, and iOS `.xcframework` companions. Consumers attach the packaged library using the standard `huxerui_use_library` syntax.
 
 Generated Android projects use a development signing configuration by default. Supply your own release signing configuration before publishing the APK.
 
@@ -208,13 +208,15 @@ huxerui sdk list
 huxerui sdk use 0.9.0
 huxerui sdk update --check
 huxerui sdk update
+huxerui sdk update --mirror https://cnb.cool/HuxerUI/HuxerUI/-/releases
+huxerui sdk update --mirror default
 ```
 
-`list` shows the installed versions. `use` selects the requested version, installing it when needed. `update` selects the latest published release. `--check` only checks for an update, and `--yes` skips the installer confirmation for `use` or `update`. The commands operate on an SDK installation.
+`list` shows the installed versions. `use` selects the requested version, installing it when needed. `update` selects the latest published release. `--check` only checks for an update, and `--yes` skips the installer confirmation for `use` or `update`. `--mirror <url|default>` selects an HTTPS releases mirror (or `default` to return to GitHub Releases) and updates the SDK's persisted `share/huxerui/sdk-mirror.txt` when not combined with `--check`; `HUXERUI_MIRROR` overrides the mirror for a single invocation without changing persisted settings. The commands operate on an SDK installation.
 
 On Windows, the CLI hands installation to a separate process so the active executable can exit. Wait for completion and run `huxerui --version` again to confirm the selected SDK.
 
-The [module examples](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/buildtools/mcpp/examples) demonstrate module imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. See [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/) for mcpp workflows.
+The [module examples](https://github.com/HuxerUI/HuxerUI/tree/a46f561aeba05195471a8731534946593d6b187d/buildtools/mcpp/examples) demonstrate module imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. See [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/) for mcpp workflows.
 
 ## Exit behavior
 

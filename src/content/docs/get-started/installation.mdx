@@ -35,9 +35,27 @@ On Linux and Termux, the installer normally writes `HUXERUI_HOME` and the SDK pa
 
 On desktop hosts, you can also install the SDK through [xlings](https://github.com/d2learn/xlings) with `xlings install huxerui -y`.
 
+### Release mirrors
+
+When GitHub Releases is slow or unreachable, install and update the SDK from an HTTPS releases mirror that serves `<mirror>/latest` (redirecting over HTTPS to `.../tag/v<version>`) and `<mirror>/download/v<version>/<archive>` (with `<archive>.sha256`). Every archive is still verified against its SHA-256 checksum.
+
+Pass a mirror explicitly with `-Mirror <url|default>` (Windows) or `--mirror <url|default>` (macOS, Linux, and Android), set `HUXERUI_MIRROR=<url|default>` in the environment, or pass `--mirror <url|default>` to `huxerui sdk use` / `huxerui sdk update`:
+
+```powershell
+.\install.ps1 -Mirror https://cnb.cool/HuxerUI/HuxerUI/-/releases -Yes
+```
+
+```bash
+sh install.sh --mirror https://cnb.cool/HuxerUI/HuxerUI/-/releases --yes
+huxerui sdk update --mirror https://cnb.cool/HuxerUI/HuxerUI/-/releases
+huxerui sdk update --mirror default
+```
+
+Mirror selection resolves in priority order: `-Mirror` / `--mirror`, then `HUXERUI_MIRROR`, then the SDK's persisted `share/huxerui/sdk-mirror.txt`, and finally GitHub Releases. Non-default mirrors used by a mirror-hosted installer or passed via `-Mirror` / `--mirror` (without `--check`) are saved in `share/huxerui/sdk-mirror.txt` so subsequent `huxerui sdk use` and `huxerui sdk update` runs keep using the mirror automatically; `HUXERUI_MIRROR` overrides only the current invocation, and `--mirror default` clears the saved mirror to return to GitHub Releases.
+
 ### Pin a version or install from an archive
 
-To review an installer script first or select an explicit release such as **0.9.0**, download it from [GitHub Releases](https://github.com/HuxerUI/HuxerUI/releases) and run:
+To review an installer script first or select an explicit release such as **0.9.0**, download it from the [v0.9.0 Release page](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.9.0) and run:
 
 ```powershell
 .\install.ps1 -Version 0.9.0
@@ -111,7 +129,7 @@ To build the framework from source, check out the commit used for this manual an
 
 ```bash
 git clone https://github.com/HuxerUI/HuxerUI.git
-git -C HuxerUI checkout 90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f
+git -C HuxerUI checkout a46f561aeba05195471a8731534946593d6b187d
 ```
 
 For a host-only CMake package, configure from a supported developer environment. On Windows use an MSVC Developer PowerShell with Ninja available; on macOS use Xcode command-line tools; Linux requires the GTK/system dependencies in its platform guide:

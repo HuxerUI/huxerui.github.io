@@ -33,7 +33,7 @@ curl -fsSL https://github.com/HuxerUI/HuxerUI/releases/latest/download/install.s
 
 在 Linux 与 Termux 上，安装脚本默认将 `HUXERUI_HOME` 与 SDK 路径写入 `~/.bashrc` 或 `~/.zshrc`；macOS 写入 `~/.bash_profile` 或 `~/.zprofile`；其余 Shell 默认写入 `~/.profile`。重新打开终端并执行 `huxerui --version` 验证。
 
-### 中国大陆镜像安装（CNB）
+### 中国大陆镜像与自定义镜像源
 
 如果访问 GitHub 较慢，可以直接使用官方同步维护的 [CNB 镜像](https://cnb.cool/HuxerUI/HuxerUI/-/releases) 一键安装（脚本、SDK 压缩包与 SHA-256 校验均走国内直连）：
 
@@ -55,11 +55,23 @@ Windows 7 兼容版 SDK：
 curl -fsSL https://cnb.cool/HuxerUI/HuxerUI/-/releases/latest/download/install.sh | sh
 ```
 
+自 **0.9.0** 起，安装脚本与 `huxerui sdk` 命令均原生支持 HTTPS 发布镜像：通过 CNB 一键脚本安装或显式传入 `-Mirror` / `--mirror`（不含 `--check`）时，镜像地址会自动记录在 SDK 目录的 `share/huxerui/sdk-mirror.txt` 中，后续执行 `huxerui sdk use` 与 `huxerui sdk update` 会自动沿用该镜像。优先级依次为：命令行 `-Mirror` / `--mirror` → 环境变量 `HUXERUI_MIRROR` → `share/huxerui/sdk-mirror.txt` → 官方 GitHub Releases。需要临时覆盖单次命令可设置 `HUXERUI_MIRROR`，需要切回 GitHub 官方源可传 `--mirror default`：
+
+```powershell
+.\install.ps1 -Mirror https://cnb.cool/HuxerUI/HuxerUI/-/releases -Yes
+```
+
+```bash
+sh install.sh --mirror https://cnb.cool/HuxerUI/HuxerUI/-/releases --yes
+huxerui sdk update --mirror https://cnb.cool/HuxerUI/HuxerUI/-/releases
+huxerui sdk update --mirror default
+```
+
 桌面主机也可以通过 [xlings](https://github.com/d2learn/xlings) 执行 `xlings install huxerui -y` 安装。
 
 ### 指定版本或从压缩包安装
 
-如果需要先审阅安装脚本或指定安装 **0.9.0** 等固定版本，可从 [GitHub Releases](https://github.com/HuxerUI/HuxerUI/releases) 或 [CNB 镜像 Releases](https://cnb.cool/HuxerUI/HuxerUI/-/releases) 下载脚本后运行：
+如果需要先审阅安装脚本或指定安装 **0.9.0** 等固定版本，可从 [v0.9.0 Release 页面](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.9.0) 或 [CNB 镜像 Releases](https://cnb.cool/HuxerUI/HuxerUI/-/releases) 下载脚本后运行：
 
 ```powershell
 .\install.ps1 -Version 0.9.0
@@ -133,7 +145,7 @@ export PATH="$HUXERUI_HOME/bin:$PATH"
 
 ```bash
 git clone https://github.com/HuxerUI/HuxerUI.git
-git -C HuxerUI checkout 90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f
+git -C HuxerUI checkout a46f561aeba05195471a8731534946593d6b187d
 ```
 
 仅构建当前主机的 CMake 包时，请在受支持的开发者环境中配置（Windows 使用带 Ninja 的 MSVC Developer PowerShell，macOS 使用 Xcode 命令行工具，Linux 需安装[平台指南](/zh-cn/docs/platforms/linux/)列出的 GTK 系统开发包）：

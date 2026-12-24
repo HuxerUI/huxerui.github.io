@@ -477,5 +477,7 @@ static_assert(requires(SplitLayout split, DockLayout dock) {
   { std::move(split).ShowSeparators(false) } -> std::same_as<SplitLayout>;
   { std::move(dock).ShowSeparators(false) } -> std::same_as<DockLayout>;
 });
+static_assert(std::same_as<decltype(MenuStyle{}.maximum_height), std::optional<float>>);
+static_assert(std::same_as<decltype(MenuOptions{}.max_height), std::optional<float>>);
 
 } // namespace

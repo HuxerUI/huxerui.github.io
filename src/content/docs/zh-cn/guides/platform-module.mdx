@@ -106,4 +106,4 @@ Android 侧通过 `HuxerUIBufferReference.wrap` 包装直接 `ByteBuffer`，保�
 
 Apple 平台提供 `HUXBufferReference`（Swift 中为 `BufferReference`），包含持久所有权与作用域内不安全字节访问。Windows / Linux 的 C++ 工厂可直接接收 `BufferReference`。Web 负载桥接拒绝该类型，不要通过把大缓冲区编码成 JSON 来模拟零拷贝。
 
-构造、切片与相等语义见 [BufferReference](/zh-cn/docs/reference/data/#bufferreference)，真实平台生产者见 [buffer_reference 示例源码](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/buffer_reference)。
+构造、切片与相等语义见 [BufferReference](/zh-cn/docs/reference/data/#bufferreference)，真实平台生产者见 [buffer_reference 示例源码](https://github.com/HuxerUI/HuxerUI/tree/a46f561aeba05195471a8731534946593d6b187d/examples/buffer_reference)。

@@ -128,10 +128,10 @@ function assetHeading(asset: ReleaseAsset) {
         </div>
       ) : (
         <div class="callout">
-          <h2>{isZh ? "尚未发布 SDK 压缩包。" : "SDK archives are not published yet."}</h2>
+          <h2>{isZh ? "尚未发布 SDK 压缩包" : "SDK archives are not published yet."}</h2>
           <p>
             {isZh
-              ? "完成正式版 SDK 构建流程后，版本压缩包将自动展示在此页面。"
+              ? "完成正式版 SDK 构建流程后，版本压缩包将自动展示在此页面"
               : `${release.message} Tagged releases will appear here automatically after the verified SDK workflow completes.`}
           </p>
           <a class="card-link" href={release.releasesUrl}>{isZh ? "查看全部 Releases" : "View all Releases"}</a>
@@ -144,7 +144,7 @@ function assetHeading(asset: ReleaseAsset) {
         <h2>{isZh ? "从源码构建 SDK" : "Build the SDK from source"}</h2>
       </div>
       <div>
-        <p>{isZh ? "构建完整 SDK 压缩包需要当前主机工具链、Android 工具链以及固定版本的 Emscripten。" : "The current host, Android, and pinned Emscripten toolchains are required for a complete SDK archive."}</p>
+        <p>{isZh ? "构建完整 SDK 压缩包需要当前主机工具链、Android 工具链以及固定版本的 Emscripten" : "The current host, Android, and pinned Emscripten toolchains are required for a complete SDK archive."}</p>
         <div class="command">.\scripts\package_sdk.ps1</div>
         <div class="command">sh scripts/package_sdk.sh</div>
         <a class="card-link" href={localizePath("/docs/get-started/installation/", locale)}>{isZh ? "查看安装环境要求" : "Read installation requirements"}</a>

@@ -39,7 +39,7 @@ Leaf items contain a callback; parent items contain `std::vector<MenuEntry>` chi
 
 ## Size and place the menu
 
-Natural width follows the widest entry subject to theme and viewport limits. Set `MenuOptions::width` only when the application requires a fixed width. `MenuStyle` owns item padding and height, foreground, indication, separators, surface, shadow, and motion.
+Natural width follows the widest entry subject to theme and viewport limits. Set `MenuOptions::width` only when the application requires a fixed width. Set `MenuOptions::max_height` (or theme-level `MenuStyle::maximum_height`) to cap menu height; when items overflow that limit or the available viewport safe area, the menu scrolls vertically. `MenuStyle` owns item padding and height, foreground, indication, separators, surface, shadow, and motion.
 
 ## Theme and accessibility
 
@@ -64,7 +64,7 @@ The menu takes a snapshot of its ordered entries when shown. `Checked(false)` op
 
 Capture command inputs by value when callbacks outlive the event that opens the menu. Use domain identifiers rather than references to a temporary row or a vector element that might move. `Dismiss(id)` closes the matching root menu and its submenu chain and returns false for a stale request. There is no menu `Update` operation.
 
-`Show` follows the mounted view bound to the supplied target and throws `std::logic_error` if that target is unavailable or belongs to another window. `ShowAt` takes a point in window DIPs. `MenuOptions` contains `placement`, `gap` (4 DIPs), `viewport_margin` (8 DIPs), `offset`, optional `width`, outside/cancel dismissal (both true), and `on_dismiss_request`. The request callback handles outside/cancel policy separately from item selection.
+`Show` follows the mounted view bound to the supplied target and throws `std::logic_error` if that target is unavailable or belongs to another window. `ShowAt` takes a point in window DIPs. `MenuOptions` contains `placement`, `gap` (4 DIPs), `viewport_margin` (8 DIPs), `offset`, optional `width`, optional `max_height`, outside/cancel dismissal (both true), and `on_dismiss_request`. The request callback handles outside/cancel policy separately from item selection.
 
 ## `MenuStyle` fields
 
@@ -74,7 +74,7 @@ Capture command inputs by value when callbacks outlive the event that opens the 
 | `foreground`, `icon_tint` | Default label and icon colors. |
 | `shortcut_foreground`, `shortcut_spacing` | Shortcut label color and minimum gap from item content in DIPs (24 by default). |
 | `item_indication`, `item_corner_radii` | Row hover, press, focus, disabled visuals, and item highlight rounding. |
-| `minimum_width`, `minimum_item_height` | Natural menu/item sizing floor. |
+| `minimum_width`, `maximum_height`, `minimum_item_height` | Natural menu/item sizing floor and optional maximum menu height in DIPs (scrolling vertically on overflow). |
 | `content_padding`, `item_padding`, `item_content_spacing`, `icon_size` | Surface inset and row composition. |
 | `separator_mode`, `separator_color`, `separator_thickness`, `separator_padding` | Section/item separator policy and geometry. |
 | `motion` | Optional `PresentationMotion` for enter and exit transitions. |

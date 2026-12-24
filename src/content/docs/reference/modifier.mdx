@@ -51,7 +51,7 @@ Retained per-node behavior. Override only needed hooks for update, mount/unmount
 Override `PaintInterceptScope()` to return `PaintScope::Self` (the declaring node only) or `PaintScope::Subtree` (the declaring node and descendants until locally overridden; `PaintScope::None` leaves inherited selection unchanged), and implement `InterceptPaint(ViewNode&, PaintInterceptContext&) const` to inspect or replace recorded drawings after layout without changing layout, hit testing, focus, or accessibility:
 
 - `Root()` identifies the declaring node; `IsSourceDirty()` reports whether the target's original paint, local size, surface, or active interceptor changed.
-- `OriginalContent()` and `OriginalForeground()` lazily borrow the target's recorded phases; `TextLineBounds(drawing, command_index)` returns displayed line rectangles for a `DrawTextCommand`.
+- `OriginalContent()` and `OriginalForeground()` lazily borrow the target's recorded phases (`OriginalContent()` includes shadow, backdrop, background, behind-content extensions, and node content; `OriginalForeground()` includes the surface border, above-content extensions, and focus ring); `TextLineBounds(drawing, command_index)` returns displayed line rectangles for a `DrawTextCommand`.
 - `ReplaceContent()`, `ReplaceForeground()`, and `ReplaceSubtree()` return a `PaintContext&` for replacement drawing (mixing subtree and phase replacement throws `std::logic_error`).
 - `TryReuse()` keeps the target's last committed intercepted result when `IsSourceDirty()` is false.
 - Protected `InvalidateInterceptedPaint()` reconsiders all targets of this interceptor (and schedules a frame when called outside `OnFrame`) without dirtying their original paint.
@@ -73,7 +73,7 @@ Property modifiers apply from left to right to one view declaration and do not c
 Retained modifiers reconcile by descriptor and declaration position; a compatible `NodeExtension` receives updated declarative data while preserving retained state.
 Moving or conditionally inserting retained modifiers can therefore replace an extension just as changing an unkeyed child position can replace a child.
 
-`Background` paints behind node content, `Foreground` changes the content foreground color, and indication layers choose behind- or above-content placement.
+`Background` paints behind node content, `Foreground` changes the content foreground color, `PaintBehindContent` records after background and before content/descendants/border, surface `Border` paints in the foreground phase above content and children, and `PaintAboveContent` records after content, descendants, and border before the focus ring. Indication layers choose behind- or above-content placement.
 `FocusRing` is a style value used by themes and controls, not a standalone `ViewModifier`.
 `NodeExtension` is an extension API; application components normally prefer property modifiers, typed events, `Lifecycle`, and built-in indication.
 

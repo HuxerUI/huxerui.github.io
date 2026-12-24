@@ -13,7 +13,7 @@ const isZh = locale === "zh-CN";
   {isZh ? (
     <>
       <span>文档 · <a href={`https://github.com/HuxerUI/HuxerUI/commit/${sourceConfig.ref}`}>框架 {revision}</a></span>
-      <span><a href={localizePath("/docs/get-started/installation/", locale)}>安装 SDK 或构建此提交</a>。</span>
+      <span><a href={localizePath("/docs/get-started/installation/", locale)}>安装 SDK 或构建此提交</a></span>
       {release.available && <a href={localizePath("/downloads/", locale)}>最新正式版 SDK：{release.tag}</a>}
     </>
   ) : (

@@ -82,13 +82,13 @@ const Application application{
 
 在 iOS 与 iPadOS 上，先在生成的 [Info.plist](/zh-cn/docs/platforms/ios/#scene-配置) 中开启多 Scene 支持。在事件处理器中通过 `CanOpenWindow()` 检查是否允许打开新窗口，并在应用任务中发起 `OpenWindowAsync(content, options)`。UIKit 连接并初始化 Scene 后，任务返回新的窗口句柄。如果请求被系统拒绝，应保留原有内容。窗口位置和尺寸由 UIKit 决定。这些方法仅在 iOS 与 iPadOS 构建中提供。
 
-完整示例见 [dock_layout 源码](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/dock_layout)，展示了共享工作区模型的 iOS 异步 Scene 请求与桌面端同步开窗实现。
+完整示例见 [dock_layout 源码](https://github.com/HuxerUI/HuxerUI/tree/a46f561aeba05195471a8731534946593d6b187d/examples/dock_layout)，展示了共享工作区模型的 iOS 异步 Scene 请求与桌面端同步开窗实现。
 
 ## 配置桌面悬浮窗口
 
 在桌面端请求窗口透明、置顶、非激活或鼠标穿透之前，先调用 `WindowSupport()` 查询支持情况。使用 `WindowOptions` 指定初始行为；对于已打开的窗口，`SetAlwaysOnTop` 与 `SetPointerPassThrough` 会返回宿主是否接受变更。非激活窗口仍可接收指针输入。开启鼠标穿透时，务必在窗口外保留可操作的关闭入口（例如托盘菜单或全局快捷键）。
 
-[desktop_lyrics 源码](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/desktop_lyrics) 演示了上述选项在桌面悬浮歌词条中的用法。全屏及其他实时窗口操作见 [Window API](/zh-cn/docs/reference/window/)。
+[desktop_lyrics 源码](https://github.com/HuxerUI/HuxerUI/tree/a46f561aeba05195471a8731534946593d6b187d/examples/desktop_lyrics) 演示了上述选项在桌面悬浮歌词条中的用法。全屏及其他实时窗口操作见 [Window API](/zh-cn/docs/reference/window/)。
 
 ## 离屏渲染与窗口截图
 
@@ -144,4 +144,4 @@ const Application application{
 
 `State` 读写始终在应用线程进行；`RunWorker` 接收普通值快照并将结果交回应用线程。持有 `State`、任务作用域或应用句柄不会让已停止的应用重新启动。
 
-继续阅读[生命周期与激活](/zh-cn/docs/guides/lifecycle-and-activation/)、[异步任务](/zh-cn/docs/guides/tasks/)与 [Window API](/zh-cn/docs/reference/window/)。实际原生多窗口演示见 [multi_window 示例源码](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/multi_window)。
+继续阅读[生命周期与激活](/zh-cn/docs/guides/lifecycle-and-activation/)、[异步任务](/zh-cn/docs/guides/tasks/)与 [Window API](/zh-cn/docs/reference/window/)。实际原生多窗口演示见 [multi_window 示例源码](https://github.com/HuxerUI/HuxerUI/tree/a46f561aeba05195471a8731534946593d6b187d/examples/multi_window)。

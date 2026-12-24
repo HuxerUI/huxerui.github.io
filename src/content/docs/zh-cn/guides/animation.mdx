@@ -127,7 +127,7 @@ Transition DialogPageEffect() {
 }
 ```
 
-可选的 `Paint` 钩子可在进出两层之上绘制叠加装饰；需要切片视觉效果而又不想复制挂载内容时，使用 `TransitionSample` 片段。`Evaluate` 与 `Paint` 中均禁止修改 `State`、调用组合钩子或调度新动画。详见 [Transition effects](/zh-cn/docs/reference/animation/#transition-effects) 以及 [UI Gallery 的动效演示源码](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/ui_gallery/motion.cpp)。
+可选的 `Paint` 钩子可在进出两层之上绘制叠加装饰；需要切片视觉效果而又不想复制挂载内容时，使用 `TransitionSample` 片段。`Evaluate` 与 `Paint` 中均禁止修改 `State`、调用组合钩子或调度新动画。详见 [Transition effects](/zh-cn/docs/reference/animation/#transition-effects) 以及 [UI Gallery 的动效演示源码](https://github.com/HuxerUI/HuxerUI/tree/a46f561aeba05195471a8731534946593d6b187d/examples/ui_gallery/motion.cpp)。
 
 ## 为局部布局变化添加共享元素动画
 
@@ -162,7 +162,7 @@ View ExpandingCard() {
 
 在 `NavigationStack` 中，页面间的 `SharedElement` 与 `SharedBounds` 会自动匹配，无需额外创建局部作用域。内容不变的封面图优先用 `SharedElement`，展开后文本不同的摘要卡片用 `SharedBounds`。文本过渡采用缩放加交叉淡入淡出，而不会在每个中间尺寸重新排版。缺失或不适合捕获的内容会回退为常规绘制，不会出现破损占位块。
 
-如需自定义移动轨迹，`BoundsTransform` 接受按进度计算矩形的纯函数求值器，需保证起止端点准确且能处理有限过冲。启动前应准备好图片、滚动位置和已实例化的内容；`PlatformView` 与 `ExternalTexture` 不参与共享视觉捕获。完整导航与局部演示见 [UI Gallery 示例源码](https://github.com/HuxerUI/HuxerUI/tree/90ae263e6377d4ea4a1b4c1ca47dbe55576aea7f/examples/ui_gallery)。
+如需自定义移动轨迹，`BoundsTransform` 接受按进度计算矩形的纯函数求值器，需保证起止端点准确且能处理有限过冲。启动前应准备好图片、滚动位置和已实例化的内容；`PlatformView` 与 `ExternalTexture` 不参与共享视觉捕获。完整导航与局部演示见 [UI Gallery 示例源码](https://github.com/HuxerUI/HuxerUI/tree/a46f561aeba05195471a8731534946593d6b187d/examples/ui_gallery)。
 
 ## 尊重减弱动态效果偏好
 

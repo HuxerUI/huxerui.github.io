@@ -388,6 +388,12 @@ export const memberContracts = [
   { header: "presentation.h", type: "MenuHandle", declarations: [
     "LayerId Show(const ViewHandle& target, std::vector<MenuEntry> entries, MenuOptions options = {}) const;",
   ] },
+  { header: "presentation.h", type: "MenuStyle", declarations: [
+    "std::optional<float> maximum_height{};",
+  ] },
+  { header: "presentation.h", type: "MenuOptions", declarations: [
+    "std::optional<float> max_height;",
+  ] },
   { header: "animation.h", type: "SceneTransitionHandle", declarations: [
     "void RunFromView(const ViewHandle& target, Transition transition, std::function<void()> mutation) const;",
   ] },
