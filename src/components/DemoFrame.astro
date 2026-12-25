@@ -8,25 +8,34 @@ interface Props {
   slug: string;
   title: string;
   locale?: SiteLocale;
+  loading?: "lazy" | "eager";
 }
 
-const { slug, title, locale = "en" } = Astro.props;
+const { slug, title, locale = "en", loading = "lazy" } = Astro.props;
 const isZh = locale === "zh-CN";
 const entry = `/demos/${slug}/index.html`;
 const available = existsSync(path.join(process.cwd(), "public", "demos", slug, "index.html"));
+const hasFallback = Astro.slots.has("fallback");
 ---
 
-<div class="demo-frame">
-  {available && <div class="demo-toolbar"><a href={entry}>{isZh ? "全屏打开" : "Open full screen"}</a></div>}
-  {available ? (
+{available ? (
+  <div class="demo-frame">
+    <div class="demo-toolbar">
+      <span class="demo-toolbar-meta">{title} · WebAssembly</span>
+      <a href={entry} target="_blank" rel="noreferrer">{isZh ? "全屏打开" : "Open full screen"}</a>
+    </div>
     <iframe
       src={entry}
       title={isZh ? `${title} HuxerUI 交互式 Web 示例` : `${title} interactive HuxerUI Web example`}
-      loading="lazy"
+      loading={loading}
     ></iframe>
-  ) : (
+  </div>
+) : hasFallback ? (
+  <slot name="fallback" />
+) : (
+  <div class="demo-frame">
     <div class="demo-placeholder">
       <p>{isZh ? "当前预览环境未包含 WebAssembly 构建产物" : "The WebAssembly build is unavailable in this preview."}</p>
     </div>
-  )}
-</div>
+  </div>
+)}

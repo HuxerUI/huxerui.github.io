@@ -76,4 +76,4 @@ View ImagePreview(ImageResource image) {
 - 使用 `DragSource::FromFiles(vector<File | FileReference | FilePromise>)` 或 `.OfferFiles(...)` 将已有文件/文件夹或按需导出的 `FilePromise` 以系统副本形式拖出，并使用 [`FileDropTarget`](/zh-cn/docs/reference/file/#external-file-drops) 接收文件、目录或混合批次（以只读 `FileReference` 交付）。
 - `FileDropTarget` 与 `ContentDropTarget` 共享同一条命中路由（最深的可接收节点优先；同一节点上后声明的可接收修饰符优先）。通过 `DragDropResult::dropped_externally` 区分被外部宿主接收与应用内强类型投放，并始终提供等价的粘贴、选择器或导出按钮。
 
-完整演示见 [gestures 示例源码](https://github.com/HuxerUI/HuxerUI/tree/a46f561aeba05195471a8731534946593d6b187d/examples/gestures)，阈值、坐标与取消语义见 [Gesture API](/zh-cn/docs/reference/gesture/)。
+完整演示见 [gestures 示例源码](https://github.com/HuxerUI/HuxerUI/tree/47a1b6811ea08153e40a6723c34f7868ec0bf21d/examples/gestures)，阈值、坐标与取消语义见 [Gesture API](/zh-cn/docs/reference/gesture/)。

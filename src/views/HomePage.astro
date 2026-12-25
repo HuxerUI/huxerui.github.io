@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import HomeShowcase from "../components/HomeShowcase.astro";
 import galleryDark from "../assets/ui-gallery-dark.webp";
 import galleryLight from "../assets/ui-gallery-light.webp";
 import { getPlatforms, localizePath, type SiteLocale } from "../data/i18n";
@@ -29,7 +30,7 @@ const libraryGroups = isZh
       {
         title: "UI、编辑器与文档",
         href: "/zh-cn/docs/libraries/#ui编辑器与文档",
-        description: "代码、富文本与节点编辑器，图表与流程图，Office、PDF 与 Markdown 文档，MVC、骨架屏与分步引导",
+        description: "IDE 工作台、代码/富文本/节点编辑器、图表与流程图、Office/PDF/Markdown 文档、数学公式、终端、MVC、骨架屏与分步引导",
       },
       {
         title: "图形、媒体与采集",
@@ -56,7 +57,7 @@ const libraryGroups = isZh
       {
         title: "UI, editors, and documents",
         href: "/docs/libraries/#ui-editors-and-documents",
-        description: "Code, rich-text, and node editors, charts and diagrams, Office, PDF and Markdown documents, MVC, loading placeholders, and guided tours.",
+        description: "IDE workbenches, code, rich-text, and node editors, charts and diagrams, Office, PDF and Markdown documents, formulas, terminal, MVC, loading placeholders, and guided tours.",
       },
       {
         title: "Graphics, media, and capture",
@@ -91,7 +92,7 @@ const libraryGroups = isZh
             <p>覆盖桌面、移动端与 Web 的开源声明式 C++ UI 框架，以强类型视图组合驱动各端原生渲染</p>
             <div class="button-row">
               <a class="button button--primary" href={localizePath("/docs/get-started/installation/", locale)}>快速开始</a>
-              <a class="button" href={localizePath("/examples/", locale)}>打开 UI Gallery</a>
+              <a class="button" href={localizePath("/examples/", locale)}>体验在线示例</a>
             </div>
           </>
         ) : (
@@ -100,7 +101,7 @@ const libraryGroups = isZh
             <p>HuxerUI is an open-source framework for desktop, mobile, and Web. Write views as C++ functions and share application code across platforms.</p>
             <div class="button-row">
               <a class="button button--primary" href="/docs/get-started/installation/">Get started</a>
-              <a class="button" href="/examples/">Open UI Gallery</a>
+              <a class="button" href="/examples/">Live examples</a>
             </div>
           </>
         )}
@@ -118,39 +119,42 @@ const libraryGroups = isZh
           <li><a href={localizePath(`/docs/platforms/${platform.name.toLowerCase()}/`, locale)}>{platform.name}</a></li>
         ))}
       </ul>
+      <a class="card-link" href={localizePath("/platforms/", locale)}>{isZh ? "平台矩阵" : "Platform overview"}</a>
     </nav>
 
-    <section class="section" aria-labelledby="gallery">
+    <section class="section" aria-labelledby="showcase">
       <div class="section-heading">
         <div>
-          <h2 id="gallery">UI Gallery</h2>
-          <p>{isZh ? "直接在浏览器中体验由 C++ 编译为 WebAssembly 的控件、布局与主题切换" : "Try the controls, layouts, and themes in a C++ application running in your browser."}</p>
+          <h2 id="showcase">{isZh ? "在线体验" : "Live showcase"}</h2>
+          <p>{isZh ? "由 C++20 编译为 WebAssembly 的完整应用与核心控件，点击下方卡片即可直接交互" : "Full applications and built-in controls compiled from C++20 to WebAssembly. Pick an app below to run it live."}</p>
         </div>
-        <a class="card-link" href={localizePath("/examples/", locale)}>{isZh ? "运行 Web 示例" : "Run the Web demo"}</a>
+        <a class="card-link" href={localizePath("/examples/", locale)}>{isZh ? "打开独立示例页" : "Open dedicated showcase"}</a>
       </div>
-      <figure class="gallery-figure">
-        <div class="gallery-images">
-          <img
-            class="gallery-image gallery-image--light"
-            src={galleryLight.src}
-            alt={isZh ? "包含开关、标签页与主题选择器的 HuxerUI UI Gallery 浅色界面" : "HuxerUI UI Gallery with toggles, tabs, and a theme selector"}
-            width={galleryLight.width}
-            height={galleryLight.height}
-            loading="lazy"
-            decoding="async"
-          />
-          <img
-            class="gallery-image gallery-image--dark"
-            src={galleryDark.src}
-            alt={isZh ? "包含开关、标签页与主题选择器的 HuxerUI UI Gallery 深色界面" : "HuxerUI UI Gallery with toggles, tabs, and a theme selector"}
-            width={galleryDark.width}
-            height={galleryDark.height}
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
-        <figcaption>{isZh ? "WebAssembly 构建中的 Material 主题" : "Material theme in the WebAssembly build"}</figcaption>
-      </figure>
+      <HomeShowcase locale={locale}>
+        <figure class="gallery-figure" slot="fallback">
+          <div class="gallery-images">
+            <img
+              class="gallery-image gallery-image--light"
+              src={galleryLight.src}
+              alt={isZh ? "包含开关、标签页与主题选择器的 HuxerUI UI Gallery 浅色界面" : "HuxerUI UI Gallery with toggles, tabs, and a theme selector"}
+              width={galleryLight.width}
+              height={galleryLight.height}
+              loading="lazy"
+              decoding="async"
+            />
+            <img
+              class="gallery-image gallery-image--dark"
+              src={galleryDark.src}
+              alt={isZh ? "包含开关、标签页与主题选择器的 HuxerUI UI Gallery 深色界面" : "HuxerUI UI Gallery with toggles, tabs, and a theme selector"}
+              width={galleryDark.width}
+              height={galleryDark.height}
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <figcaption>{isZh ? "WebAssembly 构建中的 Material 主题" : "Material theme in the WebAssembly build"}</figcaption>
+        </figure>
+      </HomeShowcase>
     </section>
 
     <section class="section framework" aria-labelledby="official-libraries">

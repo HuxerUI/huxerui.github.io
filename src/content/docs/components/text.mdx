@@ -30,8 +30,7 @@ A mismatch between placeholders and arguments throws `std::invalid_argument`.
 
 ## Style
 
-`.Style(TextStyle)` supplies the complete base font, foreground color, and decoration. Use `.Shaping(...)` separately for direction and locale.
-Use `FontSize` or `Foreground` for focused overrides that should compose with the theme-resolved role style.
+`.Style(TextStyle)` supplies the complete base font, foreground color, decoration, and optional `LineHeight`. Use `.LineHeight(LineHeight)` to set the paragraph's minimum line-box height without replacing other typography fields, `.Shaping(...)` for direction and locale, and `FontSize` or `Foreground` for focused overrides that compose with the theme-resolved role style.
 
 ```cpp fragment
 Text("Warning")
@@ -64,7 +63,7 @@ Wrap a subtree in [`SelectionArea`](/docs/components/selection-area/) to enable 
 
 - Constructors: `Text(StringResource|string|string_view|const char*, TextRole = Body)` and `Text(State<T>, TextRole = Body)`.
 - Static factories: `Text::Format(...)`, including role-first and resource overloads.
-- Fluent methods: `.Style(TextStyle)`, `.LineLimit(maximum)`, and `.Overflow(TextOverflow)`.
+- Fluent methods: `.Style(TextStyle)`, `.LineHeight(LineHeight)`, `.LineLimit(maximum)`, and `.Overflow(TextOverflow)`.
 - Common modifiers: `Foreground`, `FontSize`, `Padding`, `Frame`, `Semantics`.
 
 See [Text and input API](/docs/reference/text-and-input/) for fonts, layout options, metrics, runs, and measurement.

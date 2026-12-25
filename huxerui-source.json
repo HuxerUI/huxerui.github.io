@@ -1,7 +1,32 @@
 {
   "repository": "https://github.com/HuxerUI/HuxerUI.git",
-  "ref": "a46f561aeba05195471a8731534946593d6b187d",
+  "ref": "47a1b6811ea08153e40a6723c34f7868ec0bf21d",
+  "sdkVersion": "0.9.5",
+  "emscriptenVersion": "6.0.13",
   "webExamples": [
     "ui_gallery"
+  ],
+  "externalWebExamples": [
+    {
+      "slug": "clear_office",
+      "repository": "https://github.com/HuxerUI/Lib-Office.git",
+      "ref": "f0b7cb11d0d9bbbe2040e179ee16aca4d02aa528",
+      "projectPath": "examples/clear_office",
+      "target": "clear_office"
+    },
+    {
+      "slug": "nib",
+      "repository": "https://github.com/HuxerUI/Lib-IDE.git",
+      "ref": "a2d11f14e6d05f97d2cab9f0c04cd65c42c7d83e",
+      "projectPath": "examples/nib",
+      "target": "nib"
+    },
+    {
+      "slug": "draftspan",
+      "repository": "https://github.com/HuxerUI/Lib-RichEditor.git",
+      "ref": "872089c7f24e3addc923a0cffd39af4b48f6ed5b",
+      "projectPath": "examples/preview",
+      "target": "Draftspan"
+    }
   ]
 }

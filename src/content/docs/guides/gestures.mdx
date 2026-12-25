@@ -76,4 +76,4 @@ To exchange content or files **between applications**:
 - Use `DragSource::FromFiles(vector<File | FileReference | FilePromise>)` or `.OfferFiles(...)` to offer existing files/folders or on-demand `FilePromise` exports as system copies, and [FileDropTarget](/docs/reference/file/#external-file-drops) to receive files, directories, or mixed batches as read-only `FileReference` values.
 - `FileDropTarget` and `ContentDropTarget` share one hit route (the deepest eligible node wins, and the last eligible modifier wins on the same node). Check `DragDropResult::dropped_externally` to distinguish host acceptance from an in-app typed drop, and always provide an equivalent paste, picker, or export button.
 
-[Read the gesture example source](https://github.com/HuxerUI/HuxerUI/tree/a46f561aeba05195471a8731534946593d6b187d/examples/gestures) or consult the [gesture API](/docs/reference/gesture/) for thresholds, coordinates, and cancellation.
+[Read the gesture example source](https://github.com/HuxerUI/HuxerUI/tree/47a1b6811ea08153e40a6723c34f7868ec0bf21d/examples/gestures) or consult the [gesture API](/docs/reference/gesture/) for thresholds, coordinates, and cancellation.

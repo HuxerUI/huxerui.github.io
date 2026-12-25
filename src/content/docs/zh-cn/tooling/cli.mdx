@@ -191,7 +191,7 @@ huxerui open ios [--build-system cmake|mcpp] [--sdk <path>]
 
 ```bash
 huxerui sdk list
-huxerui sdk use 0.9.0
+huxerui sdk use 0.9.5
 huxerui sdk update --check
 huxerui sdk update
 huxerui sdk update --mirror https://cnb.cool/HuxerUI/HuxerUI/-/releases
@@ -200,7 +200,7 @@ huxerui sdk update --mirror default
 
 `list` 列出已安装版本；`use` 切换并在需要时自动安装目标版本；`update` 更新至最新正式版；`--check` 仅检查更新，`--yes` 跳过确认提示。`--mirror <url|default>` 指定 HTTPS 发布镜像（传入 `default` 恢复 GitHub 官方源），在非 `--check` 模式下会写入 `share/huxerui/sdk-mirror.txt` 供后续自动沿用；`HUXERUI_MIRROR` 环境变量仅覆盖当次调用。在 Windows 上，安装会移交给独立进程以便当前 CLI 退出，完成后重新运行 `huxerui --version` 即可确认。
 
-完整的[模块示例](https://github.com/HuxerUI/HuxerUI/tree/a46f561aeba05195471a8731534946593d6b187d/buildtools/mcpp/examples)演示了最小导入、多模块单元、纯模块库以及头文件双模库。
+完整的[模块示例](https://github.com/HuxerUI/HuxerUI/tree/47a1b6811ea08153e40a6723c34f7868ec0bf21d/buildtools/mcpp/examples)演示了最小导入、多模块单元、纯模块库以及头文件双模库。
 
 ## 退出码约定
 

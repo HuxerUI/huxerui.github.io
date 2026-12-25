@@ -250,7 +250,7 @@ main {
 }
 
 .hero {
-  padding-block: clamp(72px, 9vw, 136px);
+  padding-block: clamp(52px, 6.5vw, 92px);
   align-items: center;
 }
 
@@ -370,15 +370,19 @@ main {
 
 .platform-list {
   display: flex;
-  padding-block: 20px;
-  align-items: baseline;
-  gap: 10px 36px;
+  padding-block: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
   border-block: 1px solid var(--line);
   font-size: 14px;
 }
 
 .platform-list > span {
   color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 560;
 }
 
 .platform-list ul {
@@ -386,23 +390,35 @@ main {
   margin: 0;
   padding: 0;
   flex-wrap: wrap;
-  gap: 8px 28px;
+  gap: 8px;
   list-style: none;
 }
 
-.platform-list a {
-  font-weight: 620;
+.platform-list ul a {
+  display: inline-flex;
+  padding: 4px 12px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--canvas-raised);
+  font-size: 13px;
+  font-weight: 580;
   text-decoration: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
 
-.platform-list a:hover,
+.platform-list ul a:hover {
+  border-color: var(--line-strong);
+  background: var(--canvas-soft);
+}
+
 .card-link:hover,
 .platform-card h2 a:hover {
   text-decoration: underline;
 }
 
 .section {
-  padding-block: clamp(52px, 7vw, 96px);
+  padding-block: clamp(44px, 5.5vw, 76px);
 }
 
 .section h2,
@@ -572,14 +588,141 @@ main {
   display: flex;
   min-height: 44px;
   padding: 8px 16px;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
   border-bottom: 1px solid var(--line);
+}
+
+.demo-toolbar-meta {
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 540;
+}
+
+.demo-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
 }
 
 .demo-toolbar a {
   color: var(--accent);
   font-size: 13px;
+  font-weight: 580;
+}
+
+.home-showcase {
+  margin-top: 26px;
+}
+
+.home-showcase .demo-switcher {
+  margin-bottom: 16px;
+}
+
+.home-showcase .gallery-figure {
+  margin-top: 0;
+}
+
+.page-hero--examples {
+  padding-bottom: 28px;
+}
+
+.demo-switcher {
+  display: grid;
+  margin-bottom: 28px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.demo-tab {
+  display: flex;
+  width: 100%;
+  padding: 14px 16px;
+  flex-direction: column;
+  gap: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: inherit;
+  background: var(--canvas);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.demo-tab:hover {
+  border-color: var(--line-strong);
+  background: var(--canvas-raised);
+}
+
+.demo-tab[aria-current="page"],
+.demo-tab[aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--canvas-raised);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.demo-tab-head {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.demo-tab-head strong {
+  font-size: 15px;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+}
+
+.demo-tab-badge {
+  color: var(--ink-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.demo-tab[aria-current="page"] .demo-tab-badge,
+.demo-tab[aria-selected="true"] .demo-tab-badge {
+  color: var(--accent);
+}
+
+.demo-tab-tagline {
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.demo-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.demo-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.demo-meta-bar h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-weight: 620;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.demo-meta-bar p {
+  max-width: 66ch;
+  margin: 6px 0 0;
+  color: var(--ink-muted);
+  font-size: 14px;
 }
 
 .demo-frame iframe,
@@ -731,7 +874,8 @@ main {
   }
 
   .card-grid,
-  .platform-grid {
+  .platform-grid,
+  .demo-switcher {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -811,14 +955,16 @@ main {
 
   .platform-list {
     flex-direction: column;
+    align-items: flex-start;
   }
 
   .platform-list ul {
-    column-gap: 19px;
+    gap: 8px;
   }
 
   .card-grid,
   .platform-grid,
+  .demo-switcher,
   .framework-list > div,
   .download-asset {
     grid-template-columns: 1fr;

@@ -52,13 +52,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Read Emscripten version
+        id: versions
+        run: |
+          emscripten=$(node --input-type=module -e "import('./scripts/source-config.mjs').then(async ({ loadSourceConfig }) => console.log((await loadSourceConfig()).emscriptenVersion))")
+          echo "emscripten=$emscripten" >> "$GITHUB_OUTPUT"
       - name: Resolve documented HuxerUI revision
         run: >-
           node --input-type=module --eval
           "import('./scripts/resolve-huxerui-source.mjs').then(async ({ resolveHuxerUISource }) => resolveHuxerUISource())"
       - uses: mymindstorm/setup-emsdk@v16
         with:
-          version: 4.0.19
+          version: ${{ steps.versions.outputs.emscripten }}
       - name: Prepare HuxerUI host tools
         run: >-
           chmod +x
@@ -78,3 +83,43 @@ jobs:
           -DHUXERUI_BUILD_EXAMPLES=ON
       - name: Build every published Web example
         run: cmake --build .cache/huxerui-web-build --parallel --target $(node scripts/list-web-example-targets.mjs)
+
+  external-web-examples:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        slug:
+          - clear_office
+          - nib
+          - draftspan
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Read SDK and Emscripten versions
+        id: versions
+        run: |
+          sdk=$(node --input-type=module -e "import('./scripts/source-config.mjs').then(async ({ loadSourceConfig }) => console.log((await loadSourceConfig()).sdkVersion))")
+          emscripten=$(node --input-type=module -e "import('./scripts/source-config.mjs').then(async ({ loadSourceConfig }) => console.log((await loadSourceConfig()).emscriptenVersion))")
+          echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
+          echo "emscripten=$emscripten" >> "$GITHUB_OUTPUT"
+      - uses: mymindstorm/setup-emsdk@v16
+        with:
+          version: ${{ steps.versions.outputs.emscripten }}
+      - name: Download HuxerUI Linux SDK
+        run: |
+          archive=".cache/huxerui-sdk-${{ steps.versions.outputs.sdk }}-linux-x86_64.tar.gz"
+          mkdir -p .cache/huxerui-sdk
+          curl --fail --silent --show-error --location --retry 3 \
+            -o "$archive" \
+            "https://github.com/HuxerUI/HuxerUI/releases/download/v${{ steps.versions.outputs.sdk }}/huxerui-sdk-${{ steps.versions.outputs.sdk }}-linux-x86_64.tar.gz"
+          tar -xzf "$archive" -C .cache/huxerui-sdk --strip-components=1
+          chmod +x \
+            .cache/huxerui-sdk/share/huxerui/tools/linux/x86_64/hcg \
+            .cache/huxerui-sdk/share/huxerui/tools/linux/x86_64/hrc
+      - name: Build external Web example
+        env:
+          HUXERUI_HOME: ${{ github.workspace }}/.cache/huxerui-sdk
+        run: node scripts/build-external-web-example.mjs "${{ matrix.slug }}" ".cache/external-demos/${{ matrix.slug }}"

@@ -1,0 +1,136 @@
+---
+import { existsSync } from "node:fs";
+import path from "node:path";
+
+import { defaultExampleSlug, getWebExamples } from "../data/examples";
+import type { SiteLocale } from "../data/i18n";
+
+interface Props {
+  locale?: SiteLocale;
+}
+
+const { locale = "en" } = Astro.props;
+const isZh = locale === "zh-CN";
+const examples = getWebExamples(locale).map((item) => ({
+  ...item,
+  entry: `/demos/${item.slug}/index.html`,
+  available: existsSync(path.join(process.cwd(), "public", "demos", item.slug, "index.html")),
+}));
+const availableExamples = examples.filter((item) => item.available);
+const initial = availableExamples.find((item) => item.slug === defaultExampleSlug) ?? availableExamples[0];
+const hasInteractiveDemos = Boolean(initial);
+const iframeTitleSuffix = isZh ? "HuxerUI 交互式 Web 示例" : "interactive HuxerUI Web example";
+---
+
+<div class="home-showcase" data-home-showcase={hasInteractiveDemos ? "" : undefined}>
+  {hasInteractiveDemos && initial ? (
+    <>
+      <div class="demo-switcher" role="tablist" aria-label={isZh ? "切换首页在线示例" : "Switch live WebAssembly app"}>
+        {examples.map((item) => (
+          item.available ? (
+            <button
+              type="button"
+              role="tab"
+              class="demo-tab"
+              aria-selected={item.slug === initial.slug ? "true" : "false"}
+              data-showcase-tab
+              data-slug={item.slug}
+              data-title={item.title}
+              data-entry={item.entry}
+              data-href={item.href}
+              data-source-url={item.sourceUrl}
+              data-iframe-title={`${item.title} ${iframeTitleSuffix}`}
+            >
+              <span class="demo-tab-head">
+                <strong>{item.title}</strong>
+                <span class="demo-tab-badge">{item.badge}</span>
+              </span>
+              <span class="demo-tab-tagline">{item.tagline}</span>
+            </button>
+          ) : (
+            <a class="demo-tab" href={item.href}>
+              <span class="demo-tab-head">
+                <strong>{item.title}</strong>
+                <span class="demo-tab-badge">{item.badge}</span>
+              </span>
+              <span class="demo-tab-tagline">{item.tagline}</span>
+            </a>
+          )
+        ))}
+      </div>
+
+      <div class="demo-frame">
+        <div class="demo-toolbar">
+          <span class="demo-toolbar-meta" data-showcase-meta>{initial.title} · WebAssembly</span>
+          <div class="demo-toolbar-actions">
+            <a href={initial.sourceUrl} target="_blank" rel="noreferrer" data-showcase-source>
+              {initial.sourceLabel}
+            </a>
+            <a href={initial.href} data-showcase-page>{isZh ? "独立页" : "Dedicated page"}</a>
+            <a href={initial.entry} target="_blank" rel="noreferrer" data-showcase-fullscreen>
+              {isZh ? "全屏打开" : "Open full screen"}
+            </a>
+          </div>
+        </div>
+        <iframe
+          src={initial.entry}
+          title={`${initial.title} ${iframeTitleSuffix}`}
+          loading="lazy"
+          data-showcase-frame
+        ></iframe>
+      </div>
+    </>
+  ) : (
+    <>
+      <nav class="demo-switcher" aria-label={isZh ? "浏览在线示例" : "Browse live WebAssembly apps"}>
+        {examples.map((item) => (
+          <a class="demo-tab" href={item.href}>
+            <span class="demo-tab-head">
+              <strong>{item.title}</strong>
+              <span class="demo-tab-badge">{item.badge}</span>
+            </span>
+            <span class="demo-tab-tagline">{item.tagline}</span>
+          </a>
+        ))}
+      </nav>
+      <slot name="fallback" />
+    </>
+  )}
+</div>
+
+<script>
+  for (const root of document.querySelectorAll("[data-home-showcase]")) {
+    const tabs = [...root.querySelectorAll("[data-showcase-tab]")];
+    const frame = root.querySelector("[data-showcase-frame]");
+    const meta = root.querySelector("[data-showcase-meta]");
+    const sourceLink = root.querySelector("[data-showcase-source]");
+    const pageLink = root.querySelector("[data-showcase-page]");
+    const fullscreenLink = root.querySelector("[data-showcase-fullscreen]");
+    if (!(frame instanceof HTMLIFrameElement)) continue;
+
+    for (const tab of tabs) {
+      tab.addEventListener("click", () => {
+        if (!(tab instanceof HTMLButtonElement)) return;
+        const entry = tab.dataset.entry;
+        const title = tab.dataset.title;
+        if (!entry || !title || tab.getAttribute("aria-selected") === "true") return;
+
+        for (const candidate of tabs) {
+          candidate.setAttribute("aria-selected", candidate === tab ? "true" : "false");
+        }
+        frame.src = entry;
+        frame.title = tab.dataset.iframeTitle ?? `${title} interactive HuxerUI Web example`;
+        if (meta) meta.textContent = `${title} · WebAssembly`;
+        if (sourceLink instanceof HTMLAnchorElement && tab.dataset.sourceUrl) {
+          sourceLink.href = tab.dataset.sourceUrl;
+        }
+        if (pageLink instanceof HTMLAnchorElement && tab.dataset.href) {
+          pageLink.href = tab.dataset.href;
+        }
+        if (fullscreenLink instanceof HTMLAnchorElement) {
+          fullscreenLink.href = entry;
+        }
+      });
+    }
+  }
+</script>
