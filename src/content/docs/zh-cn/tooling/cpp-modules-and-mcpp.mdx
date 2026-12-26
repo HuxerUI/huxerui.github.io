@@ -20,7 +20,7 @@ huxerui run windows
 
 对于库项目，`huxerui create library widgets` 默认采用 `--build-system cmake,mcpp`：继续在 `include/` 中维护普通头文件，由 `mcpp build` 自动生成 `modules/<package>.cppm`，使消费端既能 `#include` 也能 `import`。传入 `--build-system mcpp` 则创建根接口位于 `src/<package>.cppm` 的纯模块库。
 
-请保持 `mcpp.toml` 中 `[build] sources = []`，以便 `huxerui.rules` 统一接管源码发现与可组合函数变换而不产生重复符号。编译后的资源通过 `import <namespace>.resources;`（应用默认 `import app.resources;`）直接导入，无需生成头文件。
+项目、资源与打包等静态配置均集中在 `mcpp.toml` 的 `[package.metadata.huxerui]`（`name`、`id`、`resources`、`resource_namespace`）和 `[package.metadata.huxerui.package]`（`categories`、`maintainer`、`depends`、`manufacturer`、`upgrade_code`）中，`build.mcpp` 只需调用 `huxerui::rules::configure()`（按需传入本次构建的 `.sources` 或 `.codegen`）。请保持 `mcpp.toml` 中 `[build] sources = []`，以便 `huxerui.rules` 统一接管源码发现与可组合函数变换（自动排除清单中声明的目标入口文件）而不产生重复符号。编译后的资源通过 `import <namespace>.resources;`（应用默认 `import app.resources;`）直接导入，无需生成头文件。
 
 ## 模块化应用示例
 
@@ -67,15 +67,15 @@ int main() {
 
 当前 mcpp 模板使用 C++23 以配合 `import std;` 工具链路径；头文件/CMake 路径保持 C++20，不会强行抬高所有应用的语言标准要求。
 
-`build.mcpp` 导入 `huxerui.rules` 并调用 `configure`，负责源码发现、代码生成与资源编译。宏定义无法跨越模块边界；若手工编写显式作用域，请直接使用导出的 `Scope` 与 `View` API。
+`build.mcpp` 导入 `huxerui.rules` 并调用 `huxerui::rules::configure()`，从 `mcpp.toml` 读取静态配置并接管源码发现、代码生成与资源编译。宏定义无法跨越模块边界；若手工编写显式作用域，请直接使用导出的 `Scope` 与 `View` API。
 
 ## 拆分模块单元并使用扩展库
 
 项目可将组件拆分到独立模块单元并在应用模块中导入。库模块名应以包标识命名（`<package_namespace>.<package_name>` 或 `<package_name>`，将 `-` 替换为 `_`），即使多个库共享同一 C++ 命名空间也能保证模块名全局唯一。
 
-使用 `--build-system cmake,mcpp` 的头文件库在 `[package.metadata.huxerui]` 中声明导出命名空间并将 `[lib] path` 指向 `modules/<package>.cppm`，`mcpp build` 会在头文件变动时自动重新生成接口（设置 `cpp_modules_gen = false` 可改为手动维护，或在 `modules/macros.cppm` 中以 `<module>.macros` 单元暴露必要的常量）。在库根目录运行 `huxerui doctor` 可直接查看其导出的模块名。
+使用 `--build-system cmake,mcpp` 的头文件库在 `[package.metadata.huxerui]` 中声明导出命名空间并将 `[lib] path` 指向 `modules/<package>.cppm`。修改公开头文件后请在库根目录运行 `mcpp build` 重新生成该接口并提交（设置 `cpp_modules_gen = false` 可改为手动维护，或在 `modules/macros.cppm` 中以 `<module>.macros` 单元暴露必要的常量）；消费端（含本地示例与 Registry/Git 依赖）在构建时只读校验导出符号，不会改写缓存依赖目录。在库根目录运行 `huxerui doctor` 可直接查看其导出的模块名。
 
-仓库维护的[模块示例](https://github.com/HuxerUI/HuxerUI/tree/47a1b6811ea08153e40a6723c34f7868ec0bf21d/buildtools/mcpp/examples)覆盖了最小导入、多模块单元、纯模块库与双模头文件库。要在 mcpp 中运行无窗口 UI 测试，可启用 `testing` 特性（`import std; import huxerui.testing;`）并执行 `mcpp test --features huxerui/testing`。
+仓库维护的[模块示例](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/buildtools/mcpp/examples)覆盖了最小导入、多模块单元、纯模块库与双模头文件库。要在 mcpp 中运行无窗口 UI 测试，可启用 `testing` 特性（`import std; import huxerui.testing;`）并执行 `mcpp test --features huxerui/testing`。
 
 ## 资源与打包
 
@@ -92,7 +92,7 @@ int main() {
 | Android | Gradle 生成的 APK | 使用 `--no-shell` 可由 mcpp 直接生成 APK。如需 ARM64 的 AAB，直接运行 `mcpp pack --target aarch64-linux-android --pkg-format aab`。 |
 | iOS | Xcode 导出的已签名真机 IPA | `--no-shell` 只能生成模拟器应用包。真机签名需要保留 Xcode 工程。 |
 
-在 Linux 上，mcpp 默认使用 xlings 提供的 GTK 与 `xim:graphics` 库。若要链接发行版提供的 GTK 库，请在目标发行版上安装开发包，在 `build.mcpp` 的 `.package.depends` 中声明运行时依赖，再直接调用 mcpp 使用本机的 `pkg-config`。以 DEB 为例，在项目根目录执行以下命令。
+在 Linux 上，mcpp 默认使用 xlings 提供的 GTK 与 `xim:graphics` 库。若要链接发行版提供的 GTK 库，请在目标发行版上安装开发包，在 `mcpp.toml` 的 `[package.metadata.huxerui.package]` 中声明运行时依赖（例如 Ubuntu 24.04 下配置 `depends = ["libgtk-4-1 (>= 4.14)", "libepoxy0", "libsoup-3.0-0"]`），再直接调用 mcpp 使用本机的 `pkg-config`。以 DEB 为例，在项目根目录执行以下命令。
 
 ```bash
 mcpp build --sysroot path:/

@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/HuxerUI/HuxerUI.git",
-  "ref": "47a1b6811ea08153e40a6723c34f7868ec0bf21d",
-  "sdkVersion": "0.9.5",
+  "ref": "50511359014384bd59fe26853a232b75d86c5c87",
+  "sdkVersion": "0.9.6",
   "emscriptenVersion": "6.0.13",
   "webExamples": [
     "ui_gallery"
@@ -10,14 +10,14 @@
     {
       "slug": "clear_office",
       "repository": "https://github.com/HuxerUI/Lib-Office.git",
-      "ref": "f0b7cb11d0d9bbbe2040e179ee16aca4d02aa528",
+      "ref": "12ccfba7a43666dc64f9513ac727f3b7dc874784",
       "projectPath": "examples/clear_office",
       "target": "clear_office"
     },
     {
       "slug": "nib",
       "repository": "https://github.com/HuxerUI/Lib-IDE.git",
-      "ref": "a2d11f14e6d05f97d2cab9f0c04cd65c42c7d83e",
+      "ref": "a9b6bcbff16a79f01dceb0b8c12a233afaf9b7b0",
       "projectPath": "examples/nib",
       "target": "nib"
     },

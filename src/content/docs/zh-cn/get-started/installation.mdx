@@ -11,7 +11,7 @@ HuxerUI 以可重定位 SDK 形式分发，内置 `huxerui` 命令行工具、CM
 
 请安装与**开发主机**对应的 SDK。例如在桌面端构建 Android 应用时安装桌面版 SDK；Android `arm64-v8a` 压缩包用于在 Termux 中运行 CLI。
 
-远程安装脚本默认安装最新正式版（本手册对应 HuxerUI **0.9.5**）：
+远程安装脚本默认安装最新正式版（本手册对应 HuxerUI **0.9.6**）：
 
 **Windows PowerShell**
 
@@ -19,7 +19,7 @@ HuxerUI 以可重定位 SDK 形式分发，内置 `huxerui` 命令行工具、CM
 irm https://github.com/HuxerUI/HuxerUI/releases/latest/download/install.ps1 | iex
 ```
 
-如需构建兼容 Windows 7 SP1（含 Platform Update）的应用，可安装 Windows 7 兼容版 SDK（`huxerui-sdk-0.9.5-windows-win7-x86_64.zip`，采用静态 CRT `/MT` 并内置 YY-Thunks）：
+如需构建兼容 Windows 7 SP1（含 Platform Update）的应用，可安装 Windows 7 兼容版 SDK（`huxerui-sdk-0.9.6-windows-win7-x86_64.zip`，采用静态 CRT `/MT` 并内置 YY-Thunks）：
 
 ```powershell
 & ([scriptblock]::Create((irm https://github.com/HuxerUI/HuxerUI/releases/latest/download/install.ps1))) -Win7
@@ -71,16 +71,16 @@ huxerui sdk update --mirror default
 
 ### 指定版本或从压缩包安装
 
-如果需要先审阅安装脚本或指定安装 **0.9.5** 等固定版本，可从 [v0.9.5 Release 页面](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.9.5) 或 [CNB 镜像 Releases](https://cnb.cool/HuxerUI/HuxerUI/-/releases) 下载脚本后运行：
+如果需要先审阅安装脚本或指定安装 **0.9.6** 等固定版本，可从 [v0.9.6 Release 页面](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.9.6) 或 [CNB 镜像 Releases](https://cnb.cool/HuxerUI/HuxerUI/-/releases) 下载脚本后运行：
 
 ```powershell
-.\install.ps1 -Version 0.9.5
+.\install.ps1 -Version 0.9.6
 # 指定独立的 -Prefix，可让 Windows 7 兼容版 SDK 与默认 Windows 10+ SDK 共存
-.\install.ps1 -Version 0.9.5 -Win7 -Prefix D:\Environment\HuxerUI-Win7
+.\install.ps1 -Version 0.9.6 -Win7 -Prefix D:\Environment\HuxerUI-Win7
 ```
 
 ```bash
-sh install.sh --version 0.9.5
+sh install.sh --version 0.9.6
 ```
 
 从[下载页](/zh-cn/downloads/)获取的每个发行压缩包均内置了平台安装脚本（Windows 为 `install.cmd` 与 `install.ps1`；macOS、Linux 与 Android 为 `install.sh`）。解压后直接运行内置脚本即可安装到默认目录，也可传入目标目录，或传入 `.` 将当前解压目录就地注册为 SDK。
@@ -117,7 +117,7 @@ huxerui setup android,web
 
 ## 选择 SDK 版本
 
-CLI 优先使用显式设置的 `HUXERUI_HOME`，否则相对自身可执行文件位置自动发现 SDK。在托管安装中可使用 `huxerui sdk list` 与 `huxerui sdk use 0.9.5` 切换版本；手动解压时可设置 `HUXERUI_HOME`，或通过 `--sdk <path>` 为单次构建指定 SDK 或源码目录：
+CLI 优先使用显式设置的 `HUXERUI_HOME`，否则相对自身可执行文件位置自动发现 SDK。在托管安装中可使用 `huxerui sdk list` 与 `huxerui sdk use 0.9.6` 切换版本；手动解压时可设置 `HUXERUI_HOME`，或通过 `--sdk <path>` 为单次构建指定 SDK 或源码目录：
 
 ```powershell
 $env:HUXERUI_HOME = "D:\Environment\HUXERUI"
@@ -145,7 +145,7 @@ export PATH="$HUXERUI_HOME/bin:$PATH"
 
 ```bash
 git clone https://github.com/HuxerUI/HuxerUI.git
-git -C HuxerUI checkout 47a1b6811ea08153e40a6723c34f7868ec0bf21d
+git -C HuxerUI checkout 50511359014384bd59fe26853a232b75d86c5c87
 ```
 
 仅构建当前主机的 CMake 包时，请在受支持的开发者环境中配置（Windows 使用带 Ninja 的 MSVC Developer PowerShell，macOS 使用 Xcode 命令行工具，Linux 需安装[平台指南](/zh-cn/docs/platforms/linux/)列出的 GTK 系统开发包）：

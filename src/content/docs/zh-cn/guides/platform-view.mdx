@@ -54,7 +54,7 @@ C++ 原生工厂的属性直接保持强类型，只有 Java / JavaScript 桥接
 
 在 Linux 上，包含 `<huxerui/linux/platform_registry.h>` 并在应用钩子中注册 `linux::PlatformViewFactory<Properties, Instance>`。工厂接收借用的 `GtkWindow*`。保留实例中需对未挂载父容器的 `GtkWidget`（如 `GtkEntry`）持有强 GObject 引用，由 HuxerUI 负责挂载、定位与显隐控制。自带独立 `GdkSurface` 的控件（如 `GtkWindow`）不能作为嵌入根节点。
 
-控件创建、属性更新、GTK 信号投递与释放均须保持在应用线程执行。[Linux 文本输入框示例](https://github.com/HuxerUI/HuxerUI/blob/47a1b6811ea08153e40a6723c34f7868ec0bf21d/examples/platform_view/platform_text_field_linux.cpp) 演示了如何接入受控文本值并避免属性更新时回环触发编辑事件。
+控件创建、属性更新、GTK 信号投递与释放均须保持在应用线程执行。[Linux 文本输入框示例](https://github.com/HuxerUI/HuxerUI/blob/50511359014384bd59fe26853a232b75d86c5c87/examples/platform_view/platform_text_field_linux.cpp) 演示了如何接入受控文本值并避免属性更新时回环触发编辑事件。
 
 ## 选择 PlatformView 还是 ExternalTexture
 
