@@ -1,0 +1,84 @@
+---
+title: 资源 API
+description: 强类型资源标识、本地化、原始资源与位图资源
+sidebar:
+  order: 16
+---
+
+声明于 `<huxerui/resource.h>`
+
+## 资源标识
+
+`ResourceId(domain, key)` 提供 `Domain`、`Key`、`ToString` 和相等比较。`ImageResource`、`StringResource` 与 `RawResource` 是互相独立的 final 类型，继承它的构造函数。
+
+## `StringVariant`
+
+保存直接传入的文字或本地化模板，供调用结束后才组合内容的 API 使用。
+可默认构造，或传入 `std::string`、`std::string_view`、C 字符串和 `StringResource`。
+`Format(resource, arguments...)` 保存资源与按位置排列的格式化参数。
+
+`UseString(StringResource, arguments...)` 立即解析为 `std::string`。
+`UseString(const StringVariant&)` 和 `UseString(StringVariant&&)` 在使用方组合时解析保存的值。
+直接显示文字时用 `Text` 的 `Text::Format(resource, ...)`。需要立即得到字符串时用 `UseString(resource, ...)`。仅当参数类型是 `StringVariant` 且需要保留格式化资源时使用 `StringVariant::Format`。
+
+## 区域设置与资源配置
+
+`Locale::FromLanguageTag`、`Locale::Default` 和 `LanguageTag` 用于构造或读取规范化的区域设置。`ResourceConfiguration` 包含 `locale` 和逻辑显示比例 `display_scale`。
+
+## Resources 服务
+
+通过 `UseService<Resources>()` 在组合外也能访问应用资源。`Configuration()` 返回当前上下文的区域与显示密度快照。`GetRawResource`、`GetImage`、`GetVectorImage` 和 `GetString` 直接返回由调用方持有的值，都可显式传入 `ResourceConfiguration`。`GetRawResource` 只使用快照中的区域设置，忽略显示比例。
+
+这些方法须在原应用存活期间由应用线程调用，不建立组合订阅。要让视图响应区域或密度变化，请用 `UseString`、`UseImage`、`UseVectorImage` 和 `UseRawResource`。应用级操作使用应用默认值，窗口事件和任务会保留原窗口或局部 `Locale` 上下文。
+
+### 加载独立资源包
+
+将编译后的包目录作为 `File` 传给 `Resources::OpenPackage(directory)`，即可解析独立于当前应用的资源包。解析器可在运行时之外使用，也可在工作线程使用。内容按需打开，请保持包内容稳定。后续还要读取 `RawAsset` 中未缓存的数据时须保留解析器。已打开的流、已解析的字符串和图片可独立存活。索引缺失或格式错误会导致打开失败。
+
+## `RawAsset`
+
+用 `FromBytes`、`CopyBytes` 和 `FromSharedBytes` 构造。可查询 `MimeType`、`HasValue` 或比较相等性。`ReadBytes(cache = false)` 和 `ReadString(cache = false)` 返回调用方持有的完整内容。`OpenRead()` 返回 InputStream，`OpenReadAsync()` 返回 `Task<AsyncInputStream>`。
+
+## `ImageAsset`
+
+用 `FromFile(const File&, scale = 1.0F)`、`FromEncoded` 和 `CopyEncoded` 构造。编辑或导出需要[位图像素](/zh-cn/docs/reference/bitmap/)时调用 `DecodeAsync()`。可查询 `EncodedBytes`、`Format`、`MimeType`、像素宽高、`Scale`、`IntrinsicSize`、`HasValue` 和句柄相等性。`ImageFormat` 可为 `Png` 或 `Jpeg`，`ImageSampling` 可为 `Nearest` 或 `Linear`。
+
+## 资源解析
+
+`UseRawResource`、`UseImage` 和 `UseVectorImage` 按当前配置解析生成的资源标识。平台适配接口 `PlatformResources` 提供 `Configuration()` 与 `OpenRead(package_path) -> std::optional<InputStream>`。提供方可能在工作线程打开资源，每个流须独立持有底层数据。条目缺失时返回 nullopt，合法的空条目返回一开始就到达末尾的流。
+
+## 使用资源的完整示例
+
+```cpp compile="typed-resources"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View InboxSummary(int unread_count) {
+  const StringResource title("app", "inbox_title");
+  const ImageResource cover("app", "inbox_cover");
+
+  return Column {
+    Text::Format(title, unread_count),
+    Button(UseString(title, unread_count)),
+    Image(cover).Fit(ImageFit::Cover),
+  }.With(Spacing(12.0F));
+}
+```
+
+`Text::Format` 为 `Text` 格式化文字，`UseString` 为 `Button` 立即取得字符串，`Image` 直接接收资源标识。
+
+## 缓冲区所有权与文本解码
+
+`RawAsset::FromBytes` 接收自有 Bytes，`CopyBytes` 复制借用的 span，`FromSharedBytes(owner, data, size, mime_type)` 持有传入的所有者并引用其不可变字节区域。指针在所有者存活期间必须有效。生产者还需保证内容不再变化。
+
+`UseRawResource` 在组合期间订阅当前 `Locale`，只解析标识与元数据，不读取包内正文。切换区域后，原句柄仍指向之前选中的内容。`ReadBytes(true)` 和 `ReadString(true)` 会缓存成功读取的完整内容，副本共享缓存，传 false 不会清空已有缓存。完整读取可能阻塞。`OpenRead` 与 `OpenReadAsync` 分别创建独立游标，不填充完整内容缓存。
+
+原始资源的 `ReadString()` 保留任意字节、BOM 和内嵌空字符，不校验编码。需要校验 UTF-8 时使用 [File::ReadString](/zh-cn/docs/reference/file/#读取写入与导出)。默认空资源的完整读取结果为空，打开流则会抛出异常。合法的零长度资源仍满足 HasValue()。
+
+读取未缓存的包内容需要资源服务保持连接。内存数据、已缓存内容和已打开的流可在运行时销毁后继续使用。打开失败会抛出资源异常，后续流操作通过 IoResult 报错。`OpenReadAsync()` 的返回类型为 `Task<AsyncInputStream>`，请勿按 `Task<IoResult<AsyncInputStream>>` 处理。在作用域任务内分别处理打开异常与读取错误。
+
+`ImageAsset::FromFile` 读取本地编码图片，`FromEncoded` 接收自有的编码字节，`CopyEncoded` 复制 span。输入应为编码后的 PNG 或 JPEG。固有尺寸以 DIP 表示，等于像素尺寸除以显示比例。使用包内多种密度的图片时，直接交给 ImageResource 选择版本。
+
+`StringVariant` 持有字符串，传入 string_view 也无需调用方长期保留存储。请根据使用方选择字面量或资源格式化方式。界面中优先用生成的标识，避免到处填写 ResourceId 的域名和键。需要跟随区域设置的值应在组合时解析。

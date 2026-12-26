@@ -1,6 +1,6 @@
 ---
 title: CMake 集成
-description: 在已安装 SDK 与源码目录之间使用统一的 CMake 函数管理应用、库、资源与代码生成。
+description: 在已安装 SDK 与源码目录之间使用统一的 CMake 函数管理应用、库、资源与代码生成
 ---
 
 HuxerUI 对已安装 SDK 和源码目录暴露完全一致的 CMake 包接口。CLI 生成的项目已内置查找逻辑，自定义 CMake 工程也可以直接调用这些公开目标与函数。
@@ -23,9 +23,9 @@ find_package(HuxerUI CONFIG REQUIRED COMPONENTS static)
 
 | 目标 | 用途 |
 | --- | --- |
-| `HuxerUI::huxerui` | 平台包提供动态库时指向动态库，否则指向该平台主要形式。 |
-| `HuxerUI::huxerui_static` | 显式静态链接。 |
-| `HuxerUI::testing` | 通过 `COMPONENTS testing` 启用的无窗口 UI 测试库。 |
+| `HuxerUI::huxerui` | 平台包提供动态库时指向动态库，否则指向该平台主要形式 |
+| `HuxerUI::huxerui_static` | 显式静态链接 |
+| `HuxerUI::testing` | 通过 `COMPONENTS testing` 启用的无窗口 UI 测试库 |
 
 Web 与 iOS 仅支持静态链接形式。请勿链接内部实现目标或直接包含 `src/` 下的私有头文件。
 

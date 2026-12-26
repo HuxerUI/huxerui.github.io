@@ -1,0 +1,73 @@
+---
+title: RangeSlider
+description: 用两个不会交叉的滑块编辑数值区间，可设置步长和最小间隔
+---
+
+`RangeSlider` 用两个不可交叉的滑块编辑受控浮点区间 `[start, end]`。默认范围从 `0.0F` 到 `1.0F`。
+
+## 控制起止值
+
+```cpp compile="range-slider-interval"
+#include <huxerui/huxerui.h>
+#include <string>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View PriceFilter() {
+  auto min_price = UseState(20.0F);
+  auto max_price = UseState(80.0F);
+  auto summary = UseState(std::string{"Drag handles to filter"});
+
+  return Column {
+    RangeSlider(min_price, max_price)
+        .Range(0.0F, 100.0F)
+        .Step(5.0F)
+        .MinSeparation(10.0F)
+        .StartLabel("Minimum price")
+        .EndLabel("Maximum price")
+        .OnChanged([min_price, max_price](float start, float end) {
+          min_price = start;
+          max_price = end;
+        })
+        .OnCommitted([summary](float start, float end) {
+          summary = "Applied " + std::to_string(static_cast<int>(start)) + " to " +
+                    std::to_string(static_cast<int>(end));
+        }),
+    Text(summary),
+  }.With(Spacing(8.0F));
+}
+```
+
+两个端点都可以使用 `float` 或 `State<float>`。从 `OnChanged(float start, float end)` 收到新值后，将接受的区间写回状态，供下一次组合使用。
+
+## 校验、吸附与无障碍
+
+若输入是有序的有限值（`start <= end`），超出 `[minimum, maximum]` 的部分会在显示和交互时限制到边界。非有限值、`start > end`、无效边界（`minimum >= maximum`）、非正步长或无效的 `MinSeparation` 都会抛出 `std::invalid_argument`。
+
+两个滑块可分别获得焦点，均提供无障碍调节操作。用 `.StartLabel(...)` 和 `.EndLabel(...)` 标明两端的含义。
+
+## 调节过程
+
+`RangeSlider` 遵循[Slider 的调节过程](/zh-cn/docs/components/slider/#调节过程)。`RangeSliderEvents` 中各事件的回调签名如下。
+
+| 处理函数 | 回调签名 | 含义 |
+| --- | --- | --- |
+| `.OnStarted` | `void(float start, float end)` | 开始调节时显示的区间 |
+| `.OnChanged` | `void(float start, float end)` | 请求的新区间。写回状态即可实时显示 |
+| `.OnCommitted` | `void(float start, float end)` | 最终请求值，即使应用未接受也会报告。每次生效的按键、按键重复或无障碍调节都单独提交 |
+| `.OnCanceled` | `void()` | 指针调节已取消。先前写回的值仍然有效 |
+
+如需取消时还原，可在 `OnStarted` 中保存原区间，在 `OnCanceled` 中恢复。卸载时不保证收到最终回调。
+
+## 主题样式
+
+`RangeSlider` 复用当前主题的 `SliderStyle`，轨道、滑块、刻度与焦点环均与单滑块组件一致。
+
+## API
+
+- 声明于 `<huxerui/view.h>`（`RangeSlider`）和 `<huxerui/event.h>`（`RangeSliderEvents`）
+- 构造函数有 `RangeSlider(float, float)` 及混用 `const State<float>&` 的重载
+- 链式方法为 `.Range(float, float)`、`.Step(float)`、`.MinSeparation(float)`、`.StartLabel(StringVariant)`、`.EndLabel(StringVariant)`
+- 事件为 `.OnStarted`、`.OnChanged`、`.OnCommitted`、`.OnCanceled`
+- 主题样式为 `SliderStyle`

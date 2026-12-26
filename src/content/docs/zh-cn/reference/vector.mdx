@@ -1,0 +1,44 @@
+---
+title: 路径与矢量图 API
+description: 写时复制的路径与可复用的不可变矢量资源
+sidebar:
+  order: 21
+---
+
+声明于 `<huxerui/vector.h>`
+
+## `Path`
+
+路径按写时复制保存轮廓。可链式调用 `MoveTo`、`LineTo`、`QuadraticTo`、`CubicTo`、`ArcTo` 和 `Close` 修改路径，用 `Reset` 清空路径。`RoundedRect(rect, radii)` 创建圆角矩形路径。可用 `IsEmpty`、`Bounds` 查询路径，也可比较两条路径是否相等。
+
+## 路径选项
+
+- `PathFillRule`：`NonZero`、`EvenOdd`
+- `StrokeCap`：`Butt`、`Round`、`Square`
+- `StrokeJoin`：`Miter`、`Round`、`Bevel`
+
+## `VectorAsset`
+
+`Create(intrinsic_size, build)` 使用默认视框，`Create(view_box, intrinsic_size, build)` 可同时指定视框和固有尺寸。可用 `ViewBox`、`IntrinsicSize` 和 `HasValue` 查询属性，也可比较句柄是否相等。
+
+## `VectorBuilder`
+
+只能在 `VectorAsset::Create` 的构建回调内使用。可调用 `FillPath`、`StrokePath`（使用 Brush 和 StrokeStyle）、`PushClip`、`PopClip`、`PushTransform` 和 `PopTransform`。回调返回前，裁剪和变换的入栈与出栈必须配对。
+
+## 校验与选型
+
+`Path` 采用写时复制，修改其中一个副本时才需要复制底层数据。
+`VectorAsset` 在构建回调结束后不可修改，可供 `Image`、图像填充和绘制指令共用。
+构建资源时会检查尺寸和描边参数是否有效，以及裁剪和变换是否正确配对。
+
+在 Canvas 中根据实际尺寸绘图或裁剪时，直接使用 `Path`。
+图形有固定的固有尺寸和视框、需要多次使用时，选择 `VectorAsset`。
+矢量源文件交给资源编译器处理、需要按配置匹配时，使用 `ImageResource`。
+
+## 圆弧、命中测试与描边样式
+
+`Path::ArcTo(radii, x_axis_rotation, ArcSize, ArcDirection, end)` 按端点绘制椭圆弧，旋转角度用弧度表示。半径为零时绘制直线，两端点重合时不添加路径段，半径过小时会按比例增大到足以连接两端点。画完整椭圆需要两段圆弧。`Contains(point, fill_rule)` 只检查点是否在填充区域内，不包括描边，也不会更改 View 的命中区域。
+
+`StrokeStyle` 包含线宽、端点形状、连接方式、斜接限制、虚线模式和虚线偏移量。所有数值必须有限，线宽和虚线段长度不得为负，斜接限制至少为 1。虚线模式全为零时绘制实线，偏移量按虚线周期折算。
+
+`FillPath(path, brush[, brush_bounds], rule)` 和 `StrokePath(path, brush[, brush_bounds], style)` 均接收 Brush。显式指定的画刷边界决定渐变的采样范围，不会裁剪图形。创建 Brush 或渐变时需包含 `<huxerui/paint.h>`。

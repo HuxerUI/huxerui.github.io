@@ -1,6 +1,6 @@
 ---
 title: 扩展机制
-description: 按最小必要边界选择组合、自定义布局、保留式节点扩展、绘制命令与平台集成方案。
+description: 按最小必要边界选择组合、自定义布局、保留式节点扩展、绘制命令与平台集成方案
 ---
 
 HuxerUI 不要求继承庞大的控件基类或维护全局插件注册表。
@@ -128,7 +128,7 @@ const Application application{App};
 - 分别上报视口尺寸与完整内容尺寸；测量每个已实例化单元格并摆放到逻辑内容坐标，同时为集合语义提供逻辑行号与列号。
 - 为每个滚动轴绑定一个 `ScrollController`。实现 `ItemBounds` 使控制器能依据已知或估算矩形对齐尚未实例化的条目；尺寸测量或屏幕密度变化后可用 `SetScrollOffset(Axis, offset)` 维持滚动锚点。
 
-布局策略负责逻辑索引与摆放，单元格工厂与测量在试探性测量轮次中应保持可重复；运行时负责挂载、裁剪与滚动交互。详见 [Virtual layout API](/zh-cn/docs/reference/layout/#virtual-layout)。
+布局策略负责逻辑索引与摆放，单元格工厂与测量在试探性测量轮次中应保持可重复；运行时负责挂载、裁剪与滚动交互。详见 [Virtual layout API](/zh-cn/docs/reference/layout/#虚拟布局)。
 
 ## 使用 `NodeExtension` 保留节点级行为
 
@@ -220,9 +220,9 @@ View OutlinedContent() {
 
 [custom_editor 示例源码](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/custom_editor) 展示了如何将 `TextLayout` 与保留式 `TextInputClient` 连接起来。编辑器持有编辑内容、选区、撤销栈与输入法组合态，平台文本输入通路通过该客户端投递带会话标识的 IME 命令。保持绘制回调只读，并在 UI 线程保留排版快照。
 
-应用自定义剪贴板行为见 [TextInputClient 编辑操作](/zh-cn/docs/reference/text-and-input/#clipboard)（包含 Web 端保持用户激活上下文的要求）。
+应用自定义剪贴板行为见 [TextInputClient 编辑操作](/zh-cn/docs/reference/text-and-input/#剪贴板)（包含 Web 端保持用户激活上下文的要求）。
 
-交互几何查询见[文本与输入 API](/zh-cn/docs/reference/text-and-input/#lay-out-a-paragraph-for-interaction)，段落内联占位对象绘制见[绘制已排版段落示例](/zh-cn/docs/reference/paint/#draw-a-laid-out-paragraph)。
+交互几何查询见[文本与输入 API](/zh-cn/docs/reference/text-and-input/#查询段落中的交互位置)，段落内联占位对象绘制见[绘制已排版段落示例](/zh-cn/docs/reference/paint/#绘制已排版的段落)。
 
 ## 用强类型事件输出语义变化
 

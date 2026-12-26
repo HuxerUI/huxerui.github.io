@@ -1,0 +1,39 @@
+---
+title: ExternalTexture API
+description: 外部纹理的共享、帧版本与固定逻辑尺寸
+sidebar:
+  order: 25
+---
+
+声明于 `<huxerui/external_texture.h>`
+
+## 共享所有权
+
+`ExternalTexture` 是不可复制的抽象类型。创建受支持的平台子类后，用 `std::shared_ptr<ExternalTexture>` 共享实例。空指针表示没有纹理，无默认值句柄或 `HasValue()` 方法。
+
+`Image(texture)` 和对应的 `PaintContext::DrawImage/DrawImageRect` 重载接收共享指针。静态 `ImageFill` 只接受图像和矢量资源，不接收实时纹理。
+
+## 观察纹理
+
+- `IntrinsicSize()` 返回固定的逻辑尺寸，单位为 DIP。尺寸为有限正数，与发布帧的像素分辨率无关。
+- `Revision()` 返回单调递增的发布版本号，不能用作 GPU 句柄或帧时间戳。
+- `IsActive()` 表示已提交的 RenderScene 当前是否使用该纹理。生产者可据此调节频率，实际可见性和所有权需另行判断。
+- `SubscribeFrameAvailable(std::function<void()> handler)` 返回只能移动的 `ExternalTexture::FrameSubscription`，可重复调用 `Cancel()` 取消订阅。即使没有窗口显示纹理，也能观察新帧，订阅不改变 `IsActive()`。回调在发布线程同步执行，不重放初始帧。先订阅再检查 `Revision()`，合并待处理工作。避免阻塞发布线程，消费方可能在投递过程中销毁时请用弱引用。
+
+新帧触发重绘，无需重组视图或重新录制 `Drawing`。播放状态和错误提示可用普通状态，不必逐帧写入。
+
+## 生产者
+
+平台子类负责帧交换格式、同步和发布。调用 `Finish()` 后保留最后一帧，不允许继续发布。逻辑尺寸改变时请创建新纹理。
+
+渲染器需要显式支持具体的帧交换类型。优先使用[平台提供的类型](/zh-cn/docs/reference/platform-specific/)，遵循相应的线程和所有权约定。
+
+## 读取像素
+
+在所属 UI 线程调用 `SnapshotAsync()`，等待返回的 `Task<std::optional<Bitmap>>`。调用时保留当时最新的帧，后续发布或生产者关闭都不会替换它。首次发布前默认返回 `std::nullopt`。读回的位图采用帧的像素尺寸，缩放比例为 1。生产者或该帧不支持读回时，等待任务会报告运行时错误。
+
+Windows 的 PixelTexture 和 D3D11Texture、Apple 的 PixelBufferTexture 和 MetalTexture、Linux 的 GdkTexture、GlTexture 和 PixelTexture、Android 的 BitmapTexture、GlTexture 和 SurfaceStreamTexture，以及 Web 的 VideoFrameTexture 都提供读回实现。个别帧或 GPU 操作仍可能失败。快照适合导出、检查和偶尔处理图片，实时显示请直接使用纹理。
+
+## 获取已发布的帧
+
+具体的 GPU 和平台生产者通过 `AcquireFrame()` 返回最近一次发布完成的帧，使用平台的资源持有类型。发布下一帧或销毁生产者后，该帧仍可存活。请持有到消费结束，再按平台规则释放。参见[各平台已发布帧的所有权](/zh-cn/docs/guides/external-texture/#获取已发布帧供外部处理)。

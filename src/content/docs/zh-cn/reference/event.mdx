@@ -1,0 +1,90 @@
+---
+title: 事件 API
+description: 强类型事件、输入数据、交互状态和作用域内的事件发送
+sidebar:
+  order: 4
+---
+
+声明于 `<huxerui/event.h>`
+
+## 交互状态与输入数据
+
+- `InteractionState` 包含启用、悬停、按下、聚焦和焦点可见状态。
+- `InteractionEvent::Type`：`Press`、`Release` 或 `Cancel`; `InteractionEvent::Source`: `Pointer` 或 `Keyboard`
+- `InteractionEvent` 包含类型、来源、配对用的 `press_id` 和可选的节点内指针位置。
+- `PointerEventType`：`Down`、`Up`、`Move` 或 `Cancel`; `PointerDeviceKind`: `Mouse`、`Touch`、`Pen` 或 `Trackpad`
+- `PointerEvent` 包含类型、指针 ID、窗口内位置、设备类型、发生变化或处于按下状态的按键及修饰键。
+- `ScrollInputKind` 可为 `Wheel`（单次滚轮更新）、`Gesture`（用户连续控制的滚动手势）或 `Momentum`（手势结束后平台提供的惯性增量）
+- `ScrollInputEvent` 包含窗口内的 `position`、`delta_x`、`delta_y`、`modifiers`、`kind`（`ScrollInputKind`）、`phase`（`ScrollPhase`）、手势结束时的 `release_velocity` 和 `platform_momentum`。平台后续会发送 `Momentum` 序列时，最后一项会阻止框架再生成惯性。
+- `TransformInputEvent` 表示平台识别的一次触控板增量。`position` 和 `pan` 使用窗口内的 DIP 坐标，`scale` 为缩放倍数（默认 1），`rotation` 为顺时针旋转弧度，还包括 `device_kind`（默认 `Trackpad`）和键盘修饰键。
+- `TransformInputPhase` 中，`Begin` 选择目标，`Update` 提供变化，`End` 或 `Cancel` 结束会话。直接触摸通过指针输入传递。应用统一接收 [`TransformEvent`](/zh-cn/docs/reference/gesture/#变换事件)。
+- `Key` 提供跨平台的按键标识，涵盖 `Tab`、`Enter`、`ArrowLeft` 等导航键，以及字母、数字、功能键、小键盘和区分左右的修饰键。
+- `KeyCombination` 把一个 `Key`（字段 `key`，默认为 `Key::Unknown`）与所需的 `KeyModifiers`（字段 `modifiers`）组合，供 [GlobalShortcut](/zh-cn/docs/reference/system/#桌面全局快捷键) 等桌面接口使用。
+- `KeyEventType` 可为 `Down` 或 `Up`。`KeyModifiers` 包含 Shift、Control、Alt 和 Meta 标记。
+- `KeyEvent` 包含类型、按键、文本、修饰键和重复状态。
+- `BackPhase` 包括 `Begin`、`Update`、`Cancel` 和 `Commit`。`BackEvent` 携带当前阶段与进度。
+
+## `Event<Result(Arguments...)>`
+
+事件键从带完整函数签名的类型派生，如用于通知的 `Event<void(int)>` 或用于同步决策的 `Event<bool(const KeyEvent&)>`。键类型标识事件。带返回值的事件用可选结果表示是否有处理函数。
+
+## 内置事件组
+
+- `ViewEvents`：`Click`、`Pointer`、`PointerIntercept`、`Hover`、`ScrollInput`、`FocusChanged`、`KeyDown`、`KeyUp`、`KeyIntercept`、`ContextMenuRequested`、`BackRequested`
+- `ToggleEvents::Changed(bool)`
+- `SliderEvents::Changed(float)` 以及 `Started`、`Committed`、`Canceled`
+- `RangeSliderEvents`：`Started(float, float)`、`Changed(float, float)`、`Committed(float, float)`、`Canceled()`
+- `SpinBoxEvents`：`Changed(double)` 和 `Committed(double)`
+- `SegmentedButtonEvents::Changed(std::size_t)`
+- `TabsEvents::Changed(std::size_t)`
+- `BreadcrumbEvents::Selected(std::size_t)`
+- `NavigationEvents::Changed(std::size_t)`
+- `DrawerEvents::OpenChanged(bool)`
+- `TextFieldEvents::Changed(const TextEditingValue&)` 和 `Submitted()`
+
+## 绑定与发送
+
+`View::On<EventKey>(handler)` 把与 `EventKey::Signature` 兼容的可调用对象绑定到视图声明。例如 `ViewEvents::Click` 接受签名为 `void()` 的处理函数。
+`UseEvents()` 返回可复制的 `EventEmitter`。调用 `emitter.Emit<EventKey>(arguments...)` 可通过当前作用域发出组件自己的事件。
+`EventEmitter::IsConnected()` 表示该作用域是否仍持有事件通道。
+
+## 绑定、生命周期与坐标
+
+处理函数复制到临时 `View` 声明中，更新时与挂载节点匹配。
+处理函数在运行时的 UI 线程执行，只在节点或作用域挂载期间有效。
+`OnClick` 绑定内置激活事件，并启用默认交互反馈。其他强类型语义事件使用 `On<EventKey>`。
+
+`ViewEvents::Pointer` 和 `ScrollInput` 的位置采用窗口内逻辑坐标，滚动增量表示内容偏移的逻辑变化量。`HoverEvent` 同时提供节点内的 `position` 和窗口内的 `window_position`。各手势的坐标系见对应事件说明。
+平台适配层在分发前转换平台像素、屏幕坐标、按键标识和修饰键。
+`EventEmitter` 用于可复用组件从自己的作用域发出事件，作用范围限于所在组件。
+处理函数的类型擦除与分发存储属于 `huxerui::detail` 内部实现，应用无需接入。
+
+## 原始输入与处理顺序
+
+`ViewEvents::Pointer` 接收从 Down、Move 到 Up 或 Cancel 的完整过程，不捕获也不冒泡。其他识别器胜出，或触摸仅用于停止惯性滚动且结束时无人接管，观察者会收到 `Cancel`。启用的视图只绑定 `PointerIntercept` 就能响应按下，返回 true 可独占指针，等待中的观察者在其他识别器胜出或触摸停止惯性时也会收到 `Cancel`。普通手势建议使用手势修饰符。`Hover` 独立发送进入、移动和离开事件，包括禁用节点，不参与指针争用。
+
+`KeyIntercept` 在控件默认处理之前沿活动焦点作用域路径调用，遇到首个 true 即停止。`KeyDown` 和 `KeyUp` 接收控件未处理的按键，只有消费了操作才返回 true。Key 枚举涵盖字母、数字、功能键、小键盘、左右修饰键和导航键。输入法编辑需使用文本输入接口，不能只读 `KeyEvent::text`。
+
+`ScrollInput` 在默认嵌套滚动前收到两个轴的输入。返回 true 会同时消费两轴，false 保留默认行为。连续 `Gesture` 序列从开始到释放及平台 `Momentum` 阶段都使用最初的目标。框架惯性直接推进已挂载容器，不额外生成输入事件。`ContextMenuRequested` 提供可传给 `MenuHandle::ShowAt` 的窗口内坐标，也能处理右键以外的菜单请求。
+
+## 通知与同步决策
+
+报告新值或操作完成时用 `Event<void(T)>`。只有发送方需要立即依据返回值做决定时才使用带结果的事件。结果为空表示没有连接处理函数，与返回 false 有区别。
+
+需要异步检查时，按事件约定消费或暂缓原操作，通过 TaskScope 启动任务，稍后显式更新状态或执行操作。同步布尔事件不能等待异步结果，请勿阻塞 UI 线程。
+
+按值捕获 State 和作用域内的 EventEmitter 只会复制句柄。回调参数中的引用仅供借用，后续任务需要时请复制数据。跨语言平台事件要为键提供稳定的 Name 并遵循桥接约定，普通组件直接用 C++ 键类型标识事件。
+
+## 交互序列标识
+
+InteractionState 记录当前启用、悬停、按下、聚焦和焦点可见状态。InteractionEvent 的 `press_id` 将 Press 与 Release 或 Cancel 配对，仅标识本次按压。收到 Cancel 时应结束按下反馈，不触发激活操作。用 Indication 统一绘制反馈，避免每个按钮分别维护布尔状态。
+
+观察原始输入不会自动捕获指针或识别手势。普通操作优先用 Click，轻点、拖动和变换用[手势修饰符](/zh-cn/docs/reference/gesture/)，这样禁用、取消、键盘和无障碍操作都遵循同一套规则。
+
+## 组件操作的起止事件
+
+SliderEvents::Started(float)、Changed(float)、Committed(float) 和 Canceled() 分别报告开始、数值变化、提交和取消。取消不会回滚应用状态，卸载也不保证有结束事件。
+
+PagerEvents::Settled(std::size_t) 在动画、回弹和布局稳定后报告显示索引，包括代码切换和重复索引，首次挂载不触发。SelectEvents::ExpandedChanged(bool) 在成功打开或开始关闭时报告，关闭早于选择变更 Changed。链式方法 OnStarted、OnCommitted、OnCanceled、OnSettled 和 OnExpandedChanged 均使用相同的强类型事件分发机制。
+
+应用端的处理方式见 [Slider](/zh-cn/docs/components/slider/#调节过程)、[Pager](/zh-cn/docs/components/pager/#页面停稳后) 和 [Select](/zh-cn/docs/components/select/#观察展开状态)。

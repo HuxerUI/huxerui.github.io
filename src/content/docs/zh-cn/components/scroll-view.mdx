@@ -1,0 +1,91 @@
+---
+title: ScrollView
+description: 让一个内容子树沿单轴或双轴滚动
+sidebar:
+  order: 44
+---
+
+`ScrollView` 容纳一个内容 `View`，默认垂直滚动。
+
+## 滚动一个内容子树
+
+```cpp fragment
+[[huxerui::composable]]
+View Document() {
+  auto scroll = UseScrollController();
+
+  return ScrollView {
+    Column {
+      ForEach(sections, RenderSection),
+    }.With(
+        Padding(24.0F),
+        Spacing(16.0F)
+    ),
+  }.Controller(scroll)
+    .With(ScrollBar());
+}
+```
+
+水平内容请设置 `.ScrollAxis(Axis::Horizontal)`。
+使用 `.Controller(ScrollController)` 可通过代码协调滚动，偏移量仍由滚动视图管理。
+
+当内容较短也需要铺满滚动方向上的有限视口时，用 `FillViewport()` 设置内容的最小尺寸。例如空状态可以在视口内居中，较长文档仍可正常滚动。
+
+## 使用控制器
+
+`ScrollController` 提供 `ScrollMetrics`，支持 `ScrollTo`、`ScrollBy` 和虚拟布局的 `ScrollToItem`。
+用 `UseScrollController(initial_offset)` 创建在作用域内保持稳定的控制器。禁用 ScrollView 后用户无法滚动，控制器仍可移动内容。
+
+## 双轴滚动
+
+`ScrollBothAxes()` 在同一裁剪视口中测量可水平和垂直滚动的内容。请限制视口宽高，为每个轴分别绑定控制器。
+
+```cpp compile="two-axis-scroll-view"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View DiagramViewport() {
+  auto horizontal = UseScrollController();
+  auto vertical = UseScrollController();
+  return Column {
+    Button("Back to origin").OnClick([horizontal, vertical] {
+      horizontal.ScrollTo(0.0F);
+      vertical.ScrollTo(0.0F);
+    }),
+    ScrollView(Text("Diagram origin").With(Frame{.width = 880.0F, .height = 560.0F}))
+        .ScrollBothAxes()
+        .Controller(Axis::Horizontal, horizontal)
+        .Controller(Axis::Vertical, vertical)
+        .With(Frame{.width = 320.0F, .height = 240.0F}, ScrollBar()),
+  }.With(Spacing(8.0F));
+}
+```
+
+`ScrollBar()` 为每个有滚动范围的轴显示滚动条。大型二维数据集可用[双轴虚拟布局](/zh-cn/docs/guides/extensions/#二维虚拟化)避免挂载离屏项。
+
+## 保留用户的滚动位置
+
+运行时统一处理滚轮、触摸滚动、惯性、边界、裁剪、滚动条交互和嵌套滚动分配。
+获得焦点的输入框可请求滚入视口。用户仍能主动将它滚出视口。
+
+ScrollView 提供滚动视图角色、范围、当前偏移量及无障碍滚动操作。
+
+## API
+
+- 构造函数为 `explicit ScrollView(View content)`
+- 用 `.ScrollAxis(Axis)` 或 `.ScrollBothAxes()` 设置方向，`.FillViewport()` 让较短内容铺满视口。单轴用 `.Controller(ScrollController)`，双轴用 `.Controller(Axis, ScrollController)` 指定控制轴。
+- 常用修饰符为 `ScrollBar`、`Frame`、`Grow`、`Background`
+
+大型集合请用 [`VirtualList`](/zh-cn/docs/components/virtual-list/) 或 [`VirtualGrid`](/zh-cn/docs/components/virtual-grid/)。
+
+## 限制视口尺寸
+
+ScrollView 会测量整个普通内容子树，离屏子视图也保持挂载。请在滚动轴上分配有限空间，例如用 Frame 指定高度，或在高度受限的 Column 中使用 Grow。否则父级可能随内容扩展，失去滚动范围。默认垂直滚动，水平滚动需设置 `.ScrollAxis(Axis::Horizontal)`。
+
+每个独立控制的轴使用一个稳定的 `UseScrollController()`。`ScrollTo(offset)` 和 `ScrollBy(delta)` 返回当前连接是否接受了请求。偏移量以逻辑单位表示，并限制在可滚动范围内。`ScrollToItem` 按虚拟布局的项目定位。
+
+`Metrics()`、`Offset()`、`MaxOffset()`、`ViewportExtent()` 和 `ContentExtent()` 提供当前滚动数据，`IsConnected()` 可检查是否已连接。请在事件或已提交的副作用中发起滚动，构造声明时可能尚未连接。
+
+需要下拉刷新时，在 ScrollView 外包一层 RefreshBox。滚轮、触控板、触摸拖动、滚动条拖动、惯性、焦点跟随和无障碍滚动共享同一个滚动位置。

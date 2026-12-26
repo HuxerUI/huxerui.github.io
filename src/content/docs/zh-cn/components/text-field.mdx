@@ -1,0 +1,135 @@
+---
+title: TextField
+description: 用完整的 TextEditingValue 控制文本、选区、输入法组合与校验
+sidebar:
+  order: 36
+---
+
+`TextField` 使用完整的 `TextEditingValue` 作为受控值。
+该值保留文本、选区、光标亲和性和正在编辑的输入法组合文本。
+
+```cpp fragment
+[[huxerui::composable]]
+View EmailField() {
+  auto email = UseState(TextEditingValue::FromText(""));
+
+  return TextField(email)
+      .Label("Email")
+      .Placeholder("name@example.com")
+      .Variant(TextFieldVariant::Outlined)
+      .InputConfiguration({
+          .type = TextInputType::Email,
+          .action = TextInputAction::Done,
+      })
+      .Validation(Validate(email->text, Required(), EmailAddress()))
+      .OnChanged([email](const TextEditingValue& next) {
+        email = next;
+      })
+      .OnSubmitted([] {
+        SubmitForm();
+      });
+}
+```
+
+## 配置
+
+`.Label(...)` 和 `.Placeholder(...)` 接受字符串或本地化资源。
+前置与尾部图标接受 `ImageResource`、`ImageAsset` 或 `VectorAsset`。
+
+用 `.Variant(...)` 选择 `Filled`、`Outlined` 或 `Standard`。
+`.LineLimits(...)` 设置单行输入，或指定多行输入的最少行数和可选的最多行数。
+`.MaxLength(...)` 限制可接受的文本长度。
+`.Secure()` 遮蔽显示的文字并启用平台安全输入。
+
+`TextInputConfiguration` 控制键盘类型、大小写、操作键、多行、安全输入、自动纠错与只读行为。
+组件会协调安全输入、多行配置与对应的专用方法。
+
+## 受控编辑
+
+始终保存并回传 `OnChanged` 收到的完整值。
+每次都用 `TextEditingValue::FromText(next.text)` 重建会丢失选区和组合状态，可能打断正在输入的内容。
+
+HuxerUI 在挂载期间维护插入光标、选区手柄、撤销历史、滚动和平台输入会话。
+应用保存已接受的编辑值和校验结果。
+
+## 校验
+
+`.Validation(ValidationResult)` 显示有效、无效、等待中或中性的业务校验状态。
+校验只报告问题，不拦截编辑。
+可使用 `Validate`、`Required`、`EmailAddress` 或返回 `ValidationResult` 的业务规则。
+
+## 无障碍
+
+语义树提供文本框或搜索框角色、标签、占位文字、值的公开规则、选区、必填和无效状态、错误信息、焦点与编辑操作。
+安全输入不会通过语义树公开明文。
+
+## API
+
+- 构造函数为 `TextField(TextEditingValue)` 和 `TextField(State<TextEditingValue>)`
+- 链式方法可设置标签、占位文字、前后图标、变体、行数、长度上限、校验、安全输入和输入配置
+- 事件为 `.OnChanged(const TextEditingValue&)`、`.OnSubmitted()`
+- 主题样式为 `TextFieldStyle` 和 `TextFieldVariantStyle`
+
+编辑范围、命令、会话和平台限制参见[文本与输入 API](/zh-cn/docs/reference/text-and-input/)。
+
+## 在输入框内添加操作
+
+`.TrailingIcon(icon)` 仅作装饰。需要可访问的操作时，将 `.TrailingIcon(icon, semantic_label)` 与 `.OnTrailingIconClick(handler)` 配合使用。该操作有独立的交互区域和语义节点，无需在编辑器上叠加额外按钮。
+
+`.Align(TextAlign)` 和 `.VerticalAlign(TextVerticalAlign)` 控制段落位置。`.MaxLength` 按字素簇计数。需要边输入边选择建议时可直接用 [ComboBox](/zh-cn/docs/components/combo-box/)，避免弹出层与输入框各自处理同一操作。
+
+## 配置方法
+
+下列方法配置返回的视图声明，请在通用 `.With(...)` 之前调用。它们不会直接修改已挂载的编辑器。
+
+| 方法 | 用法 |
+| --- | --- |
+| `Label(StringVariant)`、`Placeholder(StringVariant)` | 无障碍名称和空值提示，按当前区域设置解析资源 |
+| `LeadingIcon(ImageVariant)` | 前置装饰图标 |
+| `TrailingIcon(ImageVariant)` | 尾部装饰图标 |
+| `TrailingIcon(ImageVariant, StringVariant)` | 独立操作，必须提供语义标签并绑定 `OnTrailingIconClick(void())` |
+| `Variant(TextFieldVariant)` | Standard、Filled 或 Outlined，省略时使用主题变体 |
+| `LineLimits(TextFieldLineLimits)` | 默认单行。多行限制影响可见高度，文本总行数可超过此值 |
+| `Shaping(TextShapingOptions)` | 编辑内容和辅助标签的方向与可选区域设置 |
+| `Align(TextAlign)`、`VerticalAlign(TextVerticalAlign)` | 段落在编辑区中的位置 |
+| `MaxLength(std::size_t)` | 可接受的最大字素簇数，业务规则另行校验 |
+| `Validation(ValidationResult)` | 外部提供的完整校验状态 |
+| `Secure(bool = true)` | 遮蔽文字，禁止复制、剪切和通过语义树读取明文 |
+| `InputConfiguration(TextInputConfiguration)` | 替换平台输入提示，并根据行数限制协调多行设置 |
+
+`TextFieldLineLimits::SingleLine()` 禁止折行和输入换行符。`MultiLine(minimum = 1)` 不设固有行数上限，`MultiLine(minimum, maximum)` 同时指定上下限。最少行数必须为正，最多行数不能更小。用 `IsMultiline()`、`Minimum()` 和 `Maximum()` 查询配置。内容超出可见行数时可在框内滚动。安全输入不支持多行。
+
+## 只读、禁用与代码修改
+
+`InputConfiguration({.read_only = true})` 保留阅读和选择能力，禁止编辑和开启输入会话。`Enabled(false)` 表示控件不可用。密码输入请使用 Secure。
+
+替换文档或重置字段时可赋值为 `TextEditingValue::FromText(new_text)`。日常处理 OnChanged 时请写回完整值，保留 UTF-16 选区、光标亲和性和组合文本。`OnSubmitted(void())` 不带文本参数，处理函数可读取当前受控值。键盘类型和大小写设置只是给平台的提示，输入仍需校验。
+
+## 软键盘策略
+
+`TextInputConfiguration::keyboard_policy` 默认为 `SoftwareKeyboardPolicy::Automatic`，在可编辑会话开始或用户再次点击已聚焦的编辑器时请求显示键盘。应用有独立的键盘按钮时可使用 Manual：
+
+```cpp fragment
+TextField(value)
+    .InputConfiguration({.keyboard_policy = SoftwareKeyboardPolicy::Manual})
+    .OnChanged([value](const TextEditingValue& next) { value = next; })
+```
+
+编辑器获得焦点后，在操作中调用 `UseWindow().ShowKeyboard()` 或 `HideKeyboard()`。隐藏键盘会保留焦点和编辑会话。移动端可通过 `WindowOptions::keyboard_avoidance` 选择 `KeyboardAvoidance::Resize`，或使用 `Overlay` 并配合 `AvoidKeyboard` 与 `WindowHandle::KeyboardBounds()`。实际显示还取决于平台和硬件键盘。完整示例见[控制软键盘的显示与隐藏](/zh-cn/docs/guides/window-and-system-ui/#控制软键盘显隐)。
+
+## 样式字段
+
+| `TextFieldStyle` 字段 | 作用 |
+| --- | --- |
+| `variant`、`label_placement`、`standard`、`filled`、`outlined` | 默认变体、标签位置（`TextFieldLabelPlacement::Floating`、`Above` 或 `Hidden`）与各变体外观。隐藏可见标签仍保留语义标签 |
+| `text_style`、`label_style`、`floating_label_style`、`placeholder_style` | 编辑内容与标签排版 |
+| `disabled_text`、`focused_label`、`disabled_label`、`error_label`、`disabled_placeholder`、`disabled_supporting_text` | 各状态的文字颜色 |
+| `leading_icon`、`focused_leading_icon`、`disabled_leading_icon`、`error_leading_icon` | 前置图标在各状态下的颜色 |
+| `trailing_icon`、`focused_trailing_icon`、`disabled_trailing_icon`、`error_trailing_icon` | 尾部图标在各状态下的颜色 |
+| `selection`、`caret`、`error_caret`、`composition`、`caret_width` | 选区、光标和组合文本的绘制样式 |
+| `border_width`、`focused_border_width` | 常规轮廓厚度 |
+| `padding`、`leading_icon_size`、`trailing_icon_size`、`icon_spacing`、`label_spacing`、`label_cutout_padding` | 内容布局 |
+| `label_animation_duration`、`caret_blink_interval` | 标签动画时长与光标闪烁间隔，单位为秒 |
+| `validation_error`、`validation_border_width`、`focused_validation_border_width`、`validation_text_style`、`validation_spacing` | 无效状态和辅助错误信息 |
+
+每个 `TextFieldVariantStyle` 都包含 `background`、可选的 `disabled_background`、`border`、`hovered_border`、`focused_border`、`disabled_border`、可选的 `focused_shadow`、`corner_radii` 和 `minimum_height`。Huxer Design 默认使用 `TextFieldLabelPlacement::Above` 和 40 DIP 高的描边输入框，Material 使用 `Floating` 标签。覆盖个别字段前请复制当前样式，以保留其余状态的设置。

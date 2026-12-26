@@ -1,0 +1,53 @@
+---
+title: Pager
+description: 用滑动手势切换页面，保留各页状态并由应用控制选中索引
+---
+
+`Pager` 保留页面状态，并在切换时播放动画。选中索引由应用管理，标签页、按钮和手势可共用同一个值。
+
+```cpp compile="pager-controlled"
+#include <huxerui/huxerui.h>
+
+#include <cstddef>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View Walkthrough() {
+  auto selected = UseState<std::size_t>(0);
+  return Pager({Text("Welcome"), Text("Create a project"), Text("Start building")}, selected)
+      .OnChanged([selected](std::size_t next) { selected = next; })
+      .With(Frame{.height = 240.0F});
+}
+```
+
+## 选择与手势
+
+`Pager(pages, selected)` 接受非空初始化列表或向量，索引可直接传值或使用 State，必须在有效范围内。
+
+拖动完成后，`OnChanged(std::size_t)` 请求切换到相邻页。应用写回索引即可接受。代码修改索引会播放动画，但不会再触发变更事件，可避免与标签页互相触发。
+
+## 配置
+
+- `.ScrollAxis(Axis::Horizontal | Axis::Vertical)` 指定翻页方向。
+- `.Reverse(bool)` 反转实际翻页方向。
+- `.DragEnabled(bool)` 控制是否允许拖动翻页。
+- 转场遵循减少动态效果的设置。
+
+为翻页器分配有限的可用空间，在滚动容器内尤其重要。离屏页面仍挂载并保留局部状态。
+
+无需滑动和动画时用 [IndexedPages](/zh-cn/docs/components/indexed-pages/)。可用 [Tabs](/zh-cn/docs/components/tabs/) 显示选择入口，并共用同一选中索引。[查看 UI Gallery 中的照片查看器](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/ui_gallery/library.cpp)。
+
+## 默认行为与状态归属
+
+默认水平翻页，`Reverse` 为 false。支持沿翻页轴拖动和连续滚动手势，单次滚轮输入和惯性滚动不会翻页。`Reverse(true)` 在考虑水平布局方向后反转自然方向。`DragEnabled(false)` 禁止拖动和滚动手势翻页，仍保留代码切换与无障碍操作，子树也可继续交互。
+
+直接手势生效后，`OnChanged(void(std::size_t))` 提交相邻页的索引。请在同一次重组中保持页数和选中索引一致。应用未接受时仍以原索引为准。代码可直接切到较远的页面，转场不会为中间页触发 OnChanged。
+
+切换时各页的编辑状态和后台任务都可能保留。Pager 不提供逐页懒加载回调、路由历史或独立的 PagerStyle。全屏翻页器通常占用高度和宽度受限的内容区，页内再放垂直滚动容器。
+
+## 页面停稳后
+
+翻页或回弹结束且布局稳定后，OnSettled(std::size_t) 报告实际显示的索引。代码触发的转场也会报告，索引可能重复。首次挂载或静止时重组不会触发。
+
+用 OnChanged 写回选中项，在 OnSettled 中执行需要页面停稳的操作。Tabs 直接共享同一状态即可，无需再次回写。页面停稳时，异步内容可能仍在加载。

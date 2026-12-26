@@ -1,0 +1,70 @@
+---
+title: 导航 API
+description: 导航栏、抽屉、页面栈与强类型路由控制器
+sidebar:
+  order: 11
+---
+
+声明于 `<huxerui/navigation.h>`
+
+## 导航栏
+
+- `TopAppBar`、`TopAppBarTitleAlignment` 和 `TopAppBarStyle`。样式使用 `SurfaceStyle` 类型的 `surface`，以及 `outer_margin` 和 `floating`。
+- `NavigationItem` 支持标签和图标构造形式，并提供 `SelectedIcon` 与 `Enabled`。
+- `NavigationBar` 和 `NavigationPane` 使用受控索引，通过 `OnChanged` 请求变更。
+- `NavigationBarStyle` 和 `NavigationPaneStyle` 配置 `SurfaceStyle` 类型的 `surface`、配色、图标与标签尺寸、选中指示器（`sliding_indicator`、`indicator_border`、`indicator_shadow`、`NavigationPaneStyle::indicator_accent_bar`）、交互反馈和动画。
+
+## 抽屉
+
+- `StartDrawer` 与 `EndDrawer` 可默认构造空抽屉，省略面板时仍可链式调用 `Open`、`OnOpenChanged` 和修饰符。传入 `View` 后，用 `Open` 指定模态状态并通过 `OnOpenChanged` 处理变更。
+- `DrawerLayout` 可只传入内容，也可加上任一侧或两侧抽屉。
+- `DrawerStyle` 包含 `SurfaceStyle` 类型的 `surface`、`scrim`、首选与最小宽度、最小内容宽度、模态时露出的主内容宽度、边缘拖动区域、圆角和可选动画。
+- `DrawerMotion` 包括 `open` 与 `close` 的动画规格，以及可选的 `ScrimMotion` 类型字段 `scrim_motion`。
+
+## 工厂导航
+
+`NavigationStack(factory, args...)` 创建保留页面的导航栈。`NavigationController` 提供 `Push`、`Pop`、`Replace`、`CanPop` 和 `Depth`。可直接传入工厂及参数，无需转发 lambda。`UseNavigation()` 查找最近的兼容栈，`UseRootNavigation()` 查找最外层的兼容栈。
+
+## 路由导航
+
+`NavigationPath<Route>` 保存路由值，提供 `Empty`、`Size`、`Routes` 和相等比较。`NavigationStack(root, State<NavigationPath<Route>>, resolver)` 构建目标页面。`RouteNavigationController<Route>` 提供 `Push`、`Pop`、`Replace`、`SetPath`、`CanPop` 和 `Depth`。`UseNavigation<Route>()` 与 `UseRootNavigation<Route>()` 均需匹配相应类型的路由栈。
+
+## 转场动画
+
+`PageTransition` 的 `push`、`pop` 和 `replace` 字段均为 `Transition`。通过 `With` 添加到页面根视图后，整体覆盖继承的 `NavigationStyle::motion`。入栈和替换使用进入页的设置，出栈使用离开页的设置。操作开始后本次配置保持不变。
+
+默认构造的 `NavigationStyle` 不带动画，`Default()` 提供 Huxer Design 的滑动策略。若没有继承的动画，页面可自行声明 `PageTransition`。`PageTransition{}` 让所有操作立即完成。转场期间页面暂停交互，容器仍可处理返回和预测性返回的取消。参见[动画](/zh-cn/docs/guides/animation/#配置导航页面转场)。
+
+另见[导航组件文档](../../components/navigation-stack/)与[路由指南](../../guides/navigation-and-routing/)
+
+## 强类型路由示例
+
+```cpp compile="typed-navigation"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+struct ArticleRoute {
+  int id = 0;
+  bool operator==(const ArticleRoute&) const = default;
+};
+
+View Article(const ArticleRoute& route) {
+  return Text::Format("Article {}", route.id);
+}
+
+View Home() {
+  auto navigation = UseNavigation<ArticleRoute>();
+  return Button("Open article").OnClick([navigation] {
+    navigation.Push(ArticleRoute {.id = 42});
+  });
+}
+
+[[huxerui::composable]]
+View RoutedApplication() {
+  auto path = UseState(NavigationPath<ArticleRoute>{});
+  return NavigationStack(Home, path, Article);
+}
+```
+
+应用保存路径，控制器按路由类型修改路径，解析器将每个路由值映射为目标 `View`。

@@ -1,0 +1,104 @@
+---
+title: 系统任务 API
+description: 提交由系统调度的任务或用户主动启动的作业，观察执行状态并请求停止
+---
+
+包含 `<huxerui/system_task.h>`。应用内的普通异步工作用 [TaskScope](/zh-cn/docs/guides/tasks/)。任务需要平台批准、安排执行时间或允许持续运行时，再使用系统任务。持久化输入、检查点和结果由应用管理。
+
+## 选择任务类型
+
+| 声明 | 适用场景 | 提交与控制 |
+| --- | --- | --- |
+| `BackgroundTask` | 可推迟且能完成的工作，如更新索引 | 等待 `ScheduleAsync()`，或传入带受支持约束的 `Schedule`。处理函数返回 `Completed` 或 `Retry`。用 `GetState()` 查询当前请求，用 `RequestStop()` 撤回 |
+| `ContinuedTask` | 用户在前台启动的有限作业，如导出报表 | 在发起操作时直接调用 `Start(instance_id, presentation, policy)`。每个业务 ID 跟踪一个请求。用 `GetState(id)` 和 `RequestStop(id)` 管理对应实例 |
+| `OngoingTask` | 用户启动的单个持续会话，如持续传输或监控数据流 | 从前台操作调用 `Start(presentation)`，用 `GetState()` 和 `RequestStop()` 管理当前会话 |
+
+将任务声明或其副本放入 `AppOptions::system_tasks`。声明持有标识与处理函数。标识须在应用内唯一，并与平台登记的一致。获得平台许可后，处理函数在应用线程执行。请在组合和初始化阶段之外的事件或任务中控制请求。
+
+`GetCapabilities()` 报告平台是否支持该类任务，以及能否为它启动进程。能否执行还受配置、授权、电量和前台状态影响。`Start` 在返回前提交请求，调度操作则在等待返回的任务时执行。系统接受后请求仍可能处于 `Pending`。重复提交相同的活动请求可能返回 `NoChange`。
+
+## 启动导出并观察进度
+
+示例先准备笔记文件，再将它导出。提交结果与执行状态分开，视图通过 `GetState` 观察执行状态。请按应用和平台配置修改标识。
+
+```cpp compile="continued-file-export"
+#include <huxerui/huxerui.h>
+
+#include <exception>
+#include <stdexcept>
+#include <string>
+
+using namespace huxerui;
+
+Task<void> RemovePartial(File partial) {
+  if (!co_await partial.DeleteAsync()) {
+    throw std::runtime_error("Unable to remove the incomplete export");
+  }
+}
+
+const ContinuedTask export_notes("dev.example.notes.export", [](ContinuedTask::Context context) -> Task<void> {
+  const File directory = UseApplication().Directories().temporary_directory;
+  const File partial = directory.Child("notes.pending");
+  const File complete = directory.Child("notes.txt");
+  std::exception_ptr failure;
+  try {
+    context.ThrowIfStopRequested();
+    if (!co_await partial.WriteStringAsync("Meeting notes\n")) {
+      throw std::runtime_error("Unable to stage the notes");
+    }
+    context.ThrowIfStopRequested();
+    if (!co_await partial.MoveToAsync(complete, true)) {
+      throw std::runtime_error("Unable to publish the notes");
+    }
+    static_cast<void>(context.ReportProgress({.completed = 1, .total = 1}));
+  } catch (...) {
+    failure = std::current_exception();
+  }
+  if (failure) {
+    co_await context.Cleanup(RemovePartial(partial));
+    std::rethrow_exception(failure);
+  }
+});
+
+View App() {
+  auto message = UseState(std::string{});
+  const auto execution = export_notes.GetState("notes").value_or(TaskState{});
+  const bool supported = export_notes.GetCapabilities().supported;
+  return Column {
+    Button("Export notes")
+        .With(Enabled(supported && !execution.IsActive()))
+        .OnClick([message] {
+          const auto submitted = export_notes.Start("notes", {"Export notes", "Writing a text file"});
+          message = submitted.Succeeded() ? "Export submitted" : submitted.Error().message;
+        }),
+    Button("Stop export")
+        .With(Enabled(execution.IsActive()))
+        .OnClick([message] {
+          const auto stopped = export_notes.RequestStop("notes");
+          message = stopped.Succeeded() ? "Stop requested" : stopped.Error().message;
+        }),
+    Text(execution.Status() == TaskStatus::Completed ? "Notes exported" : ""),
+    Text(message),
+  }.With(Padding(20.0F), Spacing(8.0F));
+}
+
+const Application application{App, {.system_tasks = {export_notes}}};
+```
+
+`RequestStop` 请求撤回或协作取消。用 `WaitAsync` 等待指定请求的最终结果。即使成功获取结果，任务也可能处于 `Failed` 或 `Interrupted` 状态。取消观察不会停止任务。`TaskState` 持有生命周期、进度、展示信息和错误的快照，任务结束后仍可读取。
+
+支持停止的等待点会在收到停止请求时抛出 `TaskStopped`。将 `Context::StopToken()` 传给工作线程，在同步工作单元之间调用 `ThrowIfStopRequested()`。捕获停止或失败后，可用 `Context::Cleanup()` 在剩余时间内等待一次清理任务，失败会正常向外传播。已完成量应单调不减，已知总量时须填正数。
+
+## 各平台的执行条件
+
+| 平台 | BackgroundTask | ContinuedTask | OngoingTask |
+| --- | --- | --- | --- |
+| Android | JobScheduler，满足条件时可启动进程 | 前台服务 | 前台服务 |
+| iOS 与 iPadOS | BGProcessingTask，满足条件时可启动进程 | iOS 26 及以上，需使用 iOS 26 或更高版本的 SDK 构建 | 不支持 |
+| macOS | 进程存活期间由 NSBackgroundActivityScheduler 调度 | 限当前进程 | 限当前进程 |
+| Windows 与 Linux | 不支持 | 限当前进程 | 限当前进程 |
+| Web | 不支持 | 不支持 | 不支持 |
+
+Android 需在宿主工程声明作业服务或前台服务、任务 ID、服务类型及权限。iOS 后台处理需启用 processing 模式并列出允许的调度标识。持续处理任务的 ID 应以应用包标识开头，在 `BGTaskSchedulerPermittedIdentifiers` 中配置对应的通配符。示例 `dev.example.notes.export` 对应的包标识为 `dev.example.notes`，允许项为 `dev.example.notes.export.*`。桌面应用在关闭最后一个窗口后若仍需执行任务，请保持进程运行。
+
+[系统任务示例](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/system_tasks)包含 Android 和 iOS 的宿主配置，以及文件导出、维护和流式 HTTP 会话的用法。

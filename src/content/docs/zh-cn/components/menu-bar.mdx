@@ -1,0 +1,88 @@
+---
+title: MenuBar
+description: 为窗口声明菜单栏、快捷键和编辑命令，接入 macOS 系统菜单
+---
+
+`MenuBar` 用 `MenuItem` 子菜单和 `MenuSection` 分组声明当前窗口的顶层菜单栏。
+
+## 声明窗口菜单栏
+
+```cpp compile="menu-bar-basic"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View EditorShell(ImageResource new_note) {
+  const WindowHandle window = UseWindow();
+  auto document = UseState(TextEditingValue::FromText(""));
+#if defined(__APPLE__) && TARGET_OS_OSX
+  constexpr KeyModifiers command{.meta = true};
+#else
+  constexpr KeyModifiers command{.control = true};
+#endif
+
+  return Column {
+    WindowTitleBar {
+      MenuBar({
+          MenuItem("File", {
+              MenuItem(new_note, "New", [document] { document = TextEditingValue{}; })
+                  .Shortcut(Key::N, command),
+              MenuSection{},
+              MenuItem("Close", [window] { window.Close(); }).Shortcut(Key::W, command),
+          }),
+          MenuItem("Edit", {
+              MenuItem(TextEditingAction::Cut),
+              MenuItem(TextEditingAction::Copy),
+              MenuItem(TextEditingAction::Paste),
+              MenuSection{},
+              MenuItem(TextEditingAction::SelectAll),
+          }),
+          MenuItem("Help", {
+              MenuItem("About", [] {}),
+          }).Role(MenuRole::Help),
+      }),
+      Spacer().With(Grow(1.0F)),
+    },
+    TextField(document)
+        .Label("Document")
+        .OnChanged([document](const TextEditingValue& next) { document = next; })
+        .With(Padding(16.0F), Grow(1.0F)),
+  }.With(CrossAlign(CrossAxisAlignment::Stretch));
+}
+```
+
+项目包含相应图片时可直接传入生成的资源，如 `EditorShell(editor::images::new_note)`。“关闭”等纯文字命令可省略 `MenuItem` 的图标参数。
+
+传给 `MenuBar(std::vector<MenuItem>)` 的每一项都必须是子菜单。窗口的当前组合中最多只能声明一个 `MenuBar`。可用返回 `std::vector<MenuItem>` 的普通 C++ 函数在多个窗口复用菜单定义。
+
+## 各平台的显示位置与 macOS 应用菜单
+
+在 macOS 顶层窗口中，`MenuBar` 将菜单交给系统菜单栏，返回空 `View`。请把 `Theme` 和布局修饰符应用到 [WindowTitleBar](../window-title-bar/) 等父视图上。直接把 `MenuBar` 放进 `Theme` 会因子视图为空而出错。
+
+macOS 上可用 `AppOptions::menu_bar` 声明应用级系统菜单：
+
+- 标记为 `.Role(MenuRole::Application)` 的子菜单会与当前活动窗口的菜单一起显示。
+- 没有活动窗口菜单栏时，包括所有窗口均已关闭时，系统会显示 `AppOptions::menu_bar` 中的其他子菜单。
+- `.Role(MenuRole::Window)` 和 `.Role(MenuRole::Help)` 分别将顶层子菜单映射为 AppKit 标准的“窗口”和“帮助”菜单。
+
+在 Windows、Linux 以及嵌入式或离屏环境下，`MenuBar` 显示在声明的位置，通常位于系统标题栏下方，或在 `WindowChromeMode::Custom` 模式下放入 `WindowTitleBar`。
+
+窗口内的菜单标题默认背景透明，悬停或打开时高亮，键盘导航时显示主题焦点环。快捷键文字使用主题的 `body_small` 样式以及[菜单间距与配色](/zh-cn/docs/components/menu/#menustyle-字段)。macOS 的系统菜单样式由 AppKit 负责。
+
+## 快捷键、编辑操作与键盘导航
+
+`.Shortcut(Key, KeyModifiers = {})` 在菜单项属于活动菜单栏时绑定精确匹配、忽略重复按键的组合键。活动菜单项之间或与 `WindowHandle::OnShortcut()` 的绑定冲突会引发配置错误。macOS 系统菜单要求按键能映射到 AppKit 对应键值。
+
+焦点控件优先收到按键事件。处理应用快捷键后，单按 `F10` 可切换窗口内菜单栏的激活状态。`MenuItem(TextEditingAction)` 生成本地化的 `Cut`、`Copy`、`Paste` 或 `SelectAll` 菜单项，作用于打开菜单时活动的编辑器或选区。
+
+## API
+
+- `View MenuBar(std::vector<MenuItem> menus)`（声明于 `<huxerui/presentation.h>`）
+- `MenuItem(TextEditingAction)` 创建作用于焦点编辑器的本地化编辑命令
+- `MenuItem::Role(MenuRole)` 接受 `MenuRole::Application`、`MenuRole::Window` 或 `MenuRole::Help`
+- `MenuItem::Shortcut(Key, KeyModifiers = {})`
+- `AppOptions::menu_bar` 仅用于 macOS，声明于 `<huxerui/app.h>`
+- `MenuSection{}`、`MenuStyle` 与 `MenuSeparatorMode` 控制分组和样式
+
+锚定菜单和上下文菜单参见 [Menu](../menu/)。自定义桌面标题栏参见 [WindowTitleBar](../window-title-bar/) 和[自定义标题栏示例源码](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/window_chrome)。

@@ -1,0 +1,72 @@
+---
+title: Popup
+description: 相对视图或窗口内的指定坐标显示自定义浮层
+---
+
+`PopupHandle` 支持跟随视图锚点，也可定位在窗口中的固定点。
+
+## 绑定视图锚点
+
+```cpp compile="anchored-popup"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View DetailsAction() {
+  auto popup = UsePopup();
+  auto target = UseViewHandle();
+
+  return Button("Details").With(target).OnClick([popup, target] {
+    popup.Show(target, [](PopupContext context) {
+      return Column {
+        Text("This surface follows the Details button."),
+        Button("Close").OnClick([context] { context.Dismiss(); }),
+      }.With(Padding(16.0F), Spacing(8.0F), Background(UseTheme().colors.surface));
+    }, {.placement = {AnchorSide::Below, AnchorAlignment::Start}});
+  });
+}
+```
+
+用 `.With(target)` 将目标绑定到一个已挂载视图。浮层会跟随布局、滚动和呈现变换后的最终边界。若新视图接管同一绑定，浮层跟随新视图。绑定失去目标时浮层关闭。`ShowAt(point, ...)` 使用固定窗口坐标。工厂可接收 `PopupContext` 来关闭自身。
+
+## 确定位置
+
+`PopupOptions` 配置首选方位、对齐、间距、视口边距、偏移、外部点击与取消策略、焦点范围及关闭请求回调。空间不足时可能翻转方位或限制尺寸。
+
+## 焦点与语义
+
+浮层保留子视图声明的语义。
+若交互必须限制在浮层内，请设置 `trap_focus` 约束键盘和无障碍焦点。可见内容不足以说明用途时，补充明确的标签或角色。
+
+## API
+
+- `UsePopup() -> PopupHandle`
+- `Show(const ViewHandle&, factory, PopupOptions = {})`
+- `ShowAtAnchor(const ViewHandle&, Rect, factory, PopupOptions = {})` 和 `ShowAt(Point, factory, PopupOptions = {})`
+- 支持接收上下文或绑定参数的工厂重载
+- `Dismiss(LayerId)`; `PopupContext::Id()` 和 `Dismiss()`
+- `AnchorSide`、`AnchorAlignment`、`AnchorPlacement`、`PopupOptions`
+
+结构化操作请用 [Menu](../menu/)，简短说明请用 [Tooltip](../tooltip/)。
+
+## 选择坐标系
+
+| 操作 | 锚点与返回值 |
+| --- | --- |
+| `Show(target, factory, options)` | 使用目标视图的完整边界，返回 `LayerId` |
+| `ShowAtAnchor(target, Rect, factory, options)` | 使用已挂载视图内的局部矩形，如插入光标或选区，返回 `LayerId` |
+| `ShowAt(Point, factory, options)` | 使用窗口内的固定点，单位为 DIP，返回 `LayerId`。请先转换桌面像素坐标 |
+| `Update(id, factory)` | 保留锚点并替换内容，返回是否更新成功 |
+| `UpdateAnchor(id, Rect)` | 更新已有的局部矩形锚点，不重建内容，返回是否更新成功 |
+| `Dismiss(id)` | 关闭匹配的浮层，请求失效时返回 false |
+
+工厂可用 `ViewFactory` 或 `PopupFactory`（`View(PopupContext)`），并支持绑定可复制参数的重载。在组合时获取浮层和目标句柄，在事件中打开。目标缺失或属于其他窗口时抛出 `std::logic_error`。工厂参数按值捕获，保证图层存续期间可用。
+
+## `PopupOptions` 参考
+
+`placement` 默认为 Below/Start，`gap` 为 4 DIP，`viewport_margin` 为 8 DIP，`offset` 默认为零。Above 和 Below 水平对齐，Left 和 Right 垂直对齐。首选位置仍受安全视口限制。
+
+`dismiss_on_outside_press` 与 `dismiss_on_cancel` 默认均为 true。设置 `on_dismiss_request` 后，应用接管关闭请求。`trap_focus` 和 `retain_anchor_focus` 默认均为 false。建议列表需要让锚点编辑框保持焦点时，可启用后者。请按实际交互选择合适的焦点策略。
+
+`PopupStyle` 通过 `PresentationMotion` 配置主题的进出动画，默认值见 `PopupStyle::Default()`。内容自行设置内边距、背景、边框和圆角。菜单或对话框场景可直接使用 Menu 或 Dialog 服务。

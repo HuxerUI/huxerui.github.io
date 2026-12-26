@@ -1,0 +1,77 @@
+---
+title: PlatformModule 与注册 API
+description: 注册强类型平台服务，使用跨语言通道传递请求、事件和带访问能力的数据
+sidebar:
+  order: 23
+---
+
+声明于 `<huxerui/platform_registry.h>` 和 `<huxerui/app.h>`，共享接口均位于 `huxerui` 命名空间
+
+PlatformModule 是注册到框架的 C++ 服务，无需继承指定基类。直接用 C++ 接入时可保留自己的强类型方法。Java 或 JavaScript 实例需要请求与事件桥接时再用 `PlatformChannel`。`huxerui::detail` 中的注册表实现仅供框架内部使用。
+
+## 注册与打开强类型服务
+
+| 操作 | 用法 |
+| --- | --- |
+| `ApplicationContext::RegisterPlatformModule<Module>(name, factory)` | 工厂接收 `Runtime&` 或 `UiWindow&`，返回类型必须恰好为 `Module` |
+| `RegisterPlatformModule<Module, Options>(name, factory)` | 工厂还会收到 `const Options&` |
+| `OpenPlatformModule<Module>(name[, options])` | 安装工厂后，可在具备所需宿主的 WindowHook、已提交的 Lifecycle、事件或运行中的任务里打开。组合或应用初始化期间不能调用 |
+| `ApplicationContext::Provide<Service>(shared_ptr)` | 通过 `UseService<Service>()` 访问应用提供的服务 |
+
+模块和视图共用同一套区分大小写的名称。首次组合前完成注册，应用钩子执行完毕后注册表冻结。请求的结果和选项类型必须与注册时一致。缺少注册或类型不兼容都会报错。
+
+## `PlatformChannel`
+
+这是同一异步通道的可复制句柄。默认构造的通道处于关闭状态。
+
+- `IsOpen()` 表示能否接受新请求。
+- `Invoke<Result>(method, arguments, completion)` 返回 `PlatformRequestId`。基本类型的参数自动转换，结构化类型需提供静态 `Encode` 和 `Decode` 方法。
+- `Invoke<Result>(method, completion)` 发送空参数。空结果使用 `std::monostate`。
+- 底层 `Invoke` 重载直接交换 `PlatformPayload`。
+- `On<Key>(handler)` 订阅具名的强类型事件，`On(name, handler)` 接收原始数据。
+- `Cancel(id)` 取消待处理请求。请求已结束或 ID 未知时返回 false。
+- `Close()` 关闭所有副本共享的通道，取消待处理工作，断开事件并释放平台实例。
+
+调用、完成回调与事件通过所属 UI 调度器串行执行。完成回调**最多执行一次**，取消后可能不再调用。结果格式错误时返回 `PlatformError`，错误码为 `huxerui/invalid-result`。`PlatformResult<T>` 保存正常值或 `PlatformError`，错误包含代码、消息和详情。
+
+以下完整编译单元演示跨语言调用。调用方需传入平台接入代码已打开的通道：
+
+```cpp compile="platform-module-method"
+#include <huxerui/huxerui.h>
+
+#include <string>
+#include <variant>
+
+using namespace huxerui;
+
+PlatformRequestId ReadTitle(const PlatformChannel& channel, State<std::string> status) {
+  return channel.Invoke<std::string>("readTitle", std::monostate{},
+      [status](PlatformResult<std::string> result) {
+        if (const auto* error = std::get_if<PlatformError>(&result)) {
+          status = error->message;
+        } else {
+          status = std::get<std::string>(result);
+        }
+      });
+}
+```
+
+## 事件与消息数据
+
+平台实现通过 `PlatformEventEmitter` 发送事件。C++ 直接调用 `Emit<Key>(value)` 时值类型必须与声明完全一致。PlatformView 事件键派生自 `Event<...>`，提供稳定的 `Name`。使用 `.On<Key>()` 直接绑定，无需单独声明事件列表。
+
+PlatformView 的直接事件在 UI 线程同步执行，允许返回可选结果。通道通知为异步 void 事件。发送器断开后无法保证投递。
+
+`PlatformPayload` 是共享的不可变值。`PlatformPayloadKind` 可选 `Null`、`Boolean`、`Integer`、`Double`、`String`、`Bytes`、`List`、`Object`、`ExternalTexture`、`FileReference` 和 `BufferReference`。构造时校验值，用 `Kind()`、`IsNull()` 和相应的 `As...` 访问。类型不匹配时会抛出异常。
+
+`PlatformPayloadEnvelope` 同时持有序列化的 `bytes` 和 `external_textures`、`file_references` 两张资源表。桥接消息编解码时请保留整个封装。只复制字节会丢失访问能力，路径字符串也无法替代文件引用。
+
+仅在跨语言传输时序列化数据。直接用 C++ 注册服务和视图时，选项与受控属性可以沿用原有类型。
+
+参见 [PlatformModule 指南](/zh-cn/docs/guides/platform-module/)、[PlatformView API](/zh-cn/docs/reference/platform-view/) 和[平台专用接口](/zh-cn/docs/reference/platform-specific/)
+
+## 缓冲区数据
+
+PlatformPayloadKind::BufferReference、接收 BufferReference 的构造函数和 AsBufferReference 直接保留 CPU 存储。强类型 ToPayload 和 FromPayload 也支持该值。桥接层需显式支持这一能力，Web 会拒绝它。Encode 只序列化普通数据，不能持久化缓冲区引用、FileReference 或 ExternalTexture。
+
+请保持生产者内存地址稳定并同步访问。参见[数据所有权](/zh-cn/docs/reference/data/#bufferreference)和[平台缓冲区接入](/zh-cn/docs/guides/platform-module/#保留式-cpu-缓冲区)。

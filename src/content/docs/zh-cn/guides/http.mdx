@@ -1,6 +1,6 @@
 ---
 title: HTTP
-description: 通过各平台原生网络传输发送异步 HTTP 请求。
+description: 通过各平台原生网络传输发送异步 HTTP 请求
 ---
 
 `HttpClient` 是由当前平台网络传输支撑的应用级服务。
@@ -55,13 +55,13 @@ View LoadFeedButton(State<std::string> output) {
 包括 4xx、5xx 在内的 HTTP 状态码都属于有效响应，仍通过 `->` 或 `Value()` 访问。
 DNS 解析、建连、首包前超时与传输不可用通过 `HttpError` 报告；收到响应头之后的响应体读取失败通过 `IoError` 报告；非法请求声明会同步抛出 `std::invalid_argument`。任务取消会静默中止续体，不会生成 HTTP 错误。
 
-访问响应前先检查 `Succeeded()`，并向用户展示易懂的提示信息，而不是把底层网络诊断字符串直接暴露在界面上。
+读取响应前先检查 `Succeeded()`。失败时给用户明确的处理建议，底层网络诊断信息留作排查。
 
 ## 在应用边界解码数据
 
 始终把响应字节视为不可信输入。
 读取或解析响应体之前先检查 `StatusCode()` 和预期内容类型，校验数据结构后再转换为应用模型并更新 UI 状态。
-将 JSON 解析、鉴权、重试与缓存策略放在数据层，而非仅负责展示的 UI 组件内。
+数据层负责 JSON 解析、鉴权、重试和缓存，界面组件负责显示结果。
 
 平台传输提供最终地址时，重定向结果会反映在 `HttpResponse::Url()` 中。
 不要把初始请求源站当成最终响应来源的保证。
@@ -83,7 +83,7 @@ DNS 解析、建连、首包前超时与传输不可用通过 `HttpError` 报告
 切勿把凭据写进文档、客户端源码字面量或 Web 构建产物。
 
 浏览器 CORS 与 Cookie 规则、Apple 传输安全策略、Android 网络安全配置、系统代理及证书存储均由原生平台控制。
-因此同一段 C++ 请求可能在一个平台上成功，而在另一套平台配置下被拒；应当正常处理 `HttpError`，而非试图绕过平台策略。
+同一个请求可能在某个平台上成功，在另一种配置下被拒绝。请处理 `HttpError`，并检查目标平台的网络策略。
 
 完整的请求与结果方法见 [HTTP API](/zh-cn/docs/reference/http/)，取消归属见[异步任务](/zh-cn/docs/guides/tasks/)。
 
@@ -91,8 +91,8 @@ DNS 解析、建连、首包前超时与传输不可用通过 `HttpError` 报告
 
 所有请求均经由 `SendAsync` 发起并在收到响应头后返回 `HttpResponse`。先检查 `StatusCode()` 与 `Headers()`，再选择消费响应体的方式：对于有界 JSON 或小资源，调用 `ReadBytesAsync()` 或 `ReadStringAsync()`（配合 `max_response_bytes`）；对于大文件下载，循环等待 `Body().ReadAsync(maximum_bytes)` 或使用 `Body().CopyToAsync(...)`。读取结束前保持 `HttpResponse` 存活，提前销毁会取消尚未完成的传输。
 
-响应头之前的失败进入 `HttpResult<HttpResponse>`，读取响应体过程中的失败进入 `IoResult`。使用 `->` 或 `Value()` 前务必检查 `Succeeded()`。`Body().ReadAsync(...)` 成功返回空缓冲区表示 EOF，而非失败；HTTP 404 依然属于正常响应，不是传输错误。每次读取返回的是二进制分片，可能截断多字节字符或业务记录。
+响应头之前的失败进入 `HttpResult<HttpResponse>`，读取响应体过程中的失败进入 `IoResult`。使用 `->` 或 `Value()` 前务必检查 `Succeeded()`。`Body().ReadAsync(...)` 成功返回空缓冲区表示已到达流末尾。HTTP 404 仍会返回响应，应用需检查状态码。每次读取返回的是二进制分片，可能截断多字节字符或业务记录。
 
 可选进度回调仅在总长度有意义时提供总数；总数未知时界面应展示不确定进度条。被 `co_await` 的 HTTP 调用及其进度回调均已在应用线程触发，无需额外套用 `RunWorker` 或 `TaskScope::Post`。
 
-流所有权与 EOF 处理完整示例见 [流式读取与进度](/zh-cn/docs/reference/http/#streaming-and-progress)。
+流所有权与 EOF 处理完整示例见 [流式读取与进度](/zh-cn/docs/reference/http/#流式读写与进度)。

@@ -1,0 +1,56 @@
+---
+title: 浮层与图层 API
+description: 管理窗口图层，使用强类型句柄显示临时内容与模态界面
+sidebar:
+  order: 12
+---
+
+声明于 `<huxerui/layer.h>` 和 `<huxerui/presentation.h>`
+
+## 底层图层接口
+
+- `LayerId` 的类型为 `std::uint64_t`，`ViewFactory` 的类型为 `std::function<View()>`
+- `LayerLevel`：`Presentation`、`Notification`、`System`
+- `LayerPointerPolicy`：`PassThrough`、`Content`、`Barrier`
+- `LayerCancelPolicy`：`PassThrough`、`Consume`、`Dismiss`
+- `LayerOptions` 包括层级、指针策略、焦点限制、点击外部关闭、取消策略、关闭请求回调和可选遮罩色
+- `LayerController` 提供 `Attach`、`Update` 和 `Dismiss`，包括绑定工厂参数的重载
+
+## 各类浮层接口
+
+- `ToastHandle` / `UseToast`、`ToastOptions`、`ToastStyle`
+- `DialogHandle` 与 `UseDialog`、`DialogOptions`、`DialogContext`、`DialogFactory`、`DialogStyle` 和声明式 `Dialog` 修饰符
+- `BottomSheetHandle` / `UseBottomSheet`、`BottomSheetOptions`、`BottomSheetContext`、`BottomSheetFactory`、`BottomSheetStyle`
+- `PopupHandle` 与 `UsePopup`、`PopupOptions`、`PopupContext`、`PopupFactory` 和 `PopupStyle`（通过 `PresentationMotion` 配置进出动画，默认设置见 `PopupStyle::Default()`）
+- `MenuHandle` / `UseMenu`、`MenuOptions`、`MenuItem`、`MenuEntry`、`MenuSection`、`MenuRole`、`MenuBar`、`MenuStyle`
+- `MenuSeparatorMode`：`None`、`BetweenSections` 或 `BetweenItems`
+- `MenuItem(TextEditingAction)`、`MenuItem::Role(MenuRole)` 和 `MenuItem::Shortcut(Key, KeyModifiers = {})` 分别设置编辑命令、顶层菜单角色（`Application`、`Window`、`Help`）与菜单栏快捷键
+- 有状态修饰符 `Tooltip` 与 `TooltipStyle`
+
+窗口内菜单用 `MenuStyle::shortcut_foreground` 设置快捷键文字颜色，`MenuStyle::shortcut_spacing` 预留命令与按键标签间的距离，`MenuOptions::max_height` 和 `MenuStyle::maximum_height` 限制菜单高度。内容超过上限或视口安全区域时可垂直滚动。参见[MenuStyle 字段](/zh-cn/docs/components/menu/#menustyle-字段)和[MenuBar 快捷键](/zh-cn/docs/components/menu-bar/#快捷键编辑操作与键盘导航)。
+
+## 锚点与动画
+
+用 `.With(target)` 绑定 `ViewHandle`，再传给 `PopupHandle::Show`、`PopupHandle::ShowAtAnchor` 或 `MenuHandle::Show`。其中 `PopupHandle::Show` 和 `MenuHandle::Show` 使用视图边界，`ShowAtAnchor` 接受局部矩形。`ShowAt` 接受窗口内固定点。`AnchorSide`（`Below`、`Above`、`Right`、`Left`）、`AnchorAlignment`（`Start`、`Center`、`End`）和 `AnchorPlacement` 描述首选位置。
+
+`PresentationEffect` 描述进出动画的隐藏端点。`AnimationSpec` 默认由 `Opacity`、`Offset`、`Scale`、`Rotation` 和 `Origin` 轨道共用，每条轨道也可指定独立的 `AnimationSpec`。自定义求值器需实现纯函数 `TransitionSample Evaluate(const TransitionContext&) const`。`PresentationMotion` 为 `enter` 和 `exit` 分别保存 `PresentationEffect`。`DialogStyle` 和 `BottomSheetStyle` 可选用 `ScrimMotion` 单独控制遮罩。`BottomSheetStyle` 另提供 `hidden_opacity` 和可选的 `settle_motion`。各容器样式（`ToastStyle`、`SnackBarStyle`、`DialogStyle`、`BottomSheetStyle`、`MenuStyle`、`TooltipStyle`）通过 `surface`（`SurfaceStyle`）统一设置背景、圆角、阴影和可选的背景滤镜。`MenuStyle` 另有 `item_corner_radii`。`VerticalPlacement` 可选 `Top`、`Center` 或 `Bottom`。
+
+[Dialog 组件文档](../../components/dialog/)列出了 `Show`、`Update` 和关闭方法的重载。
+
+## 句柄与环境
+
+`UseToast`、`UseDialog`、`UseBottomSheet`、`UsePopup` 和 `UseMenu` 返回连接当前运行时的轻量句柄。
+调用 `Use…` 时，句柄捕获当前 `Environment`。之后调用 `Show` 时，即使图层位于布局树外，仍按发起调用的子树解析主题与资源。
+浮层可能重建，自定义工厂和捕获的参数必须能够复制。
+
+模态内容限制焦点范围，并按遮罩与取消策略处理输入。`DialogOptions::initial_focus` 可指定对话框的初始焦点。锚定的浮层跟随视图更新，移除绑定时关闭。
+通过已断开的 LayerController 添加内容会引发逻辑错误。控制器已断开或标识失效时，`Update` 返回 false。条目失效或正在退出时，`Dismiss` 返回 false。请检查更新结果。
+应用不再需要浮层时主动关闭。外部点击和取消行为由选项决定。
+
+## 处理关闭请求
+
+设置 `on_dismiss_request` 后，框架将关闭请求交给应用处理，**不再自动移除**。显式调用 `Dismiss` 会跳过此回调。声明式 Dialog 在回调中将 `visible` 状态改为 false，命令式调用可关闭指定图层。保持可见性只有一个数据来源。
+
+`LayerOptions::barrier_color` 与点击外部关闭都要求 `LayerPointerPolicy::Barrier`。无效组合或空工厂会抛出 `std::invalid_argument`。`PassThrough` 适用于不可交互的浮层，`Content` 只对图层内容做命中测试，`Barrier` 阻止视口其余区域接收输入。`LayerCancelPolicy::Consume` 消费取消请求但保留内容，`PassThrough` 允许下层处理。
+
+`LayerController::Update(id, content)` 保留原选项。`Update(id, options, content)` 在保持标识的同时替换选项与内容。LayerId 只在所属窗口内使用。自建图层服务前可先查阅 [Dialog](/zh-cn/docs/components/dialog/)、[Popup](/zh-cn/docs/components/popup/)、[Menu](/zh-cn/docs/components/menu/)、[Toast](/zh-cn/docs/components/toast/)、[SnackBar](/zh-cn/docs/components/snack-bar/) 和 [BottomSheet](/zh-cn/docs/components/bottom-sheet/) 的用法。

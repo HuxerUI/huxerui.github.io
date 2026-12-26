@@ -1,0 +1,104 @@
+---
+title: 修饰符与交互反馈 API
+description: 属性修饰符、节点扩展、交互反馈和焦点环
+sidebar:
+  order: 9
+---
+
+声明于 `<huxerui/modifier.h>` 和 `<huxerui/indication.h>`
+
+## 修饰符模型
+
+`ViewModifier` 接受内置属性修饰符、实现 `void Configure(ModifierContext&) const` 的可配置修饰符，以及嵌套类型 `Extension` 派生自 `NodeExtension` 的有状态修饰符。同一修饰符可同时提供 `Configure` 与 `Extension`。`View::With` 记录修饰符，框架编译视图时从左到右应用。
+描述符和类型擦除存储属于 `huxerui::detail`。自定义行为请使用 `ModifierContext` 和强类型 `NodeExtension` 接口。
+
+## 可配置修饰符（`ModifierContext`）
+
+提供 `void Configure(ModifierContext& context) const` 的可复制结构体可以组合已有修饰符，并在挂载或更新视图的编译阶段读取继承的环境值：
+
+- `context.Apply(modifiers...)` 在当前修饰符位于 `With(...)` 的位置从左到右应用各项。`Apply` 产生的扩展先于当前修饰符自身可选的 `Extension` 执行。
+- `context.GetEnvironment<Value>()` 读取当前视图继承的实际值，并让所属作用域订阅它。值变化后会重新编译修饰符。
+
+## 内置属性修饰符
+
+- `Enabled{value}`、`Focusable{value}` 和 `PreventFocusChange{value}`。最后一项默认为 `true`，防止当前视图或后代的指针操作自动移动或清除键盘焦点，点击、键盘遍历和显式 `ViewHandle::RequestFocus()` 仍然有效。命中路径上最深的显式设置优先，可用 `PreventFocusChange(false)` 在子树中恢复正常行为。
+- `Padding(float|EdgeInsets)`
+- `Backdrop{BackdropFilter}` 在填充背景与绘制内容前，对视图圆角范围内已合成的背景像素应用滤镜。
+- `Background{VisualFill}`、`Foreground{Color}`、`InheritForeground` 和 `Border`。边框支持 `Border(color)`、`Border(color, width)`、`Border(color, EdgeInsets)` 和分边工厂 `Border::Top/Right/Bottom/Left/Horizontal/Vertical`，可通过 `widths`、`IsUniform()`、`IsVisible()` 和 `MaxWidth()` 查询。`Shadow{color, offset, blur_radius, spread}` 设置阴影。`SurfaceStyle{background, foreground, border, corner_radii, shadow, backdrop}` 可一次指定多个外观属性，未提供的字段保留原值。
+- `Foreground` 设置当前视图的文字颜色，也为声明 `InheritForeground` 的后代提供默认前景色。在交互边界内，祖先当前生效的 `IndicationLayer::foreground` 优先。
+- `FontSize{value}`
+- `Frame{width, height, min_width, max_width, min_height, max_height}`
+- `CornerRadius{CornerRadii}` 和裁剪标记 `ClipChildren`。
+- `Spacing{value}`、`MainAlign{MainAxisAlignment}`、`CrossAlign{CrossAxisAlignment}`、`Align{HorizontalAlignment, VerticalAlignment}`
+- `Grow{factor}`
+- `ScrollPhysics{fling_enabled, decay, minimum_fling_velocity, maximum_fling_velocity, overscroll, overscroll_resistance, maximum_overscroll, overscroll_settle_rate}` 可按字段覆盖平台默认值，见[布局与滚动](/zh-cn/docs/reference/layout/#滚动)。
+- `ScrollBar{optional<ScrollBarStyle>}` 为每个有滚动范围的轴绘制滚动条。样式控制尺寸、淡出时序、轨道和滑块。`ScrollBarStyle::Default()` 返回 Huxer Design 的滚动条样式。
+
+## 已挂载视图的句柄
+
+`UseViewHandle()` 按当前组合调用位置和出现次序记住一个 `ViewHandle`。用 `.With(target)` 绑定到单个视图。副本共享窗口内的同一目标，可用于焦点、浮层和场景转场。更新时绑定可移交给替代视图，移除绑定会断开目标。
+
+`RequestFocus(bool focus_visible = false)` 在应用线程调用。默认转移焦点但不显示焦点环。键盘快捷键等需要可见焦点的操作可传 `true`。调用后目标拥有焦点就返回 true，包括原先已聚焦的情况。目标缺失、被禁用、不参与输入、受模态限制或正在通知焦点变化时，返回 false，不会排队重试。组合期间、其他线程或其他应用上下文中调用会抛出 `std::logic_error`。
+
+绑定句柄不改变视图能否获得焦点。内置控件遵循原有规则，自定义控件可通过 `Focusable(true)` 启用焦点。获得逻辑焦点后系统键盘未必显示。
+
+## `NodeExtension`
+
+扩展的状态随节点保留。按需实现更新、挂载与卸载、交互、帧推进、分阶段绘制、绘制拦截、文本输入与选择、语义和语义操作、焦点遍历、取消等钩子。`PointerResult::Ignored` 在 `Down` 时拒绝指针，不接收后续事件。`Observe` 保持观察，在 `Up` 或其他识别器接管触发的 `Cancel` 时释放对应指针状态。`Handled` 接收并消费整个序列。`InvalidatePaint()` 标记节点需要重新绘制。`FrameInfo` 提供帧时间与间隔，返回的 `FrameResult` 用 `needs_frame`、`wake_after` 安排后续帧。也可返回完整且有限的 `presentation_transform`（`Transform2D`），它在前序修饰符之后、布局偏移之前应用，同步移动绘制内容、命中区域和语义位置，未变化的绘制内容无需重新录制。
+
+### 绘制拦截（`PaintInterceptContext`）
+
+重写 `PaintInterceptScope()`，返回 `PaintScope::Self` 只处理当前节点，返回 `PaintScope::Subtree` 同时处理后代，直到后代自行覆盖。`PaintScope::None` 保留继承的选择。实现 `InterceptPaint(ViewNode&, PaintInterceptContext&) const` 可在布局后查看或替换已录制的内容，不影响布局、命中测试、焦点或无障碍：
+
+- `Root()` 标识声明拦截器的节点。`IsSourceDirty()` 表示目标的原始绘制、局部尺寸、外观或当前拦截器是否改变。
+- `OriginalContent()` 和 `OriginalForeground()` 按需借出目标已录制的内容。`OriginalContent()` 包含阴影、背景滤镜、背景、内容下方的扩展和节点内容。`OriginalForeground()` 包含边框、内容上方的扩展和焦点环。`TextLineBounds(drawing, command_index)` 返回 `DrawTextCommand` 的可见行矩形。
+- `ReplaceContent()`、`ReplaceForeground()` 和 `ReplaceSubtree()` 返回用于替换绘制的 `PaintContext&`。同时替换子树与单个阶段会抛出 `std::logic_error`。
+- `TryReuse()` 在 `IsSourceDirty()` 为 false 时复用目标上次已提交的拦截结果。
+- 受保护的 `InvalidateInterceptedPaint()` 让此拦截器重新处理所有目标，保留其原始绘制结果。在 `OnFrame` 外调用还会请求一帧。
+
+## 交互反馈
+
+- `IndicationPlacement`：`BehindContent` 或 `AboveContent`
+- `IndicationLayer` 可设置 `fill`、`foreground`（立即传递给声明了 `InheritForeground` 的后代）、`border`、`corner_radii`、`shadow`（随进出动画变化）、`backdrop`（`BackdropFilter`，在整个表面立即切换）、`placement` 及 `enter` 和 `exit` 动画。
+- `RippleEffect` 指定颜色、位置、扩散和淡出动画。
+- `IndicationGeometry` 指定可选的反馈层尺寸与裁剪圆角。
+- `Indication` 是有状态修饰符，可配置聚焦、悬停、按下、涟漪和反馈区域。
+- `FocusRing` 设置颜色、宽度和偏移。
+
+`VisualFill` 来自绘制 API，支持纯色、渐变和图片。
+
+## 节点更新与绘制顺序
+
+属性修饰符从左到右作用于同一视图声明，不会增加包装节点。
+框架按描述符和声明位置匹配有状态修饰符。兼容的 `NodeExtension` 接收新配置并保留原有状态。
+移动或有条件地插入有状态修饰符可能导致扩展被替换，和无键子视图改变位置时的行为相似。
+
+`Background` 绘制在节点内容下方，`Foreground` 改变内容前景色。`PaintBehindContent` 在背景之后、内容和后代及边框之前录制。`Border` 在前景阶段绘制于内容和子视图上方。`PaintAboveContent` 在内容、后代和边框之后、焦点环之前录制。交互反馈层可选择放在内容上方或下方。
+`FocusRing` 是供主题和控件使用的样式值，不能单独作为 `ViewModifier` 使用。
+`NodeExtension` 供扩展开发使用。普通组件优先选择属性修饰符、强类型事件、`Lifecycle` 和内置交互反馈。
+
+## 扩展回调与重绘
+
+| 回调或操作 | 实现要求 |
+| --- | --- |
+| 构造函数与 `Update(ViewNode&, const Modifier&)` | 持有配置，在 Update 时保留兼容的临时状态 |
+| `OnFrame(ViewNode&, FrameInfo)` | 推进状态并返回 `needs_frame`、可选的 `wake_after`（秒）和可选的 `presentation_transform`。动画停止后仍需持续返回最终变换 |
+| `InvalidatePaint(PaintInvalidation)` | 录制内容变化后选择 `Content`、`Foreground`（默认）或 `Both`。仅请求新帧不会重新录制 |
+| `PrepareGeometry(ViewNode&, TextMeasurer&)` | 更新依赖几何信息的输入，返回受影响的绘制阶段。测量器只在调用期间有效 |
+| `PaintBehindContent` / `PaintAboveContent` | 在节点局部坐标系中录制，不修改视图树 |
+| `PaintInterceptScope` / `InterceptPaint` | 返回 `PaintScope::Self` 或 `Subtree`，通过 `PaintInterceptContext` 查看或替换目标绘制结果。效果参数或动画进度变化时调用 `InvalidateInterceptedPaint()` |
+| `OnInteraction` | 读取当前 InteractionState 和可选的事件，无需再单独保存按下状态 |
+| `OnPreScroll` / `OnPostScroll` | 消费量必须有限、同向且不超过可用增量 |
+| `OnPreFling` | 对松手时的可用速度应用相同的消费规则 |
+
+`FrameInfo::timestamp` 是单调递增的秒数，`delta_time` 是经过运行时限制的间隔，`reduced_motion` 表示应让动画尽快停稳。`FrameResult::wake_after` 适合低频更新，静态装饰无需连续请求帧。
+
+`PaintInvalidation::Content` 让内容下方的绘制重新录制，`Foreground` 让内容上方重新录制，`Both` 同时更新两者，`None` 均不更新。这里的 Foreground 指绘制阶段，与文字前景色无关。扩展按类型和位置复用，解除绑定时在析构函数中释放订阅和资源。
+
+自定义描述符前参见[有状态修饰符的完整示例](/zh-cn/docs/guides/extensions/#使用-nodeextension-保留节点级行为)。按约定声明嵌套的 Extension 即可，无需访问 `detail::ModifierDescriptor`。
+
+## 为不同交互状态设置外观
+
+常态外观用 Background、Border 和 CornerRadius 设置。Indication 的 `focus`、`hover` 和 `press` 分别设置聚焦、悬停和按下时的反馈，`ripple` 添加纯色涟漪。省略某层时，该状态不绘制额外效果。选中或勾选的外观由受控组件和样式决定。
+
+每个 `IndicationLayer` 都能覆盖 `fill`、`foreground`、`border`、`corner_radii`、`shadow` 和 `backdrop`，用 `placement` 选择位置，并为 `enter`、`exit` 指定 `AnimationSpec`。`foreground` 和 `backdrop` 在交互状态变化时立即切换。`foreground` 作用于通过 `InheritForeground` 选择继承的文字和矢量图，`backdrop` 对整个视图背后的内容采样。`geometry.layer_size` 改变反馈区域而不影响测量，`clip_corner_radii` 控制区域裁剪。`RippleEffect` 使用 `Color`，分别配置 `expansion` 和 `fade_out`。内容前景仍使用 `Color`，渐变或图片请放在表面层的 `VisualFill` 中。

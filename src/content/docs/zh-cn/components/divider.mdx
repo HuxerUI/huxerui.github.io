@@ -1,0 +1,47 @@
+---
+title: Divider
+description: 用主题定义的水平或垂直分隔线分隔相邻内容
+sidebar:
+  order: 13
+---
+
+`Divider` 根据当前的 `DividerStyle` 绘制不可交互的分隔线。
+默认方向为水平。
+
+```cpp fragment
+Column {
+  Text("General", TextRole::Title),
+  Divider(),
+  SettingsRows(),
+}.With(Spacing(12.0F))
+```
+
+在行内使用垂直分隔线时，请指定高度或让父级约束高度：
+
+```cpp fragment
+Row {
+  Text("Local"),
+  Divider(Axis::Vertical).With(Frame{.height = 24.0F}),
+  Text("Remote"),
+}.With(
+    Spacing(12.0F),
+    CrossAlign(CrossAxisAlignment::Center)
+)
+```
+
+主题通过 `DividerStyle` 控制颜色与粗细。
+分隔线仅作装饰，不提供无障碍交互操作。
+
+## API
+
+- 构造函数为 `explicit Divider(Axis axis = Axis::Horizontal)`
+- 常用修饰符为 `Frame`、`Padding`、`Opacity`
+- 主题样式为 `DividerStyle`，包含 `color` 和 `thickness`
+
+决定可用空间的父布局参见 [Row](../row/) 和 [Column](../column/)。
+
+## 方向与外观
+
+`Divider(Axis::Horizontal)` 和 `Divider(Axis::Vertical)` 表示线条自身的方向。长度由父级约束或显式的 Frame 决定，`DividerStyle::thickness` 指定粗细，`color` 指定颜色。
+
+组件位于 `huxerui` 命名空间，声明于 `<huxerui/view.h>`，没有回调或受控值。要改变子树的分隔线，请局部覆盖 DividerStyle，避免影响文字前景色。菜单分组请用 `MenuSection`，以便框架统一处理菜单结构和主题。

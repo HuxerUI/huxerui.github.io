@@ -1,6 +1,6 @@
 ---
 title: 组合与节点身份
-description: 拆分可复用组件、在动态列表中保持子节点身份，并通过 Environment 传递继承值。
+description: 拆分可复用组件、在动态列表中保持子节点身份，并通过 Environment 传递继承值
 sidebar:
   order: 5
 ---
@@ -52,7 +52,7 @@ ForEach(messages, [](const Message& message) {
 })
 ```
 
-Key 应代表业务语义身份（而非当前数组下标），在条目生命周期内保持不变且在同一父节点下唯一。
+用条目自身的稳定标识作为 Key。同一父节点下的 Key 必须唯一，插入或排序后也要保持不变。数组下标会随位置改变，不适合用作这类条目的 Key。
 
 ## 强类型继承值（Environment）
 

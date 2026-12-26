@@ -1,0 +1,47 @@
+---
+title: Flow
+description: 沿主轴依次排列子视图，空间不足时自动换行
+sidebar:
+  order: 42
+---
+
+`Flow` 按声明顺序排列子视图，当前行放不下下一项时另起一行。
+
+## 让宽度随内容变化的项目换行
+
+```cpp fragment
+Flow {
+  ForEach(tags, [](const Tag& tag) {
+    return Chip(tag.name, tag.selected).Key(tag.id);
+  }),
+}.With(
+    Spacing(8.0F),
+    CrossAlign(CrossAxisAlignment::Center)
+)
+```
+
+适合标签、紧凑操作按钮等宽度由内容决定的项目。
+相比 `Row`，它允许子视图分布在多行。
+
+`Spacing` 根据内置布局规则设置项间距与行间距。
+对齐修饰符决定项目在行内可用空间中的位置。
+
+## 稳定标识动态项目
+
+可能重排且有局部状态的项目需要稳定的键。
+大型滚动数据集请用 `VirtualGrid`，避免一次挂载所有项目。
+
+`Flow` 不额外声明语义角色，换行后仍按声明顺序读取子视图。
+
+## API
+
+- 构造方式为 `Flow { children... }`，也可显式传入子视图向量
+- 常用修饰符为 `Spacing`、`MainAlign`、`CrossAlign`、`Padding`、`Frame`
+
+## 换行与生命周期
+
+Flow 位于 `huxerui` 命名空间，声明于 `<huxerui/view.h>`。继承的 Layout 构造函数接受花括号内的 View、Views 或向量。只有宽度受限时才会换行。
+
+调整窗口宽度时所有子视图仍保持挂载。换行不会新建子作用域或改变语义阅读顺序。键标识逻辑项，与临时行号无关。Flow 没有独立的选择模型、事件或样式，各个 Chip 需要单独绑定受控事件。
+
+项目宽度各异时用 Flow。需要跨行对齐列或只创建视口附近的项目时用 VirtualGrid。固定高度的区域可能换行溢出时，请把 Flow 放进 ScrollView，Flow 本身不会滚动。

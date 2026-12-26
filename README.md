@@ -21,7 +21,7 @@ Development and production builds fetch SDK release metadata from GitHub. If you
 | --- | --- |
 | Home page, downloads, and other public pages | [Shared views](src/views/) and [page routes](src/pages/) |
 | Guides, component pages, and API reference | [English MDX](src/content/docs/) and [Simplified Chinese MDX](src/content/docs/zh-cn/) |
-| Documentation navigation and site labels | [Starlight configuration](astro.config.mjs) and [localized labels](src/data/i18n.ts) |
+| Documentation navigation and site labels | [Starlight configuration](astro.config.mjs), [site labels](src/data/i18n.ts), and [Chinese search and accessibility labels](src/content/i18n/zh-CN.json) |
 | Live examples and source links | [Example catalog](src/data/examples.ts) and [build inputs](huxerui-source.json) |
 
 Write for application developers. Check API behavior against the selected framework revision's public headers, tests, and examples. Keep component instructions on the component page and shared contracts in the API reference.
@@ -38,7 +38,9 @@ After the opening backticks of each C++ block, use one of these forms.
 
 Give each complete English example a unique ID. Use the same ID and identical code in its translation. Run `npm run check:examples` to extract the examples into `.cache/docs-examples/`. CI compiles the header examples on Linux and the module examples with MSVC during deployment.
 
-When an English page has a Chinese translation, review both. Run `npm run check:i18n` to find stale translations. After updating them, run `npm run check:i18n -- --record` and review the changes to [the sync manifest](scripts/i18n-sync.json).
+Every English MDX page needs a Simplified Chinese counterpart at the same relative path under `zh-cn/`. Write the instructions in natural Chinese and keep API names unchanged. Use the [Chinese API overview](src/content/docs/zh-cn/reference/index.mdx) for terminology. Keep the heading hierarchy aligned, link to localized pages, and check translated heading anchors. Mirror all C++ blocks in order, including fragments, comments, and fence metadata.
+
+Run `npm run check:i18n` to find missing, orphaned, and outdated translations or mismatched examples. Review each changed English page alongside its translation before running `npm run check:i18n -- --record`. This records the current English hashes for all pages. Review the [manifest diff](scripts/i18n-sync.json) and rerun the check.
 
 ## Run the WebAssembly examples locally
 

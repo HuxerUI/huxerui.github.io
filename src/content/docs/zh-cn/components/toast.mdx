@@ -1,0 +1,44 @@
+---
+title: Toast
+description: 在窗口中短暂显示不阻断操作的消息
+---
+
+Toast 显示在窗口的图层栈中，不占用应用布局空间。获取当前窗口的句柄后即可显示消息：
+
+## 显示短消息
+
+```cpp fragment
+auto toast = UseToast();
+
+Button("Save").OnClick([toast] {
+  toast.Show("Changes saved");
+})
+```
+
+`ToastHandle::Show` 接受 `StringVariant` 和 `ToastOptions`，默认显示两秒。用返回的 `LayerId` 调用 `Dismiss` 可提前关闭。
+
+## 主题与无障碍播报
+
+主题和本地化资源由捕获的环境决定。`ToastStyle` 控制位置、视口内边距、容器外观、排版、阴影、宽度与可选动画。Toast 通过无障碍实时区域播报状态，不抢占焦点。
+
+## API
+
+- `UseToast()` 返回当前窗口的 `ToastHandle`
+- `Show(StringVariant, ToastOptions = {}) -> LayerId`
+- `Dismiss(LayerId) -> bool`
+- `ToastOptions::duration` 以秒为单位
+- `ToastStyle` 和 `VerticalPlacement` 指定主题样式和位置
+
+图层生命周期和主题参见[浮层](../../guides/presentation/)。
+
+## 请求标识与使用限制
+
+每次 `Show` 都会创建独立提示，之前的消息继续显示。只有需要提前关闭某条消息时才需保存返回的 `LayerId`。标识失效时 `Dismiss(id)` 返回 false。时长必须有限且非负，零表示立即到期。
+
+`UseToast()` 在调用时捕获当前环境。请在事件中按值捕获句柄，在 UI 线程调用。避免在组合期间直接调用 Show，否则重组时可能重复显示。
+
+## `ToastStyle` 字段
+
+`surface`（`SurfaceStyle` 包含背景、边框、`corner_radii`、阴影和可选背景滤镜）、`text_style` 和 `padding` 设置消息外观。`minimum_height` 和 `maximum_width` 限制尺寸，`viewport_padding` 在安全区域边缘留白。`placement` 可选 `Top`、`Center` 或 `Bottom`。`motion` 接受可选的 `PresentationMotion`，设为 `std::nullopt` 关闭转场。
+
+需要附加操作或替换当前消息时，请用 [SnackBar](/zh-cn/docs/components/snack-bar/)。重要错误还应保留在相应的表单或操作附近，方便用户稍后查看。

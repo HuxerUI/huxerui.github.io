@@ -1,0 +1,82 @@
+---
+title: Menu
+description: 显示带主题样式的菜单，支持分组、勾选和嵌套子菜单
+---
+
+`MenuHandle` 可在视图锚点或指定坐标处显示结构化菜单。
+
+## 声明菜单项与子菜单
+
+```cpp compile="anchored-menu"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View DocumentActions() {
+  auto menu = UseMenu();
+  auto target = UseViewHandle();
+  auto action = UseState(std::string{"Choose an action"});
+
+  return Column {
+    Text(action),
+    Button("More actions").With(target).OnClick([menu, target, action] {
+      menu.Show(target, {
+        MenuItem("Edit", [action] { action = "Editing"; }),
+        MenuItem("Move to", {
+          MenuItem("Archive", [action] { action = "Moved to Archive"; }),
+          MenuItem("Favorites", [action] { action = "Moved to Favorites"; }),
+        }),
+        MenuSection{},
+        MenuItem("Delete", [action] { action = "Deleted"; }),
+      });
+    }),
+  }.With(Spacing(8.0F));
+}
+```
+
+叶子项提供回调，父项持有 `std::vector<MenuEntry>` 子项。图标类型为 `ImageVariant`，可传入 `ImageResource`、`ImageAsset` 或 `VectorAsset`。`.Enabled(bool)` 和 `.Checked(bool)` 设置状态，不改变菜单结构。`MenuSection` 标记分组边界，主题决定是否以及如何绘制分隔线。
+
+## 菜单尺寸与位置
+
+默认按最宽项计算宽度，同时受主题和视口限制。需要固定宽度时才设置 `MenuOptions::width`。用 `MenuOptions::max_height` 或主题的 `MenuStyle::maximum_height` 限制高度。内容超出上限或视口安全区域时，菜单可垂直滚动。`MenuStyle` 控制行内边距、高度、前景色、交互反馈、分隔线、容器外观、阴影和动画。
+
+## 主题与无障碍
+
+菜单打开时提供模态 `Menu` 集合，子项的语义角色为 `MenuItem`。
+辅助技术可读取勾选、禁用和子菜单展开状态，并对适用项执行激活或展开操作。
+
+## API
+
+- `UseMenu() -> MenuHandle`
+- `Show(const ViewHandle&, std::vector<MenuEntry>, MenuOptions = {})` 和 `ShowAt(Point, ...)`
+- `MenuItem(label, callback)` 及带图标的重载
+- 子菜单使用 `MenuItem(label, children)` 及带图标的重载
+- `MenuItem(TextEditingAction)` 创建本地化编辑命令（`Cut`、`Copy`、`Paste`、`SelectAll`）
+- `Enabled(bool)`、`Checked(bool)`、`IconTint(Color)`、`Role(MenuRole)`、`Shortcut(Key, KeyModifiers = {})`
+- `MenuEntry`、`MenuSection`、`MenuRole`、`MenuOptions`、`MenuStyle`、`MenuSeparatorMode`
+
+窗口菜单栏与 macOS 系统菜单栏参见 [MenuBar](../menu-bar/)，自定义锚定内容参见 [Popup](../popup/)。
+
+## 状态与命令的生命周期
+
+打开时菜单保存有序项的快照。`Checked(false)` 表示可勾选但当前未选，省略 `Checked` 则没有勾选状态。菜单不会自动切换应用状态，请在回调中修改，下次 `Show` 时按新值构造菜单项。`IconTint(Color)` 只覆盖当前项的主题着色。
+
+回调可能晚于打开菜单的事件执行，请按值捕获命令参数，使用业务 ID，避免引用临时行或地址可能变化的向量元素。`Dismiss(id)` 关闭对应根菜单及整条子菜单链，目标失效时返回 false。菜单没有 `Update` 操作。
+
+`Show` 跟随目标绑定的已挂载视图。目标不可用或属于其他窗口时抛出 `std::logic_error`。`ShowAt` 使用窗口内的 DIP 坐标。`MenuOptions` 提供 `placement`、`gap`（4 DIP）、`viewport_margin`（8 DIP）、`offset`、可选的 `width` 和 `max_height`、点击外部或取消时关闭的选项（默认均开启）及 `on_dismiss_request`。请求回调处理外部点击与取消，菜单选择由各项单独处理。
+
+## `MenuStyle` 字段
+
+| 字段 | 用途 |
+| --- | --- |
+| `surface` | 容器的 `SurfaceStyle`（`background`、`border`、`corner_radii`、`shadow` 和可选的 `backdrop`） |
+| `foreground`、`icon_tint` | 默认标签与图标颜色 |
+| `shortcut_foreground`、`shortcut_spacing` | 快捷键标签颜色及其与内容的最小间距，默认 24 DIP |
+| `item_indication`、`item_corner_radii` | 行的悬停、按下、聚焦和禁用样式，以及高亮圆角 |
+| `minimum_width`、`maximum_height`、`minimum_item_height` | 菜单与行的最小尺寸及可选的菜单最大高度，单位为 DIP，超高时垂直滚动 |
+| `content_padding`、`item_padding`、`item_content_spacing`、`icon_size` | 容器内边距与行布局 |
+| `separator_mode`、`separator_color`、`separator_thickness`、`separator_padding` | 组间或项间分隔线的显示规则与尺寸 |
+| `motion` | 可选的 `PresentationMotion` 控制进出转场 |
+
+`MenuSeparatorMode::BetweenSections` 只在 `MenuSection` 标记的组间分隔，`BetweenItems` 分隔相邻项，`None` 隐藏分隔线。请勿用空白 MenuItem 模拟分隔线，否则会多出一个具有操作语义的空行。

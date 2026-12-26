@@ -1,0 +1,73 @@
+---
+title: 位图 API
+description: 绘制、解码、编辑和导出位图
+---
+
+`Bitmap` 声明于 `<huxerui/bitmap.h>`，以 sRGB RGBA8 格式保存解码像素，透明度未经预乘。日常显示可直接用 `ImageResource` 或 `ImageAsset`，需要访问像素、变换或导出时再将 `ImageAsset` 解码成位图。
+
+## 用绘制回调生成位图
+
+缩略图、图标和导出图片可用绘制命令配合 `Bitmap::Render` 生成，无需窗口或离屏会话。
+
+| 重载 | 输出密度 |
+| --- | --- |
+| `Bitmap::Render(Size size, const CanvasPainter& painter)` | 每 DIP 对应一个像素 |
+| `Bitmap::Render(Size size, float scale, const CanvasPainter& painter)` | 各轴逻辑尺寸乘以 `scale` 后向上取整 |
+
+两个重载均返回 `Result<Bitmap, SnapshotError>`。绘制回调同步执行一次，使用原逻辑尺寸、局部原点 `(0, 0)` 和透明背景。`CanvasPainter` 与 `SnapshotError` 声明于 `<huxerui/bitmap.h>`。要调用 `PaintContext` 的方法还需包含 `<huxerui/paint.h>`。
+
+- 绘制回调不能为空。尺寸与缩放比例须为有限正数，每轴输出最多 16,384 像素。参数无效时抛出 `std::invalid_argument`。
+- 返回前须配对弹出所有裁剪与变换，否则抛出 `std::logic_error`。由框架调用 `Finish()`，不要保留上下文。绘制回调的异常会向外传播。
+- Android 和 Web 上请在应用线程渲染。已排版的文本必须在创建它的线程上使用。
+
+读取位图前检查 `Succeeded()`。渲染与捕获 API 中，`SnapshotError::Unavailable` 表示没有帧或目标，`UnsupportedContent` 表示目标无法重现内容，`BackendFailure` 表示渲染器无法生成像素。
+
+与 `Canvas` 共用绘制回调的例子见[预览与 PNG 导出](/zh-cn/docs/guides/graphics/#用同一套绘制逻辑预览并导出)。一次录制后重复导出可用 [`Drawing::RenderBitmap`](/zh-cn/docs/reference/paint/#录制与回放绘制命令)。
+
+## 加载并查看像素
+
+`co_await ImageAsset::DecodeAsync()` 将编码图像解码到自有存储。`Bitmap::FromRgba8(width, height, Bytes, scale)` 接收紧密排列的自有缓冲区。`CopyPixels` 根据显式行跨度和 `Bitmap::PixelFormat` 复制从上到下排列的 RGBA、BGRA 或 ARGB 像素行。尺寸和缩放比例必须为正。默认构造的位图没有像素。
+
+`PixelWidth()` 和 `PixelHeight()` 返回像素宽高，`IntrinsicSize()` 将二者除以 `Scale()` 得到布局尺寸。`Pixels()` 借出紧密排列的 RGBA 字节，只要还有位图副本持有存储就有效。副本共享不可变存储，相等比较按存储身份判断。
+
+## 编辑与显示
+
+| 操作 | 行为 |
+| --- | --- |
+| `Crop(x, y, width, height)` | 以左上角为像素原点，复制边界内的非空矩形 |
+| `Resize(width, height, sampling)` | 重采样至指定的正像素尺寸，默认使用线性采样，也可选 `ImageSampling::Nearest` |
+| `Transform(matrix, width, height, sampling)` | 把源像素映射到输出画布。矩阵必须有限且可逆，超出源图的区域透明 |
+
+编辑保留缩放比例。尺寸、裁剪边界或变换无效时抛出 `std::invalid_argument`，编辑空位图抛出 `std::logic_error`。裁剪、缩放和变换同步执行，计算量大时可用 [RunWorker](/zh-cn/docs/guides/tasks/#将-cpu-计算移至工作线程) 移到工作线程。
+
+用 `Image(bitmap)` 参与布局，或在自定义画布中调用 `PaintContext::DrawImage` 和 `DrawImageRect`。
+
+## 编码与保存
+
+`EncodeAsync(ImageEncodeOptions)` 返回 `Task<Bytes>`。`SaveAsync(File, options)` 写入编码结果并用 `Task<bool>` 报告写入是否成功。格式由选项显式指定，与扩展名无关。PNG 保留透明度。JPEG 使用 `jpeg_quality`（0 到 100），透明部分与 `jpeg_background` 合成。无效选项在启动任务前报错，编码失败则在等待时报告。
+
+```cpp compile="bitmap-thumbnail"
+#include <huxerui/huxerui.h>
+
+#include <algorithm>
+
+using namespace huxerui;
+
+Task<Bitmap> SaveSquareThumbnail(File original, File destination) {
+  const Bitmap full = co_await ImageAsset::FromFile(original).DecodeAsync();
+  const auto side = std::min(full.PixelWidth(), full.PixelHeight());
+  const Bitmap thumbnail =
+      full.Crop((full.PixelWidth() - side) / 2, (full.PixelHeight() - side) / 2, side, side)
+          .Resize(128, 128);
+  if (!co_await thumbnail.SaveAsync(destination, {.format = ImageFormat::Png})) {
+    co_return Bitmap{};
+  }
+  co_return thumbnail;
+}
+
+View ThumbnailPreview(const Bitmap& bitmap) {
+  return bitmap.HasValue() ? View(Image(bitmap).Fit(ImageFit::Contain)) : View(Text("No thumbnail"));
+}
+```
+
+[位图编辑器源码](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/bitmap)演示了加载、裁剪并保存到应用临时目录的过程。实时画面的捕获参见[ExternalTexture 快照](/zh-cn/docs/reference/external-texture/#读取像素)。

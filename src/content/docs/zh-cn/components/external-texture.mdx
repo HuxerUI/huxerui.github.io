@@ -1,0 +1,43 @@
+---
+title: ExternalTexture
+description: 通过普通 Image 布局显示平台持续生成的帧
+---
+
+视频、相机预览或 GPU 输出若由 HuxerUI 负责布局、输入和合成，可使用外部纹理。
+
+## 共享同一个生产者
+
+```cpp compile="external-texture-consumer"
+#include <huxerui/huxerui.h>
+
+#include <memory>
+
+using namespace huxerui;
+
+View Preview(const std::shared_ptr<ExternalTexture>& texture) {
+  if (!texture) {
+    return Text("No preview");
+  }
+  return Image(texture)
+      .Fit(ImageFit::Cover)
+      .With(Frame{.height = 180.0F});
+}
+```
+
+平台接入代码创建受支持的纹理，消费方共享同一个指针。发布新帧无需逐帧更新状态。
+
+## 生命周期与选型
+
+`IntrinsicSize()` 表示固定的逻辑尺寸，帧的像素分辨率可以不同。`Revision()` 标识新发布的帧，`IsActive()` 提示是否有运行时正在显示该纹理。开始、暂停和结束仍由生产者决定。
+
+编码资源使用静态 [Image](/zh-cn/docs/components/image/)。平台对象需要保留自身交互与无障碍行为时使用 [PlatformView](/zh-cn/docs/components/platform-view/)。
+
+参见[接入生产者](/zh-cn/docs/guides/external-texture/)与[API 参考](/zh-cn/docs/reference/external-texture/)
+
+## 区分消费者和生产者的生命周期
+
+Image 挂载期间共享纹理的所有权，不负责管理媒体设备或生产帧的工作线程。由相应的 Lifecycle 或平台服务启停生产者，通过后端支持的纹理 API 发布帧，并在指定线程释放平台资源。`IsActive()` 可用于限流，生产者仍需自行处理关闭。
+
+固有尺寸与纹理实例绑定。更换帧缓冲区分辨率不会触发布局更新。逻辑尺寸改变时应创建新的纹理实例。`Revision()` 表示帧发布版本，与应用状态版本无关。让发布动作触发重绘即可，无需逐帧写入时间戳。
+
+纹理只提供像素，不包含平台控件的焦点、键盘或语义树。可叠加普通 HuxerUI 控件，并按需为消费方提供语义描述。平台资源类型和同步示例见[ExternalTexture 参考](/zh-cn/docs/reference/external-texture/)，不同后端的纹理封装不能相互强制转换。

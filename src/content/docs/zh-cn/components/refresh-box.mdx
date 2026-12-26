@@ -1,0 +1,66 @@
+---
+title: RefreshBox
+description: 为滚动内容添加受控的下拉刷新指示器
+---
+
+`RefreshBox` 协调下拉手势与嵌套滚动。应用负责获取数据和管理刷新状态。
+
+## 受控示例
+
+```cpp compile="refresh-box-controlled"
+#include <huxerui/huxerui.h>
+
+#include <chrono>
+
+using namespace huxerui;
+using namespace std::chrono_literals;
+
+[[huxerui::composable]]
+View RefreshableFeed() {
+  auto refreshing = UseState(false);
+  auto completed = UseState(0);
+  auto tasks = UseTaskScope();
+  return RefreshBox(
+      ScrollView(Column {
+        Text::Format("Completed refreshes: {}", completed),
+        Text("Pull down at the start of this list."),
+      }),
+      refreshing
+  ).OnRefresh([refreshing, completed, tasks] {
+    refreshing = true;
+    tasks.Launch([refreshing, completed]() -> Task<void> {
+      co_await Delay(800ms);
+      ++completed;
+      refreshing = false;
+    });
+  }).With(Frame{.height = 320.0F});
+}
+```
+
+示例用延时演示刷新过程。换成实际请求时，无论成功还是失败都要清除刷新标记。任务由所属 `TaskScope` 管理。
+
+## API 与生命周期
+
+`<huxerui/view.h>` 声明了 `RefreshBox(View content, bool refreshing)` 和接受 State 的重载。下拉达到阈值后，`.OnRefresh(void())` 请求刷新，请及时设置 `refreshing`。通过代码设置该标记只显示指示器，不会再次请求刷新。
+
+`RefreshBoxStyle` 控制指示器外观和尺寸。子视图负责滚动内容和布局约束，获取的数据用普通状态保存。
+
+取消任务参见[异步任务](/zh-cn/docs/guides/tasks/)。示例见[UI Gallery 的行程列表](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/ui_gallery/trip.cpp)。
+
+## 下拉、刷新与完成
+
+滚动到起始边界后，继续直接下拉且剩余距离达到阈值才会触发刷新。普通滚轮滚动不会触发。无障碍刷新也调用 `OnRefresh(void())`。子视图可用 ScrollView、VirtualList 或其他参与滚动的子树，原有数据源和滚动规则保持不变。
+
+收到请求后先设置 `refreshing = true` 再启动异步任务，成功或处理错误后清除标记。“重新加载”按钮也可直接设置 `refreshing = true`，不会重复触发 OnRefresh。请单独保存错误信息，以便收起指示器后仍能说明失败原因。
+
+| `RefreshBoxStyle` 字段 | 作用 |
+| --- | --- |
+| `indicator` | 下拉时显示确定进度、刷新时显示未知进度的 ProgressCircleStyle |
+| `container_color`、`container_size` | 指示器底板与直径 |
+| `pull_resistance` | 未消耗下拉距离转换为位移的比例 |
+| `maximum_pull_distance`、`trigger_distance` | 最大下拉距离与释放阈值 |
+| `refresh_distance` | 刷新时指示器保持的下拉距离 |
+| `settle_motion` | 显示和回落使用的 TweenSpec |
+| `move_content_on_pull` | 下拉、刷新和回落时内容是否跟随移动，默认为 `true`。设为 `false` 可让内容固定，指示器浮在上方 |
+
+请一起调整阈值和最大距离。外观设置不影响请求取消或数据任务的生命周期。

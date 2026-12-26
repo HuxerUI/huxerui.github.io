@@ -1,6 +1,6 @@
 ---
 title: 布局与约束
-description: 使用行列、流式、层叠、滚动与虚拟化容器编排跨平台界面。
+description: 使用行列、流式、层叠、滚动与虚拟化容器编排跨平台界面
 sidebar:
   order: 1
 ---
@@ -11,10 +11,10 @@ HuxerUI 采用基于约束（constraint-based）的布局模型：父容器向�
 
 | 组件 | 行为 |
 |---|---|
-| [`Column`](/zh-cn/docs/components/column/) | 垂直排列子视图。 |
-| [`Row`](/zh-cn/docs/components/row/) | 水平排列子视图。 |
-| [`Flow`](/zh-cn/docs/components/flow/) | 空间不足时自动换行排列子视图。 |
-| [`Stack`](/zh-cn/docs/components/stack/) | 按声明顺序叠加摆放子视图。 |
+| [`Column`](/zh-cn/docs/components/column/) | 垂直排列子视图 |
+| [`Row`](/zh-cn/docs/components/row/) | 水平排列子视图 |
+| [`Flow`](/zh-cn/docs/components/flow/) | 空间不足时自动换行排列子视图 |
+| [`Stack`](/zh-cn/docs/components/stack/) | 按声明顺序叠加摆放子视图 |
 
 ```cpp fragment
 Row {
@@ -67,7 +67,7 @@ return ScrollView {
   .With(ScrollBar());
 ```
 
-通过 `.ScrollAxis(Axis::Horizontal)` 切换水平滚动，或使用 [`.ScrollBothAxes()`](/zh-cn/docs/components/scroll-view/#scroll-in-two-dimensions) 启用二维滚动（两个轴可各自绑定独立控制器）。`ScrollController` 提供当前 `ScrollMetrics`、直接偏移、相对滚动以及虚拟化列表的 `ScrollToItem`。
+通过 `.ScrollAxis(Axis::Horizontal)` 切换水平滚动，或使用 [`.ScrollBothAxes()`](/zh-cn/docs/components/scroll-view/#双轴滚动) 启用二维滚动（两个轴可各自绑定独立控制器）。`ScrollController` 提供当前 `ScrollMetrics`、直接偏移、相对滚动以及虚拟化列表的 `ScrollToItem`。
 
 ## 虚拟化集合
 

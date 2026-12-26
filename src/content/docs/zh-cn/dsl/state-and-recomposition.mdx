@@ -1,6 +1,6 @@
 ---
 title: 状态与重组
-description: 在作用域中持有可观察状态，并在不保留 View 对象的前提下驱动受控组件更新。
+description: 在作用域中持有可观察状态，并在不保留 View 对象的前提下驱动受控组件更新
 sidebar:
   order: 2
 ---
@@ -147,4 +147,4 @@ Button("Clear").OnClick([items] {
 
 默认构造的空句柄无效。`UseState` 与 `UseStateList` 用于组件局部作用域；跨窗口共享模型请在 `application_hooks` 或后续应用线程回调中构造 `State`（详见[应用与窗口](/zh-cn/docs/guides/application-and-windows/)），切勿在组合函数内直接裸构造 `State`（否则每次重组都会创建全新单元）。
 
-延伸阅读：[Scope](/zh-cn/docs/components/scope/)、[组合与节点身份](/zh-cn/docs/dsl/composition-and-identity/)、[State 与 Environment API](/zh-cn/docs/reference/state-and-environment/)。
+延伸阅读：[Scope](/zh-cn/docs/components/scope/)、[组合与节点身份](/zh-cn/docs/dsl/composition-and-identity/)、[State 与 Environment API](/zh-cn/docs/reference/state-and-environment/)

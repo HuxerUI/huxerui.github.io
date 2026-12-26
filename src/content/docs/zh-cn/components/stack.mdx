@@ -1,0 +1,49 @@
+---
+title: Stack
+description: 在同一局部坐标系内叠放子视图
+sidebar:
+  order: 43
+---
+
+`Stack` 按声明顺序测量并叠放子视图。
+后声明的子视图绘制在上方。
+
+## 叠放局部内容
+
+```cpp fragment
+Stack {
+  Image(app::images::cover)
+      .Fit(ImageFit::Cover)
+      .With(Frame{.height = 220.0F}),
+  Text("Featured", TextRole::Title)
+      .With(
+          Align(HorizontalAlignment::Start, VerticalAlignment::End),
+          Padding(16.0F),
+          Foreground(Color::White())
+      ),
+}
+```
+
+在子视图上用 `Align` 指定它在可用空间中的位置。
+需要将叠加内容限制在圆角内时，请同时使用 `ClipChildren` 和 `CornerRadius`。
+
+## 窗口级浮层
+
+Stack 控制局部绘制顺序，不会创建窗口图层。
+对话框、菜单、弹出层、工具提示等需要超出当前子树的内容，应使用浮层服务和窗口图层。
+
+## API
+
+- 构造方式为 `Stack { children... }`，也可显式传入子视图向量
+- 常用修饰符为 `Frame`、`Padding`、`ClipChildren`、`CornerRadius`
+- 子视图修饰符为 `Align`
+
+窗口图层的使用方法见[浮层](/zh-cn/docs/guides/presentation/)。
+
+## 布局与交互
+
+Stack 位于 `huxerui` 命名空间，声明于 `<huxerui/view.h>`，可通过继承的构造函数传入子视图向量或花括号内容。它没有专属样式或变更事件。在直接子视图上用 `Align(HorizontalAlignment, VerticalAlignment)` 设置 Start、Center 或 End 对齐。
+
+装饰性叠层无需绑定激活事件。可交互的上层视图会参与命中测试，可能挡住底层操作。`ClipChildren` 按容器形状裁剪后代。仅设置 `CornerRadius` 不会裁剪所有子视图。
+
+Stack 内的叠层仍受祖先的布局、裁剪与生命周期限制。需要越过滚动视口、限制模态焦点或跟随移动锚点时，请使用窗口图层。

@@ -1,0 +1,67 @@
+---
+title: SegmentedButton
+description: 在一组紧凑的文字或图标选项中选择一项
+sidebar:
+  order: 33
+---
+
+`SegmentedButton` 显示一组固定的互斥选项。
+
+## 声明分段
+
+```cpp fragment
+SegmentedButton(
+    {
+        SegmentedButtonItem("Day"),
+        SegmentedButtonItem(app::images::calendar, "Week"),
+        SegmentedButtonItem::IconOnly(app::images::grid, "Month"),
+    },
+    period
+).OnChanged([period](std::size_t index) {
+  period = index;
+})
+```
+
+简单重载接受由 `StringVariant` 标签组成的初始化列表或向量。
+需要图标时传入 `SegmentedButtonItem`，图标可用 `ImageResource`、`ImageAsset` 或 `VectorAsset`。
+`IconOnly` 虽然不绘制文字，仍需提供语义标签。
+
+## 控制选中项
+
+选中索引由应用控制。
+传入 `State<std::size_t>` 时读取当前值，调用方处理 `OnChanged` 并提供下一次的值。
+索引必须指向有效项。
+
+## 主题与语义
+
+`SegmentedButtonStyle` 控制填充、标签、边框、内边距、图标尺寸、最小分段尺寸、圆角以及常态与选中时的交互反馈。
+组件提供分组选择和选中项语义。
+
+## API
+
+- 传入标签列表或 `std::vector<SegmentedButtonItem>`，后接索引值或 `State<std::size_t>`
+- 选项可用纯文字、图标加文字或 `SegmentedButtonItem::IconOnly`
+- `.OnChanged(function)` 接收请求选中的索引
+- 主题样式为 `SegmentedButtonStyle`
+
+选择会切换页面且需要标签页语义时使用 [`Tabs`](/zh-cn/docs/components/tabs/)。
+
+## 选择数据模型
+
+一组分段只选中一个索引。交互期间尽量保持选项顺序稳定，必要时由应用把索引转为业务枚举。重排不会自动调整选中索引。枚举类型的状态应先读到枚举变量再比较，索引状态可直接传入。
+
+构造函数按值接收项目声明，标签用 `StringVariant`，图标用 `ImageVariant`，分段不接受任意子视图工厂。自定义行内容可用 [Select](/zh-cn/docs/components/select/)，各项独立选中可用 [Chip](/zh-cn/docs/components/chip/)。
+
+## `SegmentedButtonStyle` 字段
+
+| 字段 | 用途 |
+| --- | --- |
+| `track_background`、`track_border`、`track_shadow`、`track_backdrop`、`track_padding`、`corner_radii` | 可选的外层轨道样式和外圆角 |
+| `background`、`selected_background`、`selected_shadow` | 普通与选中分段的填充，以及可选的选中阴影 |
+| `label_style`、`selected_label` | 文字排版与选中前景色 |
+| `border`、`selected_border`、`segment_corner_radii` | 普通与选中描边以及各段圆角 |
+| `padding`、`minimum_segment_width`、`minimum_height` | 内容内边距与最小分段尺寸 |
+| `icon_size`、`icon_spacing` | 可选的图标尺寸和标签间距 |
+| `indication`、`selected_indication`、`selection_animation` | 交互反馈和可选的选中项滑动动画 `AnimationSpec` |
+
+Material 最小高度为 40 DIP，Huxer Design 使用紧凑的胶囊形轨道和弹簧动画。两种主题都要处理 `OnChanged`。

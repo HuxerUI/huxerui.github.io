@@ -1,9 +1,9 @@
 ---
 title: 本地通知
-description: 请求通知授权、提交系统本地通知，并通过应用激活处理通知点击。
+description: 请求通知授权、提交系统本地通知，并通过应用激活处理通知点击
 ---
 
-当信息在当前窗口之外依然有价值、需要由操作系统触达用户时，使用本地通知。运行中的界面内提示请使用 [Toast 或 SnackBar](/zh-cn/docs/guides/presentation/)。本套 API 不提供远程推送注册，也不是后台常驻执行服务。
+当信息在当前窗口之外依然有价值、需要由操作系统触达用户时，使用本地通知。运行中的界面内提示请使用 [Toast 或 SnackBar](/zh-cn/docs/guides/presentation/)。这组接口只负责本地通知，不提供远程推送注册或后台常驻服务。
 
 ## 在上下文中请求授权并发送通知
 
@@ -77,7 +77,7 @@ Task<LocalNotificationOperationStatus> CancelReminder(LocalNotificationHandle no
 }
 ```
 
-请在获授权后从归属的 `TaskScope` 启动这些任务。定时调度采用绝对系统时钟时刻，而非本地日历循环规则。已受理的定时请求可以跨进程存活，但系统不保证精确触发时刻或重启后必达。取消提交用的 `Task` 不等于调用 `CancelAsync`：已被系统受理的通知仍可能保留。
+获得权限后，用相应的 `TaskScope` 启动任务。定时通知使用系统时钟上的绝对时间，不支持按本地日历周期重复。应用进程退出后，系统仍可能保留已受理的请求，但不保证准时送达或重启后送达。取消提交请求的 `Task` 后，系统可能已经受理通知。要撤销通知，请调用 `CancelAsync`。
 
 ## 处理通知点击激活
 
@@ -118,11 +118,11 @@ const Application application{App, {.application_hooks = {InstallNotificationPol
 
 | 平台 | 必需配置与限制 |
 | --- | --- |
-| Windows | 在 `RunApplication` 之前调用 `RegisterLocalNotifications`，传入应用自有的 ID、显示名称和稳定 CLSID。配置后支持默认通知、定时、取消与激活；提供可选 XML 提供方可启用模板。Windows 7 兼容模式不可用。 |
-| macOS | 使用 User Notifications 授权流程。支持默认展示、定时、取消与主激活；不支持自定义模板。 |
-| Android | API 26+ 需创建通知渠道，API 33+ 需声明通知权限，并在 Manifest 中配置渠道 ID 与小图标元数据。持久定时通知需要显式声明非导出的 `HuxerUILocalNotificationReceiver`。 |
-| iOS | 使用 User Notifications 授权。内嵌 Notification Content Extension 可提供模板类别；展开界面归属扩展进程，而非 HuxerUI 组件树。 |
-| Linux / Web | 当前本地通知宿主能力不可用。请提供应用内替代提示，不要假装系统已受理投递。 |
+| Windows | 在 `RunApplication` 之前调用 `RegisterLocalNotifications`，传入应用自有的 ID、显示名称和稳定 CLSID。配置后支持默认通知、定时、取消与激活；提供可选 XML 提供方可启用模板。Windows 7 兼容模式不可用 |
+| macOS | 使用 User Notifications 授权流程。支持默认展示、定时、取消与主激活；不支持自定义模板 |
+| Android | API 26+ 需创建通知渠道，API 33+ 需声明通知权限，并在 Manifest 中配置渠道 ID 与小图标元数据。持久定时通知需要显式声明非导出的 `HuxerUILocalNotificationReceiver` |
+| iOS | 使用 User Notifications 授权。内嵌 Notification Content Extension 可提供模板类别；展开后的界面在扩展进程中运行，由扩展负责绘制 |
+| Linux / Web | 当前本地通知宿主能力不可用。请提供应用内替代提示，不要假装系统已受理投递 |
 
 在自有入口函数的 Windows 应用中，进入事件循环前先注册通知。请将示例中的 ID 与 GUID 替换为产品自有的稳定值：
 

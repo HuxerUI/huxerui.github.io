@@ -1,6 +1,6 @@
 ---
 title: Linux
-description: 使用发行版提供的 GTK 4 依赖构建 Linux 桌面应用。
+description: 使用发行版提供的 GTK 4 依赖构建 Linux 桌面应用
 sidebar:
   order: 6
 ---
@@ -22,7 +22,7 @@ UI 操作保持在 GTK 主上下文中执行。`GtkIMContext` 负责组合输入
 
 `<huxerui/linux/external_texture.h>` 提供 `PixelTexture`、`GlTexture` 和 `GdkTexture`。`GlTexture` 会对可变生产者纹理创建不可变快照，`GdkTexture` 则要求底层纹理本身不可变。所有权细则见 [ExternalTexture 指南](/zh-cn/docs/guides/external-texture/)。
 
-系统托盘依赖桌面环境的状态图标宿主。请先查询可用性，并保留可见窗口回退方案。外部文件拖放使用 `FileReference`，共享[文件接收 API](/zh-cn/docs/reference/file/#external-file-drops)。
+系统托盘依赖桌面环境的状态图标宿主。请先查询可用性，并保留可见窗口回退方案。外部文件拖放使用 `FileReference`，共享[文件接收 API](/zh-cn/docs/reference/file/#接收外部拖放)。
 
 使用 `<huxerui/linux/platform_registry.h>` [嵌入 GTK 控件](/zh-cn/docs/guides/platform-view/#嵌入-gtk-控件)。共享的 HuxerUI 语义树目前尚未提供 Linux 无障碍桥接。
 

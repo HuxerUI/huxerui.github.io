@@ -1,0 +1,138 @@
+---
+title: HTTP API
+description: 跨平台的请求、响应、错误与异步客户端
+sidebar:
+  order: 18
+---
+
+声明于 `<huxerui/http.h>`
+
+## 请求与响应
+
+- `HttpMethod`：`Get`、`Head`、`Post`、`Put`、`Patch`、`Delete`、`Options`
+- `HttpHeader` 包含名称和值。
+- `HttpProxyMode` 可选 `System`、`Direct` 或 `Custom`。`HttpProxy` 保存 `mode`，在 `Custom` 模式下还要提供绝对 HTTP 代理地址 `url`。
+- `HttpRedirectPolicy` 可选 `Follow`（跨源时移除调用方提供的凭据）、`FollowSameOriginOnly` 或 `Manual`（返回重定向响应与响应头）。Web Fetch 不支持 `FollowSameOriginOnly` 和 `Manual`。
+- `HttpBody` 持有请求正文，可由 `Bytes`、`std::string`、`std::string_view`、`const char*` 或 `HttpBody::FromStream(open, content_length = std::nullopt)` 构造。
+- `HttpRequest` 包含绝对 HTTP 或 HTTPS 地址 `url`、`method`（默认 `Get`）、可选的 `custom_method`（符合 RFC 9110 的标记，覆盖 `method`）、`headers`、`body`、总超时 `timeout`（默认 30 秒，`nullopt` 取消框架的截止时间）、可选的 `read_idle_timeout` 和 `max_response_bytes`、`redirect_policy` 及 `proxy`。
+- `HttpResponse` 在最终响应头到达后返回，只能移动。用 `Url()`、`StatusCode()`、`Headers()` 查看最终响应信息。`Body()`、`ReadBytesAsync()` 和 `ReadStringAsync()` 共用一个正文读取位置。
+
+## 错误与结果
+
+`HttpErrorCode` 可为 `Transport`、`Timeout` 或 `Unsupported`。`HttpError` 包含错误码和消息。`HttpResult<T>` 即 `Result<T, HttpError>`，可从值或错误构造，也可用 `Success` 或 `Failure`。先检查 `Succeeded()`，再通过 `->` 访问成员、`Value()` 读取完整值或 `Error()` 读取错误。访问错误分支会抛出 `std::logic_error`。HTTP 4xx 和 5xx 也属于成功取得响应。
+
+## `HttpClient`
+
+不可复制的根服务。`SendAsync(HttpRequest, progress = {}) const -> Task<HttpResult<HttpResponse>>`。通过 `UseService<HttpClient>()` 获取。取消对应的 HuxerUI 任务会取消请求。
+
+## 完整请求示例
+
+```cpp compile="http-request"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+Task<void> LoadStatus(std::shared_ptr<HttpClient> http, State<std::string> output) {
+  auto opened = co_await http->SendAsync({
+      .url = "https://example.com/status",
+      .method = HttpMethod::Get,
+      .max_response_bytes = 64 * 1024,
+  });
+  if (!opened.Succeeded()) {
+    output = opened.Error().message;
+    co_return;
+  }
+  auto text = co_await opened->ReadStringAsync();
+  output = text.Succeeded()
+      ? "HTTP " + std::to_string(opened->StatusCode()) + ": " + text.Value()
+      : text.Error().message;
+}
+
+[[huxerui::composable]]
+View LoadStatusButton(State<std::string> output) {
+  auto http = UseService<HttpClient>();
+  auto tasks = UseTaskScope();
+  return Button("Load status").OnClick([http, tasks, output] {
+    tasks.Launch(LoadStatus(http, output));
+  });
+}
+```
+
+在组合期间获取 `HttpClient` 和 `TaskScope`，再捕获到事件回调中。
+HTTP 状态码属于响应。收到响应头之前的传输、超时或能力缺失错误使用 `HttpError`，读取正文时返回 `IoResult`。
+
+## 流式读写与进度
+
+`SendAsync(request, progress = {})` 返回 `Task<HttpResult<HttpResponse>>`。最终响应头可用时即可拿到响应，无需等待正文。进度回调和任务恢复都在所属应用线程执行，无需包装 `RunWorker` 或再次投递。
+
+`HttpProgress` 包含 `kind`（`Upload` 或 `Download`）、`transferred_bytes` 和可选的 `total_bytes`。上传统计传输层已接收的字节，下载统计已读取的解码后字节。总量缺失表示未知，压缩等场景下无法准确计算时请直接显示字节数。
+
+`HttpResponse` 只能移动，持有本次传输。`ReadBytesAsync()` 将剩余正文读到末尾，返回 `Task<IoResult<Bytes>>`。`ReadStringAsync()` 读到末尾并校验 UTF-8，编码错误时报告 `IoErrorCode::InvalidEncoding`。`Body()` 借出内部的 `AsyncInputStream`，可逐次等待 `Body().ReadAsync(maximum_bytes)`，空 `Bytes` 表示读完。读取期间须保留响应，等上次操作结束后再开始下一次。销毁未读完的响应会取消剩余传输。
+
+```cpp compile="http-stream"
+#include <huxerui/huxerui.h>
+
+#include <cstddef>
+#include <memory>
+#include <string>
+
+using namespace huxerui;
+
+Task<void> CountResponse(std::shared_ptr<HttpClient> http, State<std::string> status) {
+  auto opened = co_await http->SendAsync({
+      .url = "https://example.com/data",
+      .read_idle_timeout = std::chrono::seconds{15},
+  });
+  if (!opened.Succeeded()) {
+    status = opened.Error().message;
+    co_return;
+  }
+  if (opened->StatusCode() < 200 || opened->StatusCode() >= 300) {
+    status = "Unexpected HTTP status";
+    co_return;
+  }
+  std::size_t received = 0;
+  while (true) {
+    auto read = co_await opened->Body().ReadAsync(32 * 1024);
+    if (!read.Succeeded()) {
+      status = read.Error().message;
+      co_return;
+    }
+    if (read->empty()) {
+      status = "Complete: " + std::to_string(received) + " bytes";
+      co_return;
+    }
+    received += read->size();
+    status = std::to_string(received) + " bytes";
+  }
+}
+```
+
+在事件中用 `TaskScope` 启动任务。保留 `opened` 就能保留响应流，无需转移所有权。单次读取上限必须为正。返回的块可能更短，也可能在 UTF-8 字符、JSON 或记录中间断开。请增量解码或限制总量后再拼接。浏览器请求受 CORS 和服务器策略限制。
+
+## 请求校验与结果处理
+
+`HttpClient` 在返回任务前同步校验声明。URL 必须是绝对 HTTP 或 HTTPS 地址，`GET` 和 `HEAD` 请求不能带正文。`custom_method` 必须是非空的 RFC 9110 标记，不含空白或控制字符。头名称须为非空的有效 HTTP 标记，值不能含 NUL、CR 或 LF。`timeout` 和 `read_idle_timeout` 若指定必须为正，`HttpProxyMode::Custom` 需要带主机和端口的绝对 HTTP 代理地址。配置错误会抛出 `std::invalid_argument`，无需按 `HttpErrorCode::Transport` 原样重试。
+
+| 结果 | 应用处理方式 |
+| --- | --- |
+| `Succeeded()` 且状态码为预期的 2xx | 限制大小后用 `ReadBytesAsync()`、`ReadStringAsync()` 或 `Body().ReadAsync(...)` 读取正文 |
+| 收到 4xx 或 5xx | 按协议或业务错误处理 |
+| `HttpErrorCode::Transport` | 收到响应头前出现连接、TLS、加载、跨源重定向拒绝或协议错误 |
+| `HttpErrorCode::Timeout` | 收到响应头前超过请求截止时间 |
+| `HttpErrorCode::Unsupported` | 适配层缺少所需能力，如 Web 上的 `Manual` 重定向或自定义代理 |
+| 任务取消 | 不会正常完成或抛出取消异常，由任务持有者更新界面 |
+
+`timeout` 涵盖重定向和流式读取正文的全过程，`read_idle_timeout` 限制等待下一块正文的时间。将 `timeout` 设为 `std::nullopt` 仅取消框架设置的截止时间，平台与网络仍可能报错。重定向后最终 URL 可能跨源，请按最终地址判断。
+
+收到响应头后，正文错误使用 `IoError`，包括 `Timeout`、`TooLarge`（超过 `max_response_bytes`）、`InvalidEncoding` 和 `Io`。此阶段不再返回 `HttpError`。失败终止、关闭和复制规则见[流](/zh-cn/docs/reference/stream/)。可用 `Body().CopyToAsync(...)` 将正文复制到文件写入流，成功后请显式关闭写入流。
+
+## 请求正文与流式上传
+
+将 `Bytes`、`std::string`、`std::string_view` 或字面量直接赋给 `HttpRequest::body` 可缓冲上传，传输层可在重定向时重发。请提供对应的 `Content-Type`。大文件可用 `HttpBody::FromStream(open, content_length)`。需要数据时传输层会在应用线程调用一次 `open()`，根据长度是否已知设置 `Content-Length` 或 `Transfer-Encoding`，长度由 `content_length` 提供。若重定向或身份验证要求重发流式正文，请求会失败，不会将整个流缓存到内存。
+
+通过 `max_response_bytes` 限制响应大小，或用 `Body()` 分块读取，不再需要时即可停止。销毁未读完的 `HttpResponse` 会取消剩余传输。
+
+进度回调在 UI 线程执行，只做必要的界面更新，避免同步写盘。`total_bytes` 可为空，此时仍可显示传输字节数。文档是否完整以缓冲结果或流结束为准。
+
+重试、刷新凭据、解析与缓存由应用处理。只重试可安全重复的操作。即使取消或传输失败，POST 也可能已经生效。无需另开工作线程或给任务续体再加一层回调分发。

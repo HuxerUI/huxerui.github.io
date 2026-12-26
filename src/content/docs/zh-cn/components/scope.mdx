@@ -1,6 +1,6 @@
 ---
 title: Scope
-description: 围绕 View 工厂创建显式的独立组合与重组边界。
+description: 围绕 View 工厂创建显式的独立组合与重组边界
 sidebar:
   order: 47
 ---
@@ -46,14 +46,14 @@ Scope(ProfilePage, user_id)
 
 ## API
 
-- `Scope(std::function<View()> factory)`。
-- `Scope(Factory&& factory, Arguments&&... arguments)`，用于绑定兼容的视图工厂。
-- 推荐的声明语法：`[[huxerui::composable]] View Component(...)`。
+- `Scope(std::function<View()> factory)`
+- `Scope(Factory&& factory, Arguments&&... arguments)`，用于绑定兼容的视图工厂
+- 推荐的声明语法：`[[huxerui::composable]] View Component(...)`
 
 在引入显式作用域边界或 key 之前，建议先阅读[组合与节点身份](/zh-cn/docs/dsl/composition-and-identity/)。
 
 ## 工厂所有权与重建机制
 
-工厂函数返回单个 `View`，并在对应作用域执行组合时被调用。可变参数重载会按值保存退化后的可复制参数供后续调用，而非借用当前调用栈帧。当子视图需要观察后续变化时，按值传入 `State` 句柄；普通字符串参数只是一次值快照，会在父级下一次声明时被替换。
+组合当前作用域时，框架调用工厂函数，取得一个 `View`。可变参数重载按值保存类型退化后的参数，供后续调用，因此参数必须可复制。子视图需要持续观察变化时，按值传入 `State` 句柄。传入普通字符串时，子视图拿到的是当前值，父级重新声明时才会更新。
 
 当同级作用域可能重排时，务必为其指定稳定的 key。匹配复用的作用域会保留原有的 `UseState` 与 `Lifecycle` 所有权；被移除时则一并释放其生命周期。不要在保存的工厂函数或清理回调中按引用捕获局部变量。空工厂是非法的。`Scope` 本身不施加布局策略或组件样式，请按需在内部内容或返回的声明上配置尺寸修饰符。

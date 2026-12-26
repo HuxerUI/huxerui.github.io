@@ -1,0 +1,60 @@
+---
+title: VirtualGrid
+description: 以固定或自适应列数显示大型集合，支持单项跨列
+sidebar:
+  order: 46
+---
+
+`VirtualGrid` 提供垂直滚动的虚拟网格。
+
+## 根据可用宽度确定列数
+
+```cpp fragment
+VirtualGrid(items, [](const Item& item) {
+  return ItemCard(item).Key(item.id);
+})
+    .Columns(GridColumns::Adaptive(220.0F))
+    .EstimatedRowExtent(180.0F)
+    .ColumnSpacing(16.0F)
+    .RowSpacing(16.0F)
+    .CacheExtent(320.0F)
+```
+
+`GridColumns::Fixed(count)` 固定列数，`GridColumns::Adaptive(minimum_width)` 按指定的最小列宽尽量多排几列。
+
+## 设置行高与跨列数
+
+`.RowExtent(...)` 设置固定行高。
+行高可变时用 `.EstimatedRowExtent(...)` 提供估计值。
+`.ItemSpans(...)` 按顺序指定各项占用的列数。
+
+与 `VirtualList` 一样，支持传入范围、状态中保存的范围或数量与索引工厂。
+`.Controller(...)` 可用于查询滚动数据和按索引滚动。
+
+## 网格语义
+
+VirtualGrid 提供网格语义、行列数以及已显示单元格的坐标。
+
+## API
+
+- 构造函数继承自 `VirtualLayout`
+- 链式方法为 `.Columns`、`.RowExtent`、`.EstimatedRowExtent`、`.RowSpacing`、`.ColumnSpacing`、`.CacheExtent`、`.ItemSpans`、`.Controller`
+- 列数可用 `GridColumns::Fixed` 或 `GridColumns::Adaptive` 设置
+
+少量内容需要全部挂载并自动换行时用 [`Flow`](/zh-cn/docs/components/flow/)。
+
+## 尺寸与滚动配置
+
+| 方法 | 用法 |
+| --- | --- |
+| `Columns(GridColumns)` | `Fixed(count)` 要求列数为正，`Adaptive(minimum_width)` 要求最小宽度为正 |
+| `RowExtent(float)` | 固定行高，必须为正 |
+| `EstimatedRowExtent(float)` | 行高可变时的初始估计值，必须为正 |
+| `RowSpacing(float)`、`ColumnSpacing(float)` | 以逻辑像素为单位的非负间距 |
+| `CacheExtent(float)` | 视口外预先创建内容的距离，不能为负 |
+| `ItemSpans(vector<size_t>)` | 每项的跨列数须为正，实际值不超过网格列数 |
+| `Controller(ScrollController)` | 查询滚动数据和定位项目 |
+
+`GridColumns::Resolve(available_width, spacing)` 返回给定宽度下的列数，通常交给网格自行计算即可。自适应列数取决于网格实际分到的宽度，同一声明可用于抽屉和主内容区。
+
+VirtualGrid 仅支持垂直滚动，不提供 ScrollAxis，请限制视口高度。网格按行测量，较高的单元格会影响相邻项的垂直位置。所有单元格都适合统一行高时再使用 RowExtent。与 VirtualList 一样，持久数据和选择状态应保存在可回收的单元格作用域之外。

@@ -1,6 +1,6 @@
 ---
 title: PlatformModule
-description: 注册强类型原生服务，并在确需跨语言桥接时使用 PlatformChannel。
+description: 注册强类型原生服务，并在确需跨语言桥接时使用 PlatformChannel
 ---
 
 `PlatformModule` 为平台 SDK 能力提供强类型 C++ 接口，无需继承框架基类，也不必把所有调用都塞进字符串消息通道。
@@ -68,17 +68,17 @@ channel.Invoke<double>("batteryLevel", std::monostate{},
 
 需要支持取消时保存返回的请求标识。关闭通道会作用于其所有拷贝，立即失效在途请求、解绑事件并释放平台实例。完成回调最多触发一次且在所属 UI 线程执行；不要同步阻塞等待它，也不要假定已取消的请求仍会回调完成函数。
 
-## 能力对象不是字节串
+## 传递平台对象与字节数据
 
 `PlatformPayload` 除了普通值，还可以直接携带 `std::shared_ptr<ExternalTexture>` 与 `FileReference`。桥接层应完整转发包含能力表在内的编码信封，不要把文档提供方引用降级为文件路径字符串，也不要把活跃纹理降级为整数句柄。
 
 ## 选择正确边界
 
-- 跨平台共享算法直接使用普通 C++。
-- 共享生命周期使用应用服务，单窗口协调使用窗口服务。
-- 为服务接入平台原生实现时注册 `PlatformModule`。
-- 需要嵌入真实原生控件时使用 [PlatformView](/zh-cn/docs/guides/platform-view/)。
-- 仅需展示动态像素、不需要原生控件输入时使用 [ExternalTexture](/zh-cn/docs/guides/external-texture/)。
+- 跨平台共享算法直接使用普通 C++
+- 共享生命周期使用应用服务，单窗口协调使用窗口服务
+- 为服务接入平台原生实现时注册 `PlatformModule`
+- 需要嵌入真实原生控件时使用 [PlatformView](/zh-cn/docs/guides/platform-view/)
+- 仅需展示动态像素、不需要原生控件输入时使用 [ExternalTexture](/zh-cn/docs/guides/external-texture/)
 
 请覆盖缺失注册、严格选项类型匹配、工作期间销毁、取消、迟到事件以及线程投递测试。逐项契约见 [PlatformModule API 参考](/zh-cn/docs/reference/platform-module/)。
 
@@ -86,7 +86,7 @@ channel.Invoke<double>("batteryLevel", std::monostate{},
 
 `JavaPlatformModuleFactory` 对应 `HuxerUIPlatformModule.Factory`，接收应用 `Context`；`JavaWindowPlatformModuleFactory` 对应 `HuxerUIPlatformModule.WindowFactory`，接收所属 `HuxerUIView`。两者均为带无参公有构造函数的公有类，由 C++ 门面封装所创建的 `PlatformChannel`。
 
-需要拉起返回结果的 `Activity` 时，在窗口工厂创建实例时捕获 `window.getActivityResultLauncher()`，并在后续沿用该启动器，而不是临时查找新的挂载。宿主通过 `dispatchActivityResult` 转发 `onActivityResult`、提供 `ActivityResultHost` 并维护 resumed 状态。不可用或已销毁的挂载会直接让请求失败，而不会改路由到其他 `Activity`。
+若要启动 `Activity` 并接收结果，在窗口工厂创建实例时保存 `window.getActivityResultLauncher()`，后续调用沿用这个启动器。宿主通过 `dispatchActivityResult` 转发 `onActivityResult`、提供 `ActivityResultHost` 并维护 resumed 状态。不可用或已销毁的挂载会直接让请求失败，而不会改路由到其他 `Activity`。
 
 配置与结果投递详情见 [Android 窗口模块与 Activity 结果](/zh-cn/docs/platforms/android/#窗口模块与-activity-结果)。
 
@@ -100,7 +100,7 @@ channel.Invoke<double>("batteryLevel", std::monostate{},
 
 ## 保留式 CPU 缓冲区
 
-当需要在跨语言负载中传递地址稳定的大块 CPU 数据时，在强类型 `PlatformPayload` 中使用 `BufferReference`。它不是不可变快照：生产者复用底层内存前需等待读者结束，且帧序号应独立于缓冲区身份发布。序列化数据或持久数据仍应使用 `Bytes`。
+当需要在跨语言负载中传递地址稳定的大块 CPU 数据时，在强类型 `PlatformPayload` 中使用 `BufferReference`。多个使用者共享同一块内存。生产者要等读取结束后才能复用内存，并单独发布帧序号。序列化数据或持久数据仍应使用 `Bytes`。
 
 Android 侧通过 `HuxerUIBufferReference.wrap` 包装直接 `ByteBuffer`，保留当前 `position` 到 `limit` 区间，并通过 `withBuffer` 在同步回调期间提供只读视图。自有包装对象用完需关闭，负载与切片各自维持独立引用计数。最终释放回调不代表单帧消费完成信号，且可能运行在任意最后一个释放线程上。
 

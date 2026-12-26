@@ -1,0 +1,58 @@
+---
+title: BottomSheet
+description: 从窗口底部弹出自定义模态面板
+---
+
+`BottomSheetHandle` 在窗口底部显示应用提供的内容，面板外观由主题决定。
+
+## 显示底部面板
+
+```cpp fragment
+auto sheets = UseBottomSheet();
+
+Button("Share").OnClick([sheets] {
+  sheets.Show([](BottomSheetContext sheet) {
+    return Column {
+      Text("Share with", TextRole::Title),
+      Button("Copy link").OnClick([sheet] {
+        CopyLink();
+        sheet.Dismiss();
+      }),
+    }.With(Padding(24.0F), Spacing(12.0F));
+  });
+})
+```
+
+工厂可以不接收参数，也可以接收 `BottomSheetContext`。`BottomSheetOptions` 决定按取消键或点击面板外部时是否关闭。显示面板会返回 `LayerId`，可用它主动关闭面板。
+
+## 在面板内关闭
+
+如果需要在操作完成后关闭面板，请用接收上下文的工厂。
+点击外部或收到平台取消请求时，框架会遵循 `BottomSheetOptions` 中的设置。
+
+## 主题与环境
+
+`BottomSheetStyle` 控制遮罩、面板背景、顶部圆角、阴影、拖动手柄尺寸、最大宽度和进出动画。内容继承 `UseBottomSheet()` 捕获的环境。
+
+## API
+
+- `UseBottomSheet() -> BottomSheetHandle`
+- `Show(ViewFactory, BottomSheetOptions = {})`
+- `Show(BottomSheetFactory, BottomSheetOptions = {})` 及绑定参数的模板重载
+- `Dismiss(LayerId)`
+- `BottomSheetContext::Id()` 和 `Dismiss()`
+- `BottomSheetOptions` 和 `BottomSheetStyle`
+
+需要居中显示时，请使用 [Dialog](../dialog/)。
+
+## 面板尺寸与关闭方式
+
+底部面板没有预设的标题、正文和按钮区。请在工厂中安排内边距、滚动和操作区。`sheets.Show(ShareContent, document)` 这类调用会按值保存可复制的参数。如果工厂接收 `BottomSheetContext`，应将它放在绑定参数之前。
+
+默认允许点击外部或取消来关闭面板。提供 `on_dismiss_request` 后，由应用处理请求。主动调用 `Dismiss(id)` 或 `context.Dismiss()` 会返回布尔值，即使图层已失效或正在退出也可安全调用。它们不会把请求回调当作完成通知。面板没有 `BottomSheetHandle::Update` 重载，需要实时更新时请在内容中读取状态。
+
+## `BottomSheetStyle` 字段
+
+`scrim` 定义遮罩，`surface` 定义面板外观（`SurfaceStyle` 包含背景、边框、`corner_radii`、阴影和可选的背景滤镜）。`maximum_width` 限制大窗口中的宽度。`drag_handle`、`drag_handle_size` 和 `drag_handle_padding` 设置手柄的颜色、尺寸和内边距，透明色可隐藏手柄。`hidden_opacity` 设置隐藏端的不透明度（`1.0F` 让面板滑动时保持不透明）。`enter`、`exit` 和可选的 `settle_motion`（拖动后未关闭时的回弹）分别接受独立的 `AnimationSpec`。可选的 `scrim_motion`（`ScrimMotion`）单独控制遮罩的淡入淡出。
+
+拖动手柄不代表构造函数支持多档停靠、嵌套滚动交接或常驻侧栏。响应式侧栏请使用 [DrawerLayout](/zh-cn/docs/components/drawer-layout/)。

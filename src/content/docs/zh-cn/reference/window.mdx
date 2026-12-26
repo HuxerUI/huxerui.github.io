@@ -1,0 +1,78 @@
+---
+title: 窗口 API
+description: 窗口配置、安全区、系统栏、自定义标题栏与窗口操作
+sidebar:
+  order: 15
+---
+
+声明于 `<huxerui/window.h>`
+
+## 配置枚举
+
+- `WindowContentMode`：`SafeArea`、`EdgeToEdge`
+- `KeyboardAvoidance` 可选 `Resize`（使用平台根据键盘调整后的视口）或 `Overlay`（保持布局视口，由各视图自行避让键盘）
+- `WindowChromeMode`：`System`、`Custom`、`None`
+- `WindowLifecycleState` 包括 `Active`、`Inactive` 和 `Background`，只描述当前窗口的状态，独立于应用的整体状态。
+- `WindowCommand`：`Show`、`Hide`、`Activate`、`Minimize`、`Maximize`、`Restore`、`ToggleMaximize`、`Close`
+- `SystemBarContentBrightness`：`Automatic`、`Light`、`Dark`
+
+## 选项与尺寸
+
+- `WindowOptions` 设置标题、初始尺寸、可选的最小客户区尺寸、内容模式、窗口装饰模式、首选标题栏高度、窗口控制按钮标签、桌面浮窗选项和 `keyboard_avoidance`（默认为 `KeyboardAvoidance::Resize`）
+- `WindowCaptionLabels` 提供最小化、最大化或还原、关闭按钮的本地化标签。
+- `WindowMetrics` 包含逻辑视口、剩余安全区边距、可选的标题栏信息和 `keyboard_bounds`。键盘遮挡区域由平台按完整窗口坐标提供，坐标以 `Resize` 缩小视口之前为准。
+- `WindowTitleBarMetrics` 提供高度、左右两侧为窗口控制按钮预留的实际宽度，以及当前是否已最大化。
+- `DisplayInfo` 包含稳定的显示器标识 `id`、便于辨认的名称 `name`、桌面逻辑坐标下的 `bounds` 和 `work_area`（类型为 `Rect`）、正数缩放系数 `scale_factor` 和主显示器标志 `is_primary`。
+
+## 修饰符
+
+- `SystemBarsAppearance` 设置状态栏和导航栏的背景与内容明暗，提供 `Default()` 和 `Descriptor()`。
+- `SafeAreaPadding` 用布尔值分别控制四条边，提供 `Descriptor()`。选中的边只应用祖先尚未处理的安全区边距。
+- `AvoidKeyboard` 在 `KeyboardAvoidance::Overlay` 模式下将被软键盘遮挡的视图移到键盘上方。可用 `gap` 指定间距，单位为逻辑单位，取值为有限非负数。避让只调整显示位置和命中测试，测量、布局位置和祖先裁剪范围保持不变。
+- `WindowDragRegion` 在自定义标题栏中标记可拖动窗口的区域。
+
+## 标题栏与窗口命令
+
+`WindowTitleBar` 是支持可变参数和子视图集合的 `Layout`。它会标记拖动区域、沿交叉轴居中排列子视图，并为标准窗口按钮预留位置。通过 `UseWindow() -> WindowHandle` 取得窗口句柄后，可调用 `Show`、`Hide`、`Activate`、`Minimize`、`Maximize`、`Restore`、`ToggleMaximize` 和 `Close`。
+
+## 运行时窗口位置与显示器状态
+
+桌面窗口通过 `WindowHandle` 提供下列查询和修改方法。组合时读取状态会让当前作用域订阅变化：
+
+- 用 `Title()`、`IsMaximized()`、`IsMinimized()`、`ClientSize()` 和 `Position()` 查询窗口属性。位置类型为 `std::optional<Point>`，表示窗口外框左上角的桌面逻辑坐标。Linux GTK 4、移动端或 Web 等不支持定位的平台返回 `std::nullopt`。`CurrentDisplay()` 返回 `std::optional<DisplayInfo>`。用 `ApplicationHandle::Displays()` 观察所有已连接的显示器。
+- 下列方法均返回 `bool`，表示平台是否接受请求。可调用 `SetTitle(std::string)`、`SetClientSize(Size)`、`SetMinimumSize(std::optional<Size>)`、`SetMaximumSize(std::optional<Size>)`（GTK 4 不支持）、`SetResizable(bool)`、`SetPosition(Point)` 和 `Center()`。
+
+传给 `SetTitle` 的字符串含无效 UTF-8 或内嵌空字符、尺寸非有限或不大于零、位置包含非有限数值时，都会抛出 `std::invalid_argument`。请求与最大化或全屏状态冲突、窗口已关闭或平台不支持时返回 `false`。
+
+## 生命周期与键盘请求
+
+WindowHandle::IsOpen 观察原窗口是否仍然打开。隐藏或最小化的窗口仍处于打开状态。句柄失效后不会关联到新窗口。LifecycleState 和 OnLifecycleChanged 只观察对应窗口。监听器的生命周期与组合绑定，注册时不会重放当前状态。
+
+ShowKeyboard 请求为当前获得焦点的编辑器显示软键盘。HideKeyboard 收起键盘，保留焦点、选区和编辑会话。两者都在应用线程调用，是否执行取决于平台。通过 TextInputConfiguration::keyboard_policy 选择 SoftwareKeyboardPolicy::Automatic 或 Manual。`KeyboardBounds()` 返回窗口逻辑坐标下的键盘遮挡区域，在组合期间读取会订阅变化。键盘隐藏、窗口已分离或无法获取时返回 `std::nullopt`。在 `Resize` 模式下，遮挡矩形可能位于缩小后的布局视口之外。
+
+## 窗口快照与子树位图
+
+- `SnapshotAsync()` 在应用线程按显示器像素密度截取最近提交的客户区画面，返回 `Task<Result<Bitmap, SnapshotError>>`。快照包含与客户区重叠的 HuxerUI 弹出层，不含系统窗口装饰。重载可接收窗口逻辑坐标下的 `Rect` 或已挂载视图的 `ViewHandle` 来限定截图范围。
+- `RenderViewBitmap(const ViewHandle& view, float scale = 1.0F)` 在子树自己的坐标系中，将当前窗口已提交的一棵子树同步绘制在透明背景上，排除覆盖其上的弹出层。请在应用线程调用，避开组合和帧构建过程。
+
+要在没有挂载视图的情况下生成独立图像，可以[使用绘制回调生成位图](/zh-cn/docs/reference/bitmap/#用绘制回调生成位图)。
+
+目标缺失、已分离或属于其他窗口时，两种截图接口都返回 `SnapshotError::Unavailable`。遇到平台无法重现的内容，例如嵌入的 `PlatformView` 或实时纹理，会返回 `SnapshotError::UnsupportedContent`。
+
+桌面端在 SupportsMultipleWindows 返回支持时，可用 UseApplication().OpenWindow 创建窗口。iOS 和 iPadOS 使用异步场景接口。UseWindow 需要当前窗口的上下文。仅绑定到应用的回调没有默认窗口。参见[应用与窗口的所有权](/zh-cn/docs/guides/application-and-windows/)。
+
+## 平台支持与限制
+
+平台外壳在创建窗口时读取 WindowOptions。桌面选项包括 `transparent_background`、`always_on_top`、`activatable`、`pointer_pass_through` 和 `resizable`。请先用 `ApplicationHandle::WindowSupport()` 查询支持情况。`WindowCapabilities::non_activating` 对应 `activatable = false`。不受支持的选项可能导致 `OpenWindow()` 失败。
+
+`IsFullscreen()` 观察平台已确认的全屏状态。用 `SetFullscreen(bool)` 在应用线程请求切换全屏。平台可能异步完成或拒绝请求。在 Web 上，需直接响应用户操作来请求进入全屏。`SetAlwaysOnTop(bool)` 和 `SetPointerPassThrough(bool)` 可在窗口运行期间修改平台支持的桌面选项，返回值表示平台是否接受请求。
+
+接入平台功能时，如需访问实际的窗口对象，使用[平台句柄 API](/zh-cn/docs/reference/platform-specific/#借用平台窗口)。
+`WindowMetrics` 提供由平台上报的可观察几何信息，单位为逻辑单位。
+`SafeAreaPadding` 只处理选定边上尚未由祖先处理的安全区边距。嵌套使用时，同一段边距只会计入一次。
+
+`WindowContentMode::SafeArea` 让根视图避开系统保留区域，`EdgeToEdge` 允许在系统界面后方绘制。
+`WindowChromeMode::Custom` 要求应用提供标题栏内容，适用于支持自定义窗口装饰的桌面平台。
+窗口命令由平台决定是否执行。嵌入式宿主或缺少对应操作的平台可能忽略请求。
+
+用 `OnCloseRequest(handler, dependencies...)` 和 `OnMinimizeRequest(...)` 注册随作用域生效的处理函数。返回 true 表示已处理，返回 false 则执行平台默认操作。可用于确认未保存的工作，或在系统托盘可用时将窗口收起到托盘。窗口状态仍应从窗口句柄读取。

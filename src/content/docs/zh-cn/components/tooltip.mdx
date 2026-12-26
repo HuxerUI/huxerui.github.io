@@ -1,0 +1,35 @@
+---
+title: Tooltip
+description: 为视图添加跟随主题的简短提示
+---
+
+`Tooltip` 是保留在节点上的修饰符，在悬停、聚焦或长按时显示简短说明。
+
+## 添加补充说明
+
+```cpp fragment
+IconButton(images::refresh, "Refresh")
+    .With(Tooltip("Refresh messages"))
+```
+
+消息接受 `StringVariant`。显示时机、位置、视口边距、容器外观、排版和触摸后的显示时长由 `TooltipStyle` 决定。触发控件仍需提供无障碍名称。
+
+提示文字宜简短，不包含交互操作。
+需要聚焦、点击或在浮层内导航时请用 Popup。
+
+## API
+
+- `Tooltip(StringVariant message)`
+- `Tooltip::Descriptor()` 供框架在更新节点时匹配并复用修饰符
+- `TooltipStyle` 控制外观和交互时序
+- 定位使用 `AnchorPlacement`、`AnchorSide` 和 `AnchorAlignment`
+
+交互式浮层见 [Popup](../popup/)。
+
+## `TooltipStyle` 字段与时序
+
+`surface`（`SurfaceStyle` 包含背景、边框、`corner_radii`、阴影和可选背景滤镜）、`text_style` 和 `padding` 设置提示外观。`minimum_height` 与 `maximum_width` 限制尺寸。`placement`、`gap` 和 `viewport_margin` 设置相对锚点的首选位置，最终位置仍在视口内。
+
+以下时间均以秒为单位。`hover_delay` 是悬停后显示前的延迟，`exit_delay` 是退出前的延迟，`long_press_delay` 是长按触发的等待时间，`touch_show_duration` 指定触摸后显示多久。直接修改继承的 TooltipStyle 即可，无需给每个触发控件添加计时器。提示随控件一起释放，不提供独立的 LayerId 或关闭按钮。
+
+公开字段 `message` 保存 StringVariant 声明。`Descriptor()` 供框架接入修饰符，显示提示时无需手动调用。提示隐藏时，触发控件也应保留稳定的无障碍标签。

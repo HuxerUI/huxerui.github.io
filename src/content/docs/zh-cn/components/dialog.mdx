@@ -1,0 +1,126 @@
+---
+title: Dialog
+description: 在应用视图树上方显示提示框或自定义模态内容
+---
+
+通过 `UseDialog()` 主动打开提示框或自定义对话框。
+
+## 显示标准提示框
+
+```cpp fragment
+auto dialog = UseDialog();
+
+Button("Delete").OnClick([dialog] {
+  dialog.Show(
+      "Delete item?",
+      "This action cannot be undone.",
+      "Delete",
+      "Cancel",
+      DeleteItem
+  );
+})
+```
+
+提示框重载接受标题、消息、确认操作、可选的取消操作及回调。回调为空时默认关闭。自定义内容可传入 `ViewFactory`，也可用接收 `DialogContext` 的工厂，通过上下文获取图层 ID 并调用 `Dismiss()`。
+
+## 显示自定义内容
+
+内容独立时使用 `ViewFactory`。如果内部操作需要调用 `DialogContext::Dismiss()`，请用 `DialogFactory`。
+工厂在 `UseDialog()` 捕获的环境中执行组合，继承发起调用的子树的主题和资源上下文。
+
+## 控制关闭与更新
+
+`DialogOptions` 控制点击外部和取消时的行为，也可接管关闭请求。`Update` 可替换已有图层的自定义内容。`DialogStyle` 决定遮罩、容器、排版、操作区布局、位置、尺寸、交互反馈和动画，因此同一提示框在 Huxer Design 和 Material 下可以有不同外观。
+
+若由视图树控制可见性，请使用声明式 `Dialog` 修饰符。
+
+## 主题与无障碍
+
+对话框提供模态 `Dialog` 语义节点，暂时将背景应用内容移出无障碍导航。
+仅当取消策略允许时才提供无障碍关闭操作，标准操作仍为普通语义按钮。
+
+## API
+
+- `UseDialog() -> DialogHandle`
+- `Show(title, message, positive = {}, on_positive_click = {}, options = {})`
+- `Show(title, message, positive, negative, positive_callback = {}, negative_callback = {}, options = {})`
+- `Show(ViewFactory, options)`、`Show(DialogFactory, options)` 及其绑定参数的模板重载
+- `Update(LayerId, factory)` 和 `Dismiss(LayerId)`
+- `DialogContext::Id()` 和 `Dismiss()`
+- `DialogOptions`、`DialogStyle`、`DialogFactory` 和声明式 `Dialog`
+
+底部弹出的模态内容请参见 [BottomSheet](../bottom-sheet/)。
+
+## 标准操作先关闭再回调
+
+标准提示框**先关闭图层，再调用非空回调**。提供回调不能阻止关闭，返回值也不能用来表示校验结果。标题和消息不能为空，省略确认文字时使用内置本地化标签。双操作重载要求先传入确认和取消标签，再传入回调。
+
+用户作出选择即可结束时适合标准提示框。若需先校验或等待保存成功，请使用自定义内容，在合适时机调用 `DialogContext::Dismiss()`。按值捕获上下文，避免引用工厂的局部变量。
+
+```cpp compile="dialog-draft"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View EditName(DialogContext dialog, State<std::string> name, ViewHandle editor) {
+  const std::string initial = name;
+  auto draft = UseState(TextEditingValue::FromText(initial));
+  return Column {
+    Text("Rename", TextRole::Title),
+    TextField(draft)
+        .Label("Name")
+        .OnChanged([draft](const TextEditingValue& next) { draft = next; })
+        .With(editor),
+    Row {
+      Button("Cancel").OnClick([dialog] { dialog.Dismiss(); }),
+      Button("Save")
+          .OnClick([dialog, draft, name] {
+            name = draft->text;
+            dialog.Dismiss();
+          })
+          .With(Enabled(!draft->text.empty())),
+    }.With(Spacing(8.0F)),
+  }.With(Padding(24.0F), Spacing(12.0F));
+}
+
+[[huxerui::composable]]
+View RenameAction(State<std::string> name) {
+  auto dialog = UseDialog();
+  auto editor = UseViewHandle();
+  return Button("Rename").OnClick([dialog, name, editor] {
+    dialog.Show([name, editor](DialogContext context) {
+      return EditName(context, name, editor);
+    }, {.initial_focus = editor});
+  });
+}
+```
+
+草稿属于对话框的组合，取消不会改变原文档。工厂按值捕获应用状态和编辑器的焦点目标。
+
+`DialogOptions::initial_focus` 只在对话框首次获得焦点时尝试一次。目标可在新内容中绑定，如示例中的编辑器。目标不可用或不能获得焦点时，框架选择首个符合条件的控件。更新内容不会重新请求初始焦点，关闭时按模态栈恢复焦点。
+
+## 关闭策略与主动关闭
+
+命令式 `DialogOptions` 的 `dismiss_on_outside_press` 和 `dismiss_on_cancel` 默认为 true。提供 `on_dismiss_request` 后，由回调接管这两类请求。主动调用 `Dismiss(id)` 和执行标准操作都会跳过这个回调。
+
+声明式 `Dialog` 的两项策略默认均为 false。启用任一项时请提供 `on_dismiss_request`，并更新受控的 `visible` 值，否则声明仍会要求保持打开。内容使用无参数的 ViewFactory，不接收 DialogContext。
+
+`Update(id, factory)` 替换内容并保留图层身份和选项。图层失效时 `Update` 和 `Dismiss` 返回 false，无需捕获异常重试。关闭后图层可能保留到退出动画结束，期间不再接受交互。
+
+## `DialogStyle` 参考
+
+| 字段 | 用途 |
+| --- | --- |
+| `scrim`、`surface` | 模态遮罩色与对话框容器的 `SurfaceStyle`（`background`、`border`、`corner_radii`、`shadow`、`backdrop`） |
+| `minimum_width`、`maximum_width`、`viewport_margin`、`placement` | 宽度限制和安全视口内的定位 |
+| `title_style`、`message_style`、`content_padding`、`content_spacing`、`content_alignment` | 标准提示框的文字布局 |
+| `positive_action_style`、`negative_action_style` | 标准操作的排版和前景色 |
+| `positive_action_background`、`positive_action_shadow`、`negative_action_background`、`negative_action_border` | 按钮填充、可选的确认按钮阴影与取消按钮描边 |
+| `positive_action_indication`、`negative_action_indication` | 标准操作的交互反馈 |
+| `action_padding`、`minimum_action_height`、`action_corner_radii` | 标准操作的尺寸与形状 |
+| `action_layout`、`action_alignment`、`action_spacing` | 操作区的横向或纵向排列、对齐与间距 |
+| `action_separator_color`、`action_separator_thickness` | 标准操作的分隔线，厚度为零时隐藏 |
+| `motion`、`scrim_motion` | 可选的 `PresentationMotion`（`std::nullopt` 表示关闭转场）和独立的 `ScrimMotion` |
+
+自定义内容自行控制布局和子视图样式。标准标题和操作区的设置不影响自定义视图树。若只想替换继承主题的个别字段，参见[覆盖主题样式](/zh-cn/docs/reference/theme/#单独修改某种组件的样式)。

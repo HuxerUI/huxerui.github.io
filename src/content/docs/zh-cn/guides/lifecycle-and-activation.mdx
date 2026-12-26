@@ -1,6 +1,6 @@
 ---
 title: 生命周期与激活
-description: 管理组件副作用、统一处理应用激活输入，并观察应用与窗口的前后台状态。
+description: 管理组件副作用、统一处理应用激活输入，并观察应用与窗口的前后台状态
 ---
 
 `Lifecycle` 负责单个组合作用域内的副作用；应用钩子负责激活事件与应用级生命周期策略，即便所有窗口都已关闭也依然生效。在呈现界面之前，先将外部输入转换为应用持有的文档模型或强类型路由。
@@ -68,7 +68,7 @@ View App() {
 const Application application{App, {.application_hooks = {InstallActivation}}};
 ```
 
-`ApplicationActivation` 是包含 `LaunchActivation`、`UrlActivation`、`FileActivation` 与 `NotificationActivation` 的变体。冷启动时的 URL / 文件载荷位于 `StartupActivation`，运行期间的新请求进入 `OnActivation` 回调；本地通知点击无论是否冷启动进程都会进入 `OnActivation`。不要在窗口每次重新组合时重复消费同一份启动载荷。
+`ApplicationActivation` 是包含 `LaunchActivation`、`UrlActivation`、`FileActivation` 与 `NotificationActivation` 的变体。冷启动时的 URL / 文件载荷位于 `StartupActivation`，运行期间的新请求进入 `OnActivation` 回调；本地通知点击无论是否冷启动进程都会进入 `OnActivation`。不要在窗口重组时重复处理同一个启动请求。
 
 应用仅有一个激活处理器，由应用策略负责分发、去重以及决定目标窗口。请显式检查变体分支，切勿将外部 URI、显示文件名或通知载荷直接视为已授权指令。
 
@@ -164,10 +164,10 @@ window.OnLifecycleChanged([](WindowLifecycleState state) {
 
 | 平台 | 应用负责的原生配置 |
 | --- | --- |
-| Windows | URL 协议或文件关联，以及本地通知身份。`RegisterUrlScheme` 与 `RegisterLocalNotifications` 是在入口显式调用的 API。 |
-| Android | 应用壳中的 Intent Filter、MIME 类型、Activity 导出规则与 URI 授权。 |
-| iOS / macOS | URL/文档类型声明以及平台文件访问规则。 |
-| Web | `BrowserNavigationStack` 负责地址与历史路由；Web 宿主负责激活与页面可见性事件投递。 |
+| Windows | URL 协议或文件关联，以及本地通知身份。`RegisterUrlScheme` 与 `RegisterLocalNotifications` 是在入口显式调用的 API |
+| Android | 应用壳中的 Intent Filter、MIME 类型、Activity 导出规则与 URI 授权 |
+| iOS / macOS | URL/文档类型声明以及平台文件访问规则 |
+| Web | `BrowserNavigationStack` 负责地址与历史路由；Web 宿主负责激活与页面可见性事件投递 |
 
 应用层回调不会自动向操作系统注册文件关联或 URL Scheme。在测试外部唤起前，请先查阅对应[平台指南](/zh-cn/docs/platforms/)与[本地通知](/zh-cn/docs/guides/local-notifications/)。
 
@@ -175,4 +175,4 @@ window.OnLifecycleChanged([](WindowLifecycleState state) {
 
 捕获 `ApplicationHandle` 与任务作用域，在对应功能的用户操作中请求具体权限，并补充所需的平台声明。权限请求与跳转系统设置会绑定原发起窗口的展示端点，端点失效时返回不可用。
 
-从系统设置返回后应重新检查授权状态。详见[权限请求示例](/zh-cn/docs/reference/app/#permission-requests)与[应用与窗口](/zh-cn/docs/guides/application-and-windows/)。
+从系统设置返回后应重新检查授权状态。详见[权限请求示例](/zh-cn/docs/reference/app/#权限请求)与[应用与窗口](/zh-cn/docs/guides/application-and-windows/)。

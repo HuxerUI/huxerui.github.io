@@ -1,0 +1,34 @@
+---
+title: Spacer
+description: 在同级视图之间填充弹性空间
+sidebar:
+  order: 14
+---
+
+`Spacer` 是空白布局组件，可将两侧的视图推开。
+
+```cpp fragment
+Row {
+  Text("Document"),
+  Spacer(),
+  Button("Save"),
+}.With(CrossAlign(CrossAxisAlignment::Center))
+```
+
+在 `Row` 中占用剩余宽度，在 `Column` 中占用剩余高度。
+如果弹性区域还需绘制内容或提供语义，请给普通视图添加 `Grow(factor)`。
+
+`Spacer` 没有内容、事件或无障碍语义。
+
+## API
+
+- 构造函数为 `Spacer()`
+- 用 `Frame` 设置固定或最小间距，用 `Grow` 显式指定分配比例
+
+弹性空间与对齐规则参见 [Row](../row/) 和 [Column](../column/)。
+
+## 弹性留白与固定间距
+
+唯一的构造函数是 `Spacer()`，位于 `huxerui` 命名空间，声明于 `<huxerui/view.h>`。组件没有样式、值或事件。在主轴受限的 Row 或 Column 中，它占用剩余空间。没有剩余空间时不会额外撑开固定间距。
+
+需要统一的同级间距时，请给父级设置 `Spacing`。只有特定空白区域需要最小或固定尺寸时才给 Spacer 加 Frame。滚动主轴没有上界时，用内边距或间距安排内容，Spacer 无法将页脚推到屏幕边缘。

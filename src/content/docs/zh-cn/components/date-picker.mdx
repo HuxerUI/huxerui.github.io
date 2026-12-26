@@ -1,0 +1,57 @@
+---
+title: DatePicker
+description: 选择日历日期，设置包含端点的范围并排除特定日期
+---
+
+`DatePicker` 声明于 `<huxerui/view.h>`，编辑 `std::chrono::year_month_day` 类型的日历日期，不处理时间戳或时区转换。
+
+```cpp compile="date-picker-controlled"
+#include <huxerui/huxerui.h>
+
+#include <chrono>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View DeliveryDate() {
+  using namespace std::chrono;
+  auto date = UseState(year{2026} / September / 7);
+  return DatePicker(date)
+      .Label("Delivery date")
+      .Range(year{2026} / January / 1, year{2026} / December / 31)
+      .OnChanged([date](year_month_day next) { date = next; });
+}
+```
+
+## 约束与事件
+
+传入日期或 `State<year_month_day>`。日期必须有效，且位于闭区间内。使用 `.Range(minimum, maximum)`、`.Minimum(date)` 或 `.Maximum(date)` 设置范围。无效日期或互相冲突的边界属于调用错误。
+
+`.DisabledDates(predicate)` 可禁选节假日等特定日期。已选日期后来变为不可用时，组件不会改写原值，由应用决定如何处理。
+
+`.OnChanged(handler)` 报告新日期，写回后日历才会更新选中项。业务校验结果可通过 `.Validation(result)` 单独展示，与日期是否可选相互独立。
+
+## 区域设置与主题
+
+`.Label(StringVariant)` 接受字面量或资源。区域设置决定日期的显示方式，`DatePickerStyle` 控制日历外观。自定义显示格式无需改变日期类型。
+
+选择一天中的时间请用 [TimePicker](/zh-cn/docs/components/time-picker/)。安排日程时，由应用显式合并日期和时间。
+
+## 内嵌日历与弹出日历
+
+DatePicker 默认嵌入布局。需要点击后打开时，可放进 Dialog 或 BottomSheet。若有“取消”和“应用”按钮，在浮层作用域中编辑草稿，只在应用时保存。直接回写 OnChanged 则每次选择都会立即生效。
+
+`Range`、`Minimum` 和 `Maximum` 接受有效的 `year_month_day`，两端均可选。`DisabledDates` 接收 `bool(year_month_day)`，返回 true 表示不可选。日历格会同步调用该谓词，计算应尽量简单。可将远程可用日期存入 State，重组时读取快照。
+
+## `DatePickerStyle` 字段
+
+| 字段 | 作用 |
+| --- | --- |
+| `background`、`border`、`corner_radii`、`padding` | 日历整体外观 |
+| `foreground`、`secondary_foreground`、`disabled_foreground` | 主要、辅助和禁用文字 |
+| `selected_background`、`selected_foreground`、`hover_background`、`selection_corner_radius` | 日期状态样式 |
+| `title_style`、`weekday_style`、`day_style`、`label_style` | 日历各部分的文字排版 |
+| `cell_size`、`column_spacing`、`row_spacing`、`header_height` | 日历网格尺寸与间距 |
+| `label_spacing`、`validation_error`、`validation_text_style`、`validation_spacing` | 外部标签和错误信息布局 |
+
+主题不改变日期类型或可用性规则。请为七列日期留足空间，缩窄 Frame 不会切换为紧凑月视图。

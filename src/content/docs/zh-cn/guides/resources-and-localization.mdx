@@ -1,6 +1,6 @@
 ---
 title: 资源与本地化
-description: 打包强类型字符串、位图、矢量与原始数据，并自动按语言区域和屏幕密度解析。
+description: 打包强类型字符串、位图、矢量与原始数据，并自动按语言区域和屏幕密度解析
 ---
 
 应用资源统一放在工程的 `resources/` 目录下。
@@ -87,7 +87,7 @@ dialog.Show(
 仅当代码确实需要解析后的 `ImageAsset`（例如在自定义 `Canvas` 绘制回调中）时，再调用 `UseImage(resource)`。
 
 SVG 文件会被编译为平台无关的 `VectorAsset` 数据，无需倍率后缀。
-常规展示直接使用 `Image(vector_resource)`，仅当 API 显式要求矢量资产对象时调用 `UseVectorImage(resource)`。
+常规展示直接使用 `Image(vector_resource)`，仅当 API 显式要求矢量资源对象时调用 `UseVectorImage(resource)`。
 
 ## 读取原始数据
 
@@ -105,12 +105,12 @@ std::string json = defaults.ReadString();
 ## 响应语言与屏幕变化
 
 语言区域或屏幕缩放变化时，平台适配层会更新运行时的 `ResourceConfiguration`。
-组合阶段读取该环境值后，已订阅作用域会在生效配置变化时自动重新组合。
+在组合期间读取该环境值，当前作用域就会订阅它。生效配置变化后，框架会自动重组该作用域。
 
 应用代码应始终通过强类型资源 ID 访问资源，不要自行拼接或探测平台资源目录。
 桌面应用包、Android assets、iOS bundle 与 Web 静态产物共用同一套资源包契约。
 
-详见 [Image](/zh-cn/docs/components/image/)、[Text](/zh-cn/docs/components/text/) 与 [Resource API](/zh-cn/docs/reference/resource/)。
+详见 [Image](/zh-cn/docs/components/image/)、[Text](/zh-cn/docs/components/text/) 与 [Resource API](/zh-cn/docs/reference/resource/)
 
 ## 在组合之外解析资源
 

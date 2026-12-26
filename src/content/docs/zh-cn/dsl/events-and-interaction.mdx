@@ -1,6 +1,6 @@
 ---
 title: 事件与交互
-description: 绑定强类型组件事件、观察底层输入以及从可复用组件发出自定义事件。
+description: 绑定强类型组件事件、观察底层输入以及从可复用组件发出自定义事件
 sidebar:
   order: 3
 ---
@@ -134,8 +134,8 @@ View SearchForm() {
 }
 ```
 
-同一个 `ViewHandle` 还可用于锚定 [Popup](/zh-cn/docs/components/popup/) 或指定[场景转场起点](/zh-cn/docs/guides/animation/#运行场景转场)。生命周期与聚焦资格细则见 [Mounted view handles](/zh-cn/docs/reference/modifier/#mounted-view-handles)。
+同一个 `ViewHandle` 还可用于锚定 [Popup](/zh-cn/docs/components/popup/) 或指定[场景转场起点](/zh-cn/docs/guides/animation/#运行场景转场)。生命周期与聚焦资格细则见 [Mounted view handles](/zh-cn/docs/reference/modifier/#已挂载视图的句柄)。
 
-## 交互视觉反馈
+## 交互反馈
 
 悬停、聚焦、可见焦点、按压与启用状态属于运行时交互状态。主题会将其自动映射为 `Indication`、焦点环、控件颜色与过渡动画，无需为每个交互状态单独建 `State`。手势识别请优先使用[手势修饰符](/zh-cn/docs/guides/gestures/)，不要重复实现内置点击激活。

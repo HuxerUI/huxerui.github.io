@@ -1,6 +1,6 @@
 ---
 title: 无障碍支持
-description: 构建可接入各平台辅助技术的语义化界面。
+description: 构建可接入各平台辅助技术的语义化界面
 ---
 
 内置控件会自动发布角色、名称、值、状态、支持的操作、集合关系以及文本编辑信息。
@@ -61,11 +61,11 @@ Row {
 ## 扩展语义树
 
 当单个已挂载节点代表多个逻辑条目时，自定义布局与保留式扩展可通过 `SemanticBuilder` 贡献语义结构。
-`SemanticNode` 与 `SemanticFrame` 属于平台适配层边界，而非推荐的应用开发接口。
+`SemanticNode` 与 `SemanticFrame` 供平台适配器使用。应用通常只需在组件上声明语义。
 
 ## 在目标平台实测
 
 请使用各目标平台的辅助技术实际测试标签、焦点顺序、状态播报、操作触发、模态隔离、文本编辑和滚动体验。
 即便共享语义树本身正确，最终效果仍依赖平台适配层对各类角色与操作的桥接支持。
 
-详见 [Semantics API](/zh-cn/docs/reference/semantics/) 与对应[平台指南](/zh-cn/docs/platforms/)。
+详见 [Semantics API](/zh-cn/docs/reference/semantics/) 与对应[平台指南](/zh-cn/docs/platforms/)

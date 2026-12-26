@@ -1,0 +1,59 @@
+---
+title: DrawerLayout
+description: 协调主内容与可选的起始侧和结束侧抽屉
+---
+
+`DrawerLayout` 决定主内容和逻辑起始侧、结束侧抽屉的相对位置。
+
+## 组合两侧抽屉
+
+```cpp fragment
+DrawerLayout(
+    Content(),
+    StartDrawer(Destinations()).Open(start_open).OnOpenChanged([start_open](bool value) {
+      start_open = value;
+    }),
+    EndDrawer(Tools()).Open(end_open).OnOpenChanged([end_open](bool value) {
+      end_open = value;
+    })
+)
+```
+
+可只传入主内容，也可添加一侧或两侧抽屉。`DrawerLayout` 根据可用宽度与 `DrawerStyle` 选择布局。空间充足时内嵌显示，空间不足时以带遮罩的模态方式显示。应用控制抽屉的打开状态。
+
+## 根据空间调整位置
+
+用逻辑起始侧和结束侧表示方位，避免写死左右。可用 `TopAppBar` 中的按钮更新状态，工具栏与抽屉无需自动绑定。
+
+## 保留子视图语义
+
+`DrawerLayout` 保留子视图原有语义。
+导航可用 `NavigationPane` 等控件。自定义内容需提供自己的标签和角色。模态抽屉打开时会阻止背景交互。
+
+## API
+
+- `DrawerLayout(View content)`
+- `DrawerLayout(View content, StartDrawer start)`
+- `DrawerLayout(View content, EndDrawer end)`
+- `DrawerLayout(View content, StartDrawer start, EndDrawer end)`
+- `DrawerStyle` 和 `DrawerMotion` 配置响应式布局与动画
+
+典型抽屉内容参见 [NavigationPane](../navigation-pane/)。
+
+## 响应式布局与受控的模态状态
+
+| 视口等级 | 起始侧首选布局 | 结束侧首选布局 |
+| --- | --- | --- |
+| Compact | 模态 | 模态 |
+| Medium | 内嵌 | 模态 |
+| Expanded | 内嵌 | 内嵌 |
+
+实际布局宽度可能改变这些选择。内嵌抽屉先从 `preferred_width` 收缩到 `minimum_width`，同时为主内容保留 `minimum_content_width`。两侧仍放不下时，结束侧先切换为模态。这样即使大窗口中的嵌套布局很窄，主内容也有可用空间。
+
+内嵌抽屉自动显示，`.Open(...)` 只控制**模态**抽屉。调整窗口大小时无需将两个值都改为 true，请保留它们供切回模态时使用。外部手势或取消请求引起的变化需要通过 `OnOpenChanged` 写回。
+
+## `DrawerStyle` 参考
+
+`surface`（`SurfaceStyle`）配置背景、可选背景滤镜、边框和阴影。`scrim` 和 `corner_radius` 只用于模态展示，内嵌抽屉保持直角。`preferred_width`、`minimum_width` 和 `minimum_content_width` 决定宽度分配。`modal_content_reveal` 指定模态抽屉旁露出的主内容宽度，`edge_drag_width` 定义边缘手势区域。可选的 `motion` 包含独立的 `DrawerMotion::open`、`close` 和可选的 `scrim_motion`。
+
+切换布局时内容仍在应用树中。请保持抽屉声明稳定，只更新输入，无需在另一个 Dialog 中再建一份相同的导航面板。

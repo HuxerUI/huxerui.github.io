@@ -1,0 +1,90 @@
+---
+title: NavigationStack
+description: 管理页面栈、保留页面状态并用强类型路由记录历史
+---
+
+`NavigationStack` 显示根页面和入栈的目标页，保留被覆盖的页面，支持入栈和出栈转场。
+
+## 用工厂打开本地页面
+
+```cpp fragment
+[[huxerui::composable]]
+View HomePage() {
+  auto navigation = UseNavigation();
+  return Button("Open details").OnClick([navigation] {
+    navigation.Push(DetailsPage, 42);
+  });
+}
+
+View App() {
+  return NavigationStack(HomePage);
+}
+```
+
+`Push` 和 `Replace` 的可变参数重载可直接绑定可复制的页面参数，无需另写转发 lambda。
+
+## 为页面定义可寻址的路由
+
+页面需要序列化或支持外部访问时，使用强类型的 `NavigationPath<Route>`：
+
+```cpp fragment
+enum class Route { Details, Settings };
+
+View App() {
+  auto path = UseState(NavigationPath<Route>{});
+  return NavigationStack(HomePage, path, [](Route route) -> View {
+    switch (route) {
+    case Route::Details: return DetailsPage();
+    case Route::Settings: return SettingsPage();
+    }
+    return Text("Unknown route");
+  });
+}
+```
+
+路由值只保存稳定的目标标识和参数。`View` 对象由页面栈管理。
+
+## 查找嵌套导航栈与根导航栈
+
+`NavigationController` 提供 `Push`、`Pop`、`Replace`、`CanPop` 和 `Depth`。`RouteNavigationController<Route>` 增加 `SetPath`，并以强类型路由修改路径。在嵌套导航中可用 `UseRootNavigation()` 找到最外层的兼容栈。路由值须可复制、可比较相等性。
+
+## 保留页面状态与设置转场
+
+被覆盖页面的局部状态会保留。`NavigationStyle` 提供默认动画，页面根视图的 PageTransition 可指定入栈、出栈和替换时的效果与时序。
+
+页面语义由子视图声明，框架不会从路由值推导标签。
+为打开和返回操作提供清晰的控件标签。路由标识与界面文字分开保存。
+
+## API
+
+- `NavigationStack(root_factory)` 及其绑定参数的重载
+- `NavigationStack(root_factory, State<NavigationPath<Route>>, resolver)`
+- 工厂栈使用 `UseNavigation()` 或 `UseRootNavigation()`
+- 路由栈使用 `UseNavigation<Route>()` 或 `UseRootNavigation<Route>()`
+- `NavigationPath<Route>` 提供 `Empty`、`Size`、`Routes` 和相等比较
+- `NavigationController`：`Push`、`Pop`、`Replace`、`CanPop`、`Depth`
+- `RouteNavigationController<Route>`：`Push`、`Pop`、`Replace`、`SetPath`、`CanPop`、`Depth`
+
+浏览器 URL 接入参见[导航与路由](../../guides/navigation-and-routing/)。
+
+## 控制器操作与路由身份
+
+| 操作 | 工厂栈 | 强类型路由栈 |
+| --- | --- | --- |
+| `Push` | 保留页面工厂及绑定参数的副本 | 在受控路径末尾追加一个 Route 值 |
+| `Pop() -> bool` | 可返回时移除当前目标页 | 移除最后一条路由，在固定根页返回 false |
+| `Replace` | 替换当前页面工厂 | 替换最后一条路由，在固定根页抛出异常 |
+| `SetPath` | 不支持 | 替换路由序列，空路径返回固定根页 |
+| `CanPop` / `Depth` | 查询已连接的栈 | 深度包含根页，空路径的深度为 1 |
+
+框架通过路由值是否相等来匹配页面。Route 中应保存稳定的标识和参数，文件授权、控制器和可变视图另行管理。改变参与比较的参数可能让页面失去原有身份。`NavigationPath::Routes()` 返回只读 span，替换所属状态前请复制需要的值。
+
+`UseNavigation` 查找最近的兼容栈，`UseRootNavigation` 查找最外层的兼容栈。工厂和路由控制器分开查找，路由类型也须匹配。找不到兼容栈会引发逻辑错误。断开连接后，查询返回零或 false，Pop 返回 false，Push 和 Replace 需要有效连接。
+
+## 转场设置与页面任务
+
+`NavigationStyle::motion` 是可选的 `PageTransition`。`push`、`pop` 和 `replace` 各自接受 `Transition`。页面根视图的 `PageTransition` 会整体覆盖继承的设置，`PageTransition{}` 让三种操作都立即完成。入栈与替换采用进入页的配置，出栈采用离开页的配置。完整声明见[导航转场](/zh-cn/docs/guides/animation/#配置导航页面转场)。
+
+参与转场的页面中的 SharedElement 和 SharedBounds 自动跟随本次操作。为元素提供互不冲突的稳定键，提前准备好资源即可。转场期间页面内容暂停交互，返回和预测性返回的取消由容器处理。
+
+页面被覆盖后仍保留局部状态，外部生产者和任务也可能继续执行。需要暂停时请根据页面可见性显式处理。浏览器历史使用 [BrowserNavigationStack](/zh-cn/docs/reference/navigation/)，无需序列化工厂捕获的内容。

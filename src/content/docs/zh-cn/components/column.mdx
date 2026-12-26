@@ -1,0 +1,47 @@
+---
+title: Column
+description: 垂直排列子视图，设置主轴间距、对齐方式和弹性空间
+sidebar:
+  order: 40
+---
+
+`Column` 用花括号声明子视图，主轴为垂直方向。
+
+## 垂直排列
+
+```cpp fragment
+Column {
+  Text("Account", TextRole::Title),
+  TextField(name).OnChanged([name](const TextEditingValue& next) { name = next; }).Label("Display name"),
+  Button("Save").OnClick(SaveAccount),
+}.With(
+    Padding(24.0F),
+    Spacing(12.0F),
+    CrossAlign(CrossAxisAlignment::Stretch)
+)
+```
+
+`Spacing` 设置相邻子视图之间的间距。
+`MainAlign` 分配剩余高度，`CrossAlign` 控制水平方向的定位或拉伸。
+带有 `Grow(factor)` 的子视图按比例分配可用高度。
+
+## 保持子视图顺序与身份
+
+可传入单个 `View`，也可传入由 `ForEach` 生成、会被展开的 `Views` 集合。
+布局、绘制、命中测试和无障碍语义均保留声明顺序。
+
+## API
+
+- 可以写成 `Column { children... }`，或通过继承的 `Layout` 构造函数显式传入 `std::vector<View>`
+- 布局修饰符为 `Spacing`、`MainAlign`、`CrossAlign`、`Padding`、`Frame`
+- 子视图元数据为 `Grow`
+
+水平排列用 [`Row`](/zh-cn/docs/components/row/)，需要换行时用 [`Flow`](/zh-cn/docs/components/flow/)。
+
+## 约束与常见问题
+
+Column 位于 `huxerui` 命名空间，声明于 `<huxerui/view.h>`。继承的构造函数接受子视图向量或花括号中的 View 和 Views，也允许为空。容器没有专属事件或样式结构，各子控件自行读取主题。
+
+`MainAlign(Start/Center/End/SpaceBetween/SpaceAround/SpaceEvenly)` 控制垂直定位，`CrossAlign(Start/Center/End/Stretch)` 控制水平定位。只有父级提供的高度超过内容所需高度时，才有多余空间可分配。对恰好包住内容的列使用 `MainAlign(Center)`，无法让整列在窗口中居中。
+
+要固定页眉和页脚，可限制父级高度，给中间的滚动视图添加 `Grow()`。垂直 ScrollView 内的 Column 按完整内容高度测量，Spacer 没有有限的剩余高度可填充。用 `Spacing` 统一设置同级间距，用 `Padding` 设置容器内边距。

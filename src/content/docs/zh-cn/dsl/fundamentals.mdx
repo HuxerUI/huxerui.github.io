@@ -1,11 +1,11 @@
 ---
 title: DSL 基础
-description: 理解组件函数、花括号子视图、链式配置与临时 View 值模型。
+description: 理解组件函数、花括号子视图、链式配置与临时 View 值模型
 sidebar:
   order: 1
 ---
 
-HuxerUI 是一个纯 C++ 库，而非独立的标记语言。它的 DSL 由一小组普通 C++ 类型与约定构成，用于直接表达声明式界面树。
+HuxerUI 的 DSL 用普通 C++ 类型来描述界面。容器里放子视图，链式方法设置属性和事件，嵌套关系就是界面树的结构。
 
 ## 组件就是函数
 
@@ -71,7 +71,7 @@ TextField(value)
     })
 ```
 
-这些方法带有右值引用限定（`&&`），应在构建声明式表达式时一次性完成配置，而非将组件对象长期持有后再修改。
+这些方法限定在右值上调用（`&&`）。声明组件时就把配置写完，后续通过更新状态来改变界面。
 
 ## 可复用修饰符
 
@@ -96,11 +96,11 @@ Text("Status")
 ```cpp fragment
 Button("Save")
     .On<ViewEvents::FocusChanged>([](bool focused) {
-      // 无需字符串事件名即可响应焦点变化。
+      // React to focus without string event names.
     })
 ```
 
-详见[事件与交互](/zh-cn/docs/dsl/events-and-interaction/)。
+详见[事件与交互](/zh-cn/docs/dsl/events-and-interaction/)
 
 ## View 值只是声明
 
@@ -108,10 +108,10 @@ Button("Save")
 
 应使用：
 
-- `State<T>`：应用拥有的可观察状态。
-- 控制器（Controller）：API 显式提供的命令式协调对象（如 `ScrollController`）。
-- `Lifecycle`：需要挂载初始化与卸载清理的副作用资源。
-- 根服务（Root services）：窗口级能力。
+- `State<T>`：应用拥有的可观察状态
+- 控制器（Controller）：API 显式提供的命令式协调对象（如 `ScrollController`）
+- `Lifecycle`：需要挂载初始化与卸载清理的副作用资源
+- 根服务（Root services）：窗口级能力
 
 运行时负责将每次新声明与保留的已挂载节点进行协调（reconciliation）。这种分离使 C++ 界面代码保持简洁，同时让焦点、滚动、动画、文本编辑会话与平台资源在重组之间完整保留。
 

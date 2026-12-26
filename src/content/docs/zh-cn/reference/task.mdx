@@ -1,0 +1,147 @@
+---
+title: 异步任务 API
+description: 作用域内的协程任务、取消句柄与延时
+sidebar:
+  order: 6
+---
+
+声明于 `<huxerui/task.h>`
+
+## `Task<T>` 和 `Task<void>`
+
+只能移动的惰性协程返回类型。任务在启动或等待时开始执行，只有另一个 HuxerUI 任务能通过 `co_await` 等待它。异常保留到恢复时重新抛出。返回类型非 void 时必须用 `co_return` 返回值。
+
+## `TaskScope`
+
+`UseTaskScope()` 返回当前组件的任务作用域。`Launch(Task<void>&&)` 和工厂重载返回 `TaskHandle`。所属作用域销毁时取消尚未完成的任务。
+
+## `TaskHandle`
+
+可复制的弱引用取消句柄。已完成或已取消后仍可安全调用 `Cancel()`。
+
+## `Delay`
+
+`Delay(std::chrono::duration<double>) -> Task<void>` 通过所属 UI 任务系统安排恢复。`huxerui` 重新导出了标准 chrono 时长字面量。
+
+## 作用域任务示例
+
+```cpp compile="scoped-task"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+Task<void> Refresh(State<std::string> status) {
+  status = "Loading";
+  co_await Delay(std::chrono::milliseconds(100));
+  status = "Ready";
+}
+
+[[huxerui::composable]]
+View RefreshButton(State<std::string> status) {
+  auto tasks = UseTaskScope();
+  return Button("Refresh").OnClick([tasks, status] {
+    tasks.Launch(Refresh(status));
+  });
+}
+```
+
+`TaskScope` 管理已启动的任务。组件作用域销毁时会取消未完成的工作，避免继续使用作用域内捕获的状态。
+
+## 计算任务与外部回调
+
+`RunWorker(function, arguments...)` 创建惰性任务，按类型退化后的值保存参数。同步函数在有并发上限的工作线程池执行，等待方回到所属 UI 线程继续运行。工作线程内不要读写状态、组合视图或访问限定在 UI 线程的平台对象。
+
+```cpp compile="worker-task"
+#include <huxerui/huxerui.h>
+
+#include <algorithm>
+#include <string>
+
+using namespace huxerui;
+
+Task<void> Normalize(std::string input, State<std::string> output) {
+  output = co_await RunWorker([](std::string value) {
+    value.erase(std::remove(value.begin(), value.end(), '\r'), value.end());
+    return value;
+  }, input);
+}
+```
+
+请从用户操作或已提交的 Lifecycle 启动任务，不能在组合期间启动。数据量大时注意所有权转移，避免反复复制缓冲区。
+
+外部线程的回调通过 `TaskScope::Post(callback)` 进入 UI 任务作用域。作用域关闭时丢弃排队工作。等待 Delay、HTTP、文件操作或 RunWorker 后会自动回到 UI 线程，无需再次 Post。
+
+`WorkerExecutor` 是共享句柄，决定同步函数在哪个线程执行。协程仍回到原应用线程恢复，取消由所属 `TaskScope` 管理：
+
+- `WorkerExecutor::Default()` 返回进程共享的工作线程池，`RunWorker()` 使用此池。
+- `WorkerExecutor::ThreadPool(std::size_t thread_count)` 创建独立的先进先出线程池，首次提交时启动 `thread_count` 个工作线程。传 `0` 抛出 `std::invalid_argument`。最后一个所有者释放后停止接收任务，已接受的工作异步执行完毕。
+- `WorkerExecutor::FromSubmitter(WorkerExecutor::Submitter)` 接入外部线程池。提交函数须线程安全且不阻塞。接受工作时返回 `true`，安排在应用线程执行会使等待任务失败。拒绝时返回 `false` 或抛出异常。
+- `executor.Run(function, arguments...)` 创建使用该执行器的惰性 `Task`。使用已移出值的执行器会抛出 `std::logic_error`。
+
+`WorkerSequence` 在 `WorkerExecutor::Default()` 或显式传入的 `WorkerSequence(WorkerExecutor)` 上串行执行共享该序列的调用。`WorkerSequence::Run(function, arguments...)` 首个参数为 `std::stop_token`。序列保证执行顺序，不绑定固定线程。运行中的工作需主动检查令牌以响应取消。`TaskScope` 关闭或收到取消时跳过尚未开始的作业。上次调用及其捕获对象清理完毕后才执行下一项。
+
+取消可阻止排队中的工作启动，无法强行中断正在执行的任意 C++ 代码。未启用工作线程的 Web 构建可能缺少这些能力，此时应提示用户，避免阻塞浏览器线程。
+
+## 取消任务时如何清理
+
+`TaskHandle::Cancel()` 在所属 UI 线程销毁挂起的协程帧，不会通过取消异常恢复协程。当前 `co_await` 后的代码可能不再执行。请在取消操作中更新加载状态，或交给新请求接管。协程帧销毁时必须释放的资源应通过 RAII 管理。
+
+销毁 TaskHandle **不会取消任务**。需要在操作或 Lifecycle 清理时主动取消才需保存句柄。其余任务由 TaskScope 管理到完成或作用域销毁。空句柄或已完成的句柄不再执行操作。Task 只能移动，同一任务只能等待一次。
+
+## 输入变化后替换任务
+
+下面的组件在依赖变化并提交后才启动查询。清理函数在开始下一次查询前取消上一次延时查询：
+
+```cpp compile="task-replace-on-change"
+#include <huxerui/huxerui.h>
+
+#include <chrono>
+#include <string>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View DelayedLookup() {
+  auto query = UseState(TextEditingValue::FromText(""));
+  auto result = UseState<std::string>("Enter a query");
+  auto tasks = UseTaskScope();
+  const std::string text = query->text;
+  Lifecycle([tasks, result, text] {
+    result = text.empty() ? "Enter a query" : "Waiting...";
+    auto request = tasks.Launch([result, text]() -> Task<void> {
+      if (text.empty()) {
+        co_return;
+      }
+      co_await Delay(std::chrono::milliseconds{300});
+      result = "Result for: " + text;
+    });
+    return [request] { request.Cancel(); };
+  }, text);
+  return Column {
+    TextField(query)
+        .Label("Query")
+        .OnChanged([query](const TextEditingValue& next) { query = next; }),
+    Text(result),
+  }.With(Spacing(8.0F));
+}
+```
+
+依赖只包含文字，单独移动插入光标不会重新查询。真实请求可把 Delay 和模拟结果换成 SendAsync，并处理传输错误和业务状态。取消作用域能阻止旧任务在恢复后发布结果，无法撤销服务器已执行的修改。
+
+## 启动时的异常与所有权
+
+`Launch(Task<void>&&)` 接收具名协程的返回值。`Launch(factory)` 持有可调用对象直到协程结束，可避免捕获对象失效。请勿立即调用临时的带捕获协程 lambda 后只传递结果，闭包可能会提前销毁。
+
+组合期间、作用域关闭后或传入空任务时启动都会引发逻辑错误。请在任务内捕获预期异常并向用户说明。服务也可能在返回惰性任务之前同步校验参数，因此创建请求的代码也应放在相应的异常处理范围内。
+
+## 应用作用域与回调适配
+
+UseApplicationTaskScope 可在组合外获取应用共享的 TaskScope。任务可跨窗口运行，应用关闭时结束。UseTaskScope 由组合管理。两者始终属于原应用，不会重新绑定到其他应用。
+
+`AwaitCallback<T>(starter)` 返回惰性的 `Task<T>`。启动函数接收 `CallbackCompletion<T>`，返回可为空的取消函数，可持有只能移动的捕获对象。用 Complete(value) 或无值时的 Complete() 报告成功，用 Fail(非空 exception_ptr) 报告失败。完成句柄可以复制，不会延长等待任务的寿命。
+
+Complete 和 Fail 可在任意线程调用，第一次有效提交生效。存储结果时的错误会传到 co_await。即使已完成或取消，传入空 exception_ptr 仍会抛出 invalid_argument。等待时须处于运行中的 HuxerUI 任务内。
+
+启动函数在所属任务线程执行，恢复时还原该任务的应用和窗口上下文。启动异常在 co_await 处抛出。待处理操作的取消函数在所属线程最多执行一次，不能抛出异常，也不保证平台工作已经停止。若结果已排队等待恢复，取消仍可阻止恢复，此时可能不调用取消函数。
+
+参见[完整的回调适配示例](/zh-cn/docs/guides/tasks/#适配回调式-api)。AwaitCallback 适合单次结果。多次事件请保留订阅并通过 Post 投递。

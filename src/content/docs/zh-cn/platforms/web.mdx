@@ -1,6 +1,6 @@
 ---
 title: Web
-description: 使用 Emscripten 将 HuxerUI 应用编译为 WebAssembly。
+description: 使用 Emscripten 将 HuxerUI 应用编译为 WebAssembly
 sidebar:
   order: 7
 ---
@@ -32,7 +32,7 @@ Emscripten 的版本要求取决于 HuxerUI 的构建方式。
 
 浏览器选取的文件引用使用异步流。对于可写持久化本地路径，请使用异步写入并关闭，以确保浏览器存储完成同步。仅当本地路径无需异步持久化时，才可用可写随机访问流。
 
-异步[剪贴板操作](/zh-cn/docs/reference/text-and-input/#clipboard)在安全上下文中支持文本、HTML 与 PNG。请在用户交互回调中发起请求，并处理拒绝或不支持的结果。剪贴板文件列表不可用。
+异步[剪贴板操作](/zh-cn/docs/reference/text-and-input/#剪贴板)在安全上下文中支持文本、HTML 与 PNG。请在用户交互回调中发起请求，并处理拒绝或不支持的结果。剪贴板文件列表不可用。
 
 浏览器权限查询在支持环境下覆盖相机、麦克风与定位；对应权限弹窗由浏览器采集 API 触发。浏览器通知授权可在活跃用户手势中请求。HuxerUI 本地通知投递与 `BufferReference` 负载桥接目前不可用。
 

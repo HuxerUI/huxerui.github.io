@@ -1,0 +1,130 @@
+---
+title: 布局、滚动与虚拟化 API
+description: 对齐、自定义测量、滚动控制器和虚拟布局
+sidebar:
+  order: 10
+---
+
+声明于 `<huxerui/layout.h>`、`<huxerui/scroll.h>` 和 `<huxerui/virtual_layout.h>`
+
+## 对齐
+
+- `MainAxisAlignment`：`Start`、`Center`、`End`、`SpaceBetween`、`SpaceAround`、`SpaceEvenly`
+- `CrossAxisAlignment`：`Start`、`Center`、`End`、`Stretch`
+- `HorizontalAlignment`：`Start`、`Center`、`End`、`Stretch`
+- `VerticalAlignment`：`Start`、`Center`、`End`、`Stretch`
+
+## 可调整尺寸的工作区
+
+SplitLayout、SplitChange、DockLayout、DockTree、DockItem 和 DockPlacement 声明于 `<huxerui/view.h>`。SplitLayout 报告各面板建议的 Frame 和 Grow，DockLayout 报告完整的新树。构造、写回与面板身份保留见 [SplitLayout](/zh-cn/docs/components/split-layout/) 和 [DockLayout](/zh-cn/docs/components/dock-layout/)。
+
+## 自定义布局
+
+布局和扩展回调可通过 `ViewNode` 借用当前节点，遍历子视图，查询布局与呈现几何、交互和对齐状态，按类型查询 `LayoutValue`，或使用节点持有的 `Cache<T>`。`ChildAt` 索引无效时抛出 `std::out_of_range`，缓存类型不符时抛出 `std::logic_error`。节点更新后不可继续使用之前的节点或子视图引用。
+
+`LayoutContext::Measure(child, constraints)` 测量单个子视图。`SafeAreaInsets()` 返回祖先尚未通过内边距消耗的安全区域边距，`TitleBarMetrics()` 返回当前帧可选的平台标题栏尺寸与位置。
+`LayoutResult` 包含满足约束的布局尺寸和各子视图的位置。
+在 `Layout<Derived>` 上实现静态测量方法，不要保留子视图引用或挂载节点的状态。
+
+`LayoutValue<Key>` 为直接父布局提供强类型的子视图元数据。
+
+## 滚动
+
+- `ScrollAlignment`：`Start`、`Center`、`End`
+- `ScrollSource` 包括 `Drag`、`Wheel`、`Gesture`（用户控制的连续手势）、`Momentum`（平台或框架惯性）、`Overscroll`、`Scrollbar`、`Keyboard`、`Programmatic` 和 `DragDrop`。
+- `ScrollPhase` 分为 `Begin`、`Update`、`End` 和 `Cancel`。`ScrollActivity` 提供 `source`、`phase`、`axis`、`delta`、`release_velocity` 和更新后的 `ScrollMetrics`。
+- `ScrollDecay` 可用 `ScrollDecay::Exponential(rate = 3.0F)` 或 `ScrollDecay::Spline(friction = 0.015F)` 控制框架驱动的惯性减速。
+- `OverscrollMode`：`Disabled`、`DragOnly` 或 `Bounce`
+- `ScrollPhysics` 允许各容器按需覆盖平台默认参数（`fling_enabled`、`decay`、`minimum_fling_velocity`、`maximum_fling_velocity`、`overscroll`、`overscroll_resistance`、`maximum_overscroll`、`overscroll_settle_rate`）。系统提供的惯性沿用系统自己的时间曲线。
+- `ScrollMetrics` 包括方向、偏移、最大偏移、视口长度和内容长度。
+- `ScrollController`：`Metrics`、`Offset`、`MaxOffset`、`ViewportExtent`、`ContentExtent`、`IsConnected`、`ScrollTo`、`ScrollBy`、`ScrollToItem`
+- `UseScrollController(initial_offset = 0, source_location)` 在作用域内创建稳定的控制器。
+
+通过 `ScrollView::Controller` 或虚拟组件的相应方法绑定。每个控制器观察一个轴，双轴滚动时用 `Controller(Axis, controller)` 分别绑定不同的控制器。
+
+## 分配 Row 与 Column 的有限空间
+
+在宽高受限的 `Row` 或 `Column` 中，给子视图设置 `LayoutPriority(value)` 决定空间不足时的收缩顺序。优先级高的子视图优先保留空间。只要有一项显式设置了优先级（包括零），其他未设置的项就按零处理。分配多余空间用 `Grow`。
+
+```cpp fragment
+Row {
+  Text(title).LineLimit(1).Overflow(TextOverflow::Ellipsis),
+  Button("Open").With(LayoutPriority(1.0F)),
+}
+```
+
+自定义布局可读取 `child.LayoutValueOr<LayoutPriority>(0.0F)` 并自行决定分配规则。
+
+## 虚拟布局
+
+- `GridColumns::Fixed(count)` 固定列数，`GridColumns::Adaptive(minimum_width)` 按最小列宽自适应，`Resolve(available_width, spacing)` 返回实际列数。
+- `VirtualViewport` 包含逻辑偏移与视口尺寸，`Bounds()` 将两者合成矩形。
+- `VirtualLayoutContext` 提供项目数、当前视口、按索引创建项目以及按约束测量项目的方法。
+- `VirtualLayoutResult` 包含完整内容尺寸和已定位的虚拟项目。
+
+`VirtualLayout<Derived>` 接受范围与工厂或项目数量与工厂，调用派生类的静态测量方法。类型擦除后的描述符和内部项目源由框架管理。
+
+内置的虚拟布局组件有 [`VirtualList`](../../components/virtual-list/) 和 [`VirtualGrid`](../../components/virtual-grid/)。
+
+双轴虚拟布局需在派生类构造时调用受保护的 `EnableBothAxes()`，两个方向的视口尺寸都应有限。`VirtualViewport::offset` 包含两个坐标，`VirtualLayoutResult::SetScrollOffset(Axis, float)` 可在放置前修正任一轴，修正后可能再次测量。可实现 `ItemBounds(ViewNode&, std::size_t) -> std::optional<Rect>`，让 `ScrollToItem` 按已知或估算的内容坐标定位。参见[虚拟表格示例](/zh-cn/docs/guides/extensions/#二维虚拟化)。
+
+## 实现虚拟布局的测量策略
+
+下面的完整示例只创建可见范围内的固定高度行，演示如何实现测量。需要缓存、精确定位和集合语义时，优先使用 VirtualList：
+
+```cpp compile="virtual-layout-extension"
+#include <huxerui/huxerui.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <stdexcept>
+
+using namespace huxerui;
+
+class FixedRows final : public VirtualLayout<FixedRows> {
+public:
+  using VirtualLayout::VirtualLayout;
+
+  static VirtualLayoutResult Measure(VirtualLayoutContext& context, ViewNode&, Constraints constraints) {
+    if (!constraints.HasBoundedWidth() || !constraints.HasBoundedHeight()) {
+      throw std::invalid_argument("FixedRows requires bounded width and height");
+    }
+    constexpr float row_height = 40.0F;
+    const Size size{constraints.max_width, constraints.max_height};
+    const std::size_t count = context.ItemCount();
+    const float content_height = static_cast<float>(count) * row_height;
+    const float offset = std::clamp(context.Viewport().offset.y, 0.0F,
+                                    std::max(0.0F, content_height - size.height));
+    const auto first = std::min(count, static_cast<std::size_t>(offset / row_height));
+    const auto last = std::min(count, static_cast<std::size_t>(std::ceil((offset + size.height) / row_height)));
+    VirtualLayoutResult result;
+    for (std::size_t index = first; index < last; ++index) {
+      ViewNode& item = context.Item(index);
+      const Size measured = context.Measure(item, {size.width, size.width, row_height, row_height});
+      static_cast<void>(measured);
+      result.Place(item, {0.0F, static_cast<float>(index) * row_height});
+    }
+    return result.SetSize(size)
+        .SetContentSize({size.width, content_height})
+        .SetAxis(Axis::Vertical)
+        .SetScrollOffset(offset);
+  }
+};
+
+View VirtualRows() {
+  return FixedRows(100, [](std::size_t index) {
+    return Text::Format("Row {}", index + 1).Key(index);
+  }).With(Frame{.width = 320.0F, .height = 240.0F});
+}
+```
+
+放置时使用内容逻辑坐标。运行时会应用滚动偏移，在 `Place` 中再次扣除会造成重复滚动。`SetSize` 报告视口大小，`SetContentSize` 报告包含未创建行在内的内容总尺寸。内容缩短后可用 `SetScrollOffset` 修正越界的偏移。
+
+`Item(index)` 会创建指定项。固定行高时，无需为了估算总高度遍历创建所有行。`SetCollectionSemantics` 声明集合语义，`Place(..., SemanticCollectionItem)` 为已创建行添加元数据。派生类可实现 `ScrollOffsetForItem` 以支持控制器按索引滚动，否则不应声明支持 ScrollToItem。
+
+## 几何信息与缓存归属
+
+`ViewNode::Bounds()` 返回包含实际内边距的局部边界，`ContentBounds()` 扣除内边距。`ResolvedCornerRadii()` 返回适配 `Bounds()` 后的外轮廓圆角，包括随尺寸变化的圆角。`TextGeometry()` 为已排版的 `Text` 节点返回 `std::optional<TextParagraphGeometry>`，便于 `NodeExtension::PrepareGeometry()` 直接查询可见行、映射到原文的范围矩形或 `TextInlineObject` 占位。`PresentationBounds()` 是窗口坐标系中的轴对齐包围盒，不包含裁剪多边形。放置子视图、绘制扩展或定位浮层前请统一坐标系。
+
+节点的 `Cache<T>` 适合保存算法所需的状态，不宜跨节点更新保存子视图裸引用。声明变化时重新计算依赖输入的估计值。应用的选中状态应只有一个来源。普通布局中的子视图放置见[普通布局的完整示例](/zh-cn/docs/guides/extensions/#使用-layout-定义测量与摆放策略)。

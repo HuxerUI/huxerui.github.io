@@ -1,0 +1,56 @@
+---
+title: PlatformView
+description: 通过强类型属性和事件处理函数嵌入平台控件
+---
+
+SDK 提供需要直接嵌入的真实平台视图时，使用 `PlatformView`。
+
+## 声明跨平台接口
+
+```cpp compile="typed-platform-view"
+#include <huxerui/huxerui.h>
+
+#include <string>
+#include <string_view>
+
+using namespace huxerui;
+
+struct EditorProperties {
+  std::string text;
+  bool operator==(const EditorProperties&) const = default;
+};
+
+struct EditorChanged : Event<void(std::string)> {
+  static constexpr std::string_view Name = "editorChanged";
+};
+
+[[huxerui::composable]]
+View Editor() {
+  auto text = UseState<std::string>("Editable text");
+  return PlatformView("app/editor", EditorProperties{.text = text})
+      .On<EditorChanged>([text](const std::string& next) { text = next; })
+      .With(Frame{.height = 48.0F});
+}
+```
+
+这段声明可独立编译。运行前需为 `app/editor` 注册使用 `EditorProperties` 的工厂。平台端发出 `EditorChanged`，应用状态提供下一组属性值。
+
+## API 与所有权
+
+- `PlatformView(name)` 用于无属性的注册项
+- `PlatformView(name, properties)` 接收强类型且可比较相等性的属性值
+- `.On<Key>()` 直接绑定事件，无需额外的 `.Events()` 列表
+- 只有注册时声明了匹配的控制器类型，才能用 `.Controller(value)` 连接控制器
+- 布局修饰符指定尺寸与位置，平台工厂负责持有和释放视图
+
+只需像素、不需要平台控件输入时，建议用[使用 ExternalTexture 的 Image](/zh-cn/docs/components/external-texture/)。注册方式和合成限制见[接入 PlatformView](/zh-cn/docs/guides/platform-view/)。
+
+## 从声明到平台更新
+
+注册名、属性类型、可选的控制器类型和平台工厂必须一致。首次组合前在根级初始化时注册。改名会创建新的视图身份，不能当作普通属性更新。框架不会根据 C++ 类名或事件名称自动注册。
+
+属性快照是控件值的唯一依据。平台实例用快照更新控件，并通过强类型事件把用户编辑交还应用。应用快照时要抑制平台回调，避免重复写回。回调结束后仍需使用的事件数据请先复制。
+
+控制器提供命令式操作，属性仍由应用管理。注册类型必须与 `.Controller(...)` 匹配。创建、兼容更新和释放都由平台工厂负责。应用界面不应调用 DestroyWindow、释放 Android View 或长期持有平台对象的裸指针。
+
+绘制顺序、裁剪、变换、输入和无障碍桥接取决于后端。使用旋转或半透明控件前请核对[平台能力矩阵](/zh-cn/docs/platforms/)和接入指南。跨平台声明能编译时仍需确认目标平台已实现工厂。

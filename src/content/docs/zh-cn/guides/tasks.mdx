@@ -1,6 +1,6 @@
 ---
 title: 异步任务
-description: 运行绑定到组件生命周期、可取消的异步任务。
+description: 运行绑定到组件生命周期、可取消的异步任务
 ---
 
 HuxerUI 的 `Task<T>` 是惰性 C++ 协程类型。
@@ -44,7 +44,7 @@ View LoadButton(State<std::string> status) {
 `Delay` 通过平台调度器恢复执行；HTTP、文件等服务返回的 `Task` 遵循同样的续体调度模型。
 
 异常会沿 `co_await` 链向上传播。
-在能够向用户呈现合理结果的边界处捕获异常，并将取消视为常规控制流，而不是未处理的后台异常。
+在能向用户说明失败原因的位置捕获异常。任务取消时，按正常流程结束即可。
 
 ## 启动前先选定归属作用域
 
@@ -63,7 +63,7 @@ View LoadButton(State<std::string> status) {
 ## 理解挂起与状态快照
 
 协程恢复时，界面可能已经历过多次重组。
-捕获的 `State<T>` 和服务句柄是稳定的值句柄，而临时 `View` 与已挂载节点指针则不是。
+异步回调可以按值捕获 `State<T>` 和服务句柄。临时 `View` 和已挂载节点的指针可能在回调执行前失效。
 如果一次操作需要固定输入快照，在启动前先读出数值；仅当确实需要最新值时，才在 `co_await` 之后读取状态。
 
 取消操作会终止 HuxerUI 侧的续体推进，但底层平台请求可能仍需一点时间清理原生资源。
@@ -87,9 +87,9 @@ View LoadButton(State<std::string> status) {
 - `WorkerExecutor::ThreadPool(thread_count)` 创建专用 FIFO 线程池，其生命周期由持有的执行器句柄维持。
 - `WorkerExecutor::FromSubmitter(submitter)` 将任务投递到应用自有执行器，同时保持续体在应用线程恢复且取消绑定到 `TaskScope`。
 
-当一组相关任务必须按顺序串行执行（如解码器或有序文件转换）时，使用 `WorkerSequence`（基于默认池或 `WorkerSequence(executor)`）。它保证执行顺序而非绑定固定线程，首参 `std::stop_token` 支持协作式取消。
+当一组相关任务必须按顺序串行执行（如解码器或有序文件转换）时，使用 `WorkerSequence`（基于默认池或 `WorkerSequence(executor)`）。任务按顺序执行，执行线程可能不同。首个参数 `std::stop_token` 用于协作式取消。
 
-`TaskScope::Post` 专用于来自外部线程的回调。HTTP、文件、`Delay` 与 `RunWorker` 的续体都会自动回到正确的任务上下文。示例见 [CPU 计算与外部回调](/zh-cn/docs/reference/task/#cpu-work-and-external-callbacks)。
+`TaskScope::Post` 专用于来自外部线程的回调。HTTP、文件、`Delay` 与 `RunWorker` 的续体都会自动回到正确的任务上下文。示例见 [CPU 计算与外部回调](/zh-cn/docs/reference/task/#计算任务与外部回调)。
 
 ## 跨窗口保持应用级任务存活
 

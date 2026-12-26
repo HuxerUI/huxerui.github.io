@@ -1,0 +1,38 @@
+---
+title: StartDrawer
+description: 配置从 DrawerLayout 逻辑起始侧滑入的内容
+---
+
+`StartDrawer` 为 `DrawerLayout` 提供起始侧抽屉内容。
+
+## 控制起始侧抽屉
+
+```cpp fragment
+StartDrawer(NavigationPane(items, selected, true))
+    .Open(start_open)
+    .OnOpenChanged([start_open](bool open) {
+      start_open = open;
+    })
+```
+
+通过 `.Open(bool)` 或 `.Open(State<bool>)` 传入打开状态，`DrawerEvents::OpenChanged` 请求变更。起始侧取决于平台布局方向。
+
+## 自适应布局
+
+`DrawerStyle` 决定模态宽度、遮罩、阴影、边缘手势区域和动画。`DrawerLayout` 能将抽屉常驻在主内容旁时，使用直角的内嵌面板。
+
+`StartDrawer` 只组织结构，保留内容原有的语义与顺序，不额外提供控件角色。
+
+## API
+
+- `StartDrawer()` 创建空抽屉，省略面板但仍允许链式配置。传入内容时使用 `StartDrawer(View content)`。
+- `Open(bool)` 和 `Open(State<bool>)`
+- `OnOpenChanged(handler)`
+
+参见 [DrawerLayout](../drawer-layout/) 和 [EndDrawer](../end-drawer/)
+
+## Open 只控制模态抽屉
+
+`Open` 默认为 false。无法内嵌时，它决定模态抽屉是否打开。能内嵌时即使 Open(false) 也会显示。根据视口断点修改打开状态前，请先了解[响应式布局策略](/zh-cn/docs/components/drawer-layout/#响应式布局与受控的模态状态)。
+
+`OnOpenChanged` 接收 `bool`，无返回值，用于请求改变模态状态。选择导航项时可同时更新选中项并设置 `start_open = false`，宽布局中的常驻面板仍然可见。打开按钮需由应用提供和绑定。

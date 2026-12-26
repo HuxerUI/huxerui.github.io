@@ -1,0 +1,83 @@
+---
+title: 动画 API
+description: 动画曲线、参数、控制器、转场与场景特效
+sidebar:
+  order: 14
+---
+
+声明于 `<huxerui/animation.h>`
+
+## 曲线与动画参数
+
+- `Easing`：`Linear`、`EaseIn`、`EaseOut` 或 `EaseInOut`
+- `CubicBezierCurve(x1, y1, x2, y2)` 定义控制点，通过 `X1`、`Y1`、`X2` 和 `Y2` 读取。
+- `TimingCurve` 可保存 `Easing` 或三次贝塞尔曲线。
+- `SnapSpec` 立即到达目标值。
+- `TweenSpec`：`duration` 和 `easing`
+- `SpringSpec`：`stiffness` 和 `damping_ratio`
+- `ProgressKeyframe`：`fraction`、`progress`、`curve_to_next`
+- `KeyframeSpec(duration, keyframes)` 校验关键帧顺序，通过 `Duration()` 和 `Keyframes()` 读取时长和关键帧。
+- `AnimationSpec` 容纳上述四种动画规格。
+
+## 播放与控制器
+
+- `RepeatMode`：`Restart` 或 `Reverse`
+- `AnimationPlayback` 包含 `delay`、可选的 `iterations` 和 `repeat_mode`。
+- `ScrimMotion` 为模态遮罩分别设置 `enter` 与 `exit` 的 `AnimationSpec`，可用于 `DialogStyle`、`BottomSheetStyle` 和 `DrawerMotion`。
+- `MotionAdvanceResult` 返回当前进度和是否需要下一帧。
+- `MotionController` 通过 `Value`、`Target`、`Velocity` 和 `IsRunning` 查询状态，通过 `Set`、`Seek`、`AnimateTo` 和 `Advance` 控制运动。
+
+## 视图动画
+
+- `Animated<T>` 将目标值、`AnimationSpec` 和播放参数放在一起。
+- 用 `AnimateTo(target, spec, playback = {})` 构造。
+- 可动画化的呈现属性有 `Opacity`、`Offset`、`Scale` 和 `Rotation`。
+- `TransformOrigin` 设置缩放和旋转的中心。
+- `ViewMotion(progress)` 接收 `float` 或 `Animated<float>`，可添加 `Opacity(from, to)`、`Offset(from, to)`、`Scale(from, to, origin)` 和 `Rotation(from, to, origin)` 轨道。也可用 `ViewMotion(progress, effect)` 传入可复制、可比较相等性的自定义求值器（`TransitionSample Evaluate(const TransitionContext&) const`）。求值结果仅限有限的变换和不透明度，不能与属性轨道混用。
+
+## 场景转场
+
+- `Transition(effect, AnimationSpec, delay = 0)` 描述进入和退出内容之间的一次转场。内置效果包括 `FadeTransition`、`SlideTransition`、`ScaleFadeTransition` 和 `CircularRevealTransition`。
+- `UseSceneTransition() -> SceneTransitionHandle`。无需指定原点的效果可用 `Run(Transition, mutation)` 同步修改状态。
+- `RunAt(origin, transition, mutation)` 指定窗口内的逻辑坐标。
+- `RunFromView(target, transition, mutation)` 在修改前读取目标视图的呈现中心。目标不可用或属于其他窗口时抛出 `std::logic_error`。
+- `RunFromCurrentInteraction(transition, mutation)` 使用指针位置，键盘与无障碍激活时使用控件中心。请在交互回调返回前调用。
+
+导航使用 `navigation.h` 中的 `PageTransition`，为 `push`、`pop` 和 `replace` 分别指定 `Transition`。浮层服务使用 `PresentationMotion`（用 `PresentationEffect` 定义进出端点）和可选的 `ScrimMotion`。场景特效不改变 `Dialog` 或 `Popup` 的布局。
+
+## 转场效果
+
+`TransitionContext` 提供进度、容器内的逻辑边界和可选原点。弹簧进度可能超出 0 到 1 的范围，此时自定义效果仍须返回有效的有限值。`TransitionFrame` 包含两侧的 `TransitionSample` 和绘制顺序 `TransitionOrder`（`IncomingAbove` 或 `OutgoingAbove`）
+
+每个采样值包含变换、不透明度、可选的变换后裁剪和片段。每个 `TransitionFragment` 在自身变换及透明度生效前先用 `source_clip` 裁剪源内容。各片段共享所在一侧的整体变换与最终裁剪。片段为空时绘制一次原内容，否则只绘制片段，不增加布局或输入节点。
+
+| 作用 | 配置 |
+| --- | --- |
+| `FadeTransition` | 交叉淡入淡出，不透明度限制在有效范围内 |
+| `SlideTransition` | `incoming_offset` 和 `outgoing_offset` 分别按容器尺寸的比例计算偏移 |
+| `ScaleFadeTransition` | `incoming_scale` 默认为 0.92，`outgoing_scale` 默认为 1，`TransformOrigin` 指定中心 |
+| `CircularRevealTransition` | 需要 `context.origin`。页面没有默认原点，可在自定义页面效果中提供，或用场景的 `RunAt`、`RunFromView` 和 `RunFromCurrentInteraction` |
+
+`Transition` 要求效果可复制、可比较相等性并实现 `TransitionFrame Evaluate(const TransitionContext&) const`。可选的 `void Paint(PaintContext&, const TransitionContext&) const` 在两侧内容上方录制装饰。两个方法都不能修改状态、调用钩子、推进时间或启动转场。几何数据无效时整次输出都会被拒绝，效果抛出的异常向外传播。
+
+用 `Animation()`、`Delay()`、`IsImmediate()`、`Evaluate()`、`Paint()` 和 `Reversed()` 查询、采样或反向播放。`Reversed(animation)` 还能替换时序。默认转场立即完成，不支持重复，弹簧阻尼必须为正。运行时处理减少动态效果的设置。转场共享不可变的效果数据，可变进度另行管理。
+
+## 共享元素与共享边界
+
+`SharedElement(key)` 标记同一视觉元素的两个位置，`SharedBounds(key)` 让不同内容在边界移动时交叉淡化。键支持字符串、整数和枚举，区分有符号与无符号值。匹配范围限于当前操作。
+
+NavigationStack 在参与转场的页面间按页面进度匹配标记，也支持预测性返回。局部变化可通过 UseSharedTransition 获取 SharedTransitionHandle，给稳定容器添加其 Scope() 修饰符，再调用 Run(animation, mutation)。只有匹配的元素播放动画，其他内容直接采用新布局。动画期间该作用域暂停接收输入。
+
+两种标记都支持 BoundsTransform(effect)。效果须可复制、可比较相等性并实现 `Rect Evaluate(Rect from, Rect to, float progress) const`。起止矩形必须精确匹配端点，进度越界时也要保持几何数据有效。变换只影响已录制的绘制结果，中间帧不重新排版或折行。
+
+元素缺失、尚未创建、被祖先部分裁剪、带旋转或斜切、按片段绘制，或包含 PlatformView、ExternalTexture 时，可能无法配对，届时按常规方式绘制。视口或坐标系变化会结束局部动画。再次调用 Run 从已提交的画面开始，不保证速度连续。参见[完整的本地示例](/zh-cn/docs/guides/animation/#为局部布局变化添加共享元素动画)。
+
+## 使用约定
+
+| 事项 | 用法 |
+| --- | --- |
+| 值的所有权 | 曲线、动画规格、播放参数和呈现修饰符均可复制。`MotionController` 保存可变的播放状态 |
+| 参数校验 | 贝塞尔控制点、关键帧顺序、时长、弹簧或播放参数无效时，构造或启动会抛出 `std::invalid_argument` |
+| 帧时间 | 用运行时帧时间调用 `Advance(FrameInfo)`，不要另设计时器推进动画 |
+| 减少动态效果 | 主题或运行时可能让动画直接到达终点，业务逻辑不应依赖中间帧 |
+| 选用建议 | 单个呈现属性用 `Animated<T>`，同一视图的多个属性联动用 `ViewMotion`，浮层进出用 `PresentationMotion`，页面或场景间转场用 `Transition` |

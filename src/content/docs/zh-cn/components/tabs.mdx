@@ -1,0 +1,77 @@
+---
+title: Tabs
+description: 用受控标签栏切换页面，向辅助技术说明标签与页面的关系
+sidebar:
+  order: 35
+---
+
+`Tabs` 显示一组由应用控制选中的标签页。
+
+## 声明标签项
+
+```cpp fragment
+Tabs(
+    {
+        TabItem("Overview"),
+        TabItem(app::images::activity, "Activity"),
+        TabItem("Reports").Enabled(false),
+    },
+    selected
+).OnChanged([selected](std::size_t index) {
+  selected = index;
+})
+```
+
+简单构造函数接受字符串标签。
+`TabItem` 支持位图或矢量图标、带必填语义标签的纯图标模式，以及逐项设置启用状态。
+
+## 控制当前页面
+
+选中索引必须指向有效项。
+`OnChanged` 请求切换索引，请用同一状态选择要显示的页面。
+
+```cpp fragment
+Column {
+  Tabs({"Files", "Search", "History"}, selected)
+      .OnChanged([selected](std::size_t index) {
+        selected = index;
+      }),
+  selected == 0 ? FilesPage() : selected == 1 ? SearchPage() : HistoryPage(),
+}
+```
+
+## 主题与无障碍
+
+`TabsStyle` 设置标签各状态、图标、项目尺寸、等宽分配、分隔线以及指示器的颜色、尺寸与动画。
+`TabIndicatorSizing::Item` 让指示器与整项等宽，`Content` 将宽度缩至内容范围。
+
+组件提供标签列表、标签项、选中、禁用、焦点与激活语义。
+
+## API
+
+- 传入标签列表或 `std::vector<TabItem>`，后接索引值或 `State<std::size_t>`
+- `TabItem` 支持文字、图标加文字、`IconOnly` 和 `.Enabled(bool)`
+- 事件为 `.OnChanged(function)`，参数类型为 `std::size_t`
+- 主题样式为 `TabsStyle` 和 `TabIndicatorSizing`
+
+## 调整标签栏与指示器尺寸
+
+构造函数持有标签声明，页面由应用另行提供。文字标签接受 `StringVariant` 初始化列表或向量，复杂标签接受 `TabItem` 向量。两者都接受索引或 `const State<std::size_t>&`。`TabItem::IconOnly(ImageVariant, StringVariant)` 在隐藏文字时保留无障碍名称。对单项设置 `Enabled(false)` 可禁用该项，对 Tabs 视图设置 `Enabled(false)` 会禁用整个控件。
+
+| `TabsStyle` 字段 | 用途 |
+| --- | --- |
+| `background`、`container_border`、`container_corner_radii`、`container_padding` | 容器外观与内边距 |
+| `label_style`、`selected_label`、`disabled_label` | 各状态的文字样式 |
+| `item_padding`、`minimum_item_width`、`minimum_height` | 父级约束内的项目尺寸 |
+| `icon_size`、`icon_spacing` | 图标大小及其与标签的间距 |
+| `expand_items` | 各项均分可用宽度，不按内容宽度分配 |
+| `indicator_style`、`indicator`、`indicator_sizing`、`indicator_min_width` | 指示器模式（`TabIndicatorStyle::Underline` 或 `Pill`）、`Brush` 填充与水平范围 |
+| `indicator_height`、`indicator_corner_radius`、`indicator_border`、`indicator_shadow` | 指示器的厚度、圆角和胶囊形样式 |
+| `divider_color`、`divider_height` | 标签下方的基线 |
+| `indication`、`indicator_motion` | 交互反馈和指示器转场的 `AnimationSpec` |
+
+Material 风格的短指示器可用 `Content`，无需缩小整项。`Frame` 决定标签栏分到的空间，样式决定指示器在其中的尺寸。请先复制继承的样式再修改所需字段，以保留明暗配色和其他设置，参见[覆盖组件样式](/zh-cn/docs/reference/theme/#单独修改某种组件的样式)。
+
+## 保留页面状态
+
+示例的条件分支会替换非活动页。需要保留各页作用域时，用 [IndexedPages](/zh-cn/docs/components/indexed-pages/) 共享选中索引。需要滑动切换时用 [Pager](/zh-cn/docs/components/pager/)，两个组件的 `OnChanged` 都写回同一状态。Tabs 不会自行挂载页面或添加导航历史。

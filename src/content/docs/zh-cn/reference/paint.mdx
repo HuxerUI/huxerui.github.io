@@ -1,0 +1,168 @@
+---
+title: 绘制与渲染场景 API
+description: 不可变的绘制命令、录制上下文、渲染场景节点和重绘区域
+sidebar:
+  order: 22
+---
+
+声明于 `<huxerui/paint.h>` 和 `<huxerui/render_scene.h>`
+
+## 填充与图像定位
+
+- `ImageFit`：`None`、`Contain`、`Cover`、`Fill` 或 `ScaleDown`
+- `GradientStop`、`LinearGradient`、`RadialGradient`
+- `ImageVariant`：`ImageResource`、`ImageAsset` 或 `VectorAsset`
+- `ImageFill` 包含来源、缩放模式、对齐、采样、着色和不透明度。
+- `Brush` 是不可变的纯色、线性渐变或径向渐变画刷。`VisualFill` 支持 Brush 和 ImageFill，也可直接传入颜色、渐变、ImageResource、ImageAsset 或 VectorAsset。
+
+## 绘制命令
+
+`PaintCommand` 可持有以下任一类型：
+
+- `DrawRectCommand` 包含 `Brush` 和各角的 `CornerRadii`（`corner_radii`），`DrawLineCommand` 保存描边的几何信息。
+- `DrawTextCommand`、`TextRun`、`DrawTextRunsCommand`
+- `DrawImageCommand`、`DrawExternalTextureCommand`
+- `DrawCircleCommand`、`DrawArcCommand`、`DrawBorderCommand`（含 `corner_radii`）、`DrawShadowCommand`（使用 `corner_radii` 绘制外阴影，排除原圆角矩形）和 `DrawBackdropCommand`。
+- `FillPathCommand`、`StrokePathCommand` 和 `DrawPathShadowCommand`（外阴影，可选 `excluded_path`）
+- `PushClipCommand`（含 `corner_radii`）、`PopClipCommand` 和 `PushPathClipCommand`。
+- `PushTransformCommand`、`PopTransformCommand`
+- `PlacePlatformViewCommand` 可查询标识、类型、属性及其版本和边界。
+
+每条命令都是不可变、支持相等比较的跨平台数据。字段对应 `PaintContext` 中同名操作的参数。
+
+## 背景滤镜与着色器
+
+- `BackdropFilter::GaussianBlur(float sigma)` 对目标背后已合成的像素做高斯模糊，参数以逻辑像素为单位。`0` 保持原样，负数或非有限值会抛出 `std::invalid_argument`。
+- `BackdropShader::FromSources(sources, parameter_count)` 按需编译后端片段函数。`BackdropShader::Language` 支持 `GlslEs100`、`GlslEs300`、`Glsl`、`Hlsl` 和 `Metal`。各份源码实现 `huxerui_backdrop(HuxerUIBackdropInput)`，通过 `huxerui_sample_backdrop` 与 `huxerui_sample_blurred_backdrop` 读取预乘的 sRGB RGBA 像素，用 `huxerui_parameter` 读取参数。参数随动画变化时请复用同一个 `BackdropShader`。
+- `BackdropFilter::FromShader(shader, parameters = {}, sampling = {})` 将着色程序与每次绘制的浮点参数、`BackdropFilter::Sampling`（`outsets` 和可选的 `blur_sigma`）组合。
+- 可声明 `Backdrop` 修饰符（见[修饰符 API](/zh-cn/docs/reference/modifier/)），或直接用 `PaintContext::DrawBackdrop(rect, filter, corner_radii = {})` 录制。滤镜在当前绘制切片内对已合成的像素采样，包括透明度分组背后的内容。背景不可读时会降级处理，不影响整帧。
+
+## 录制与回放绘制命令
+
+多种输出共用同一套几何数据时，可创建 `Drawing`。构造 `PaintContext` 会清空目标。录制边界只描述范围，不会裁剪。配对弹出所有裁剪和变换后结束录制一次，再按所需像素密度回放。
+
+```cpp compile="drawing-at-two-scales"
+#include <huxerui/huxerui.h>
+
+#include <array>
+
+using namespace huxerui;
+
+auto RenderMarkers() {
+  Drawing marker;
+  PaintContext paint(marker, {0.0F, 0.0F, 24.0F, 24.0F});
+  paint.DrawCircle({12.0F, 12.0F}, 10.0F, Color::Rgb(37, 99, 235));
+  paint.Finish();
+
+  return std::array{
+    marker.RenderBitmap({24.0F, 24.0F}),
+    marker.RenderBitmap({24.0F, 24.0F}, 2.0F),
+  };
+}
+```
+
+`Drawing::RenderBitmap(Size size, float scale = 1.0F)` 返回 `Result<Bitmap, SnapshotError>`。上面的两次调用把同一组命令分别绘制到 24 × 24 和 48 × 48 像素的透明图像上。读取像素前请逐一检查 `Succeeded()`。只输出一次时可用 [`Bitmap::Render`](/zh-cn/docs/reference/bitmap/#用绘制回调生成位图) 代管录制。
+
+可用 `TextMeasurer::Create()` 准备文本布局。绘制记录会持有这些布局，请在创建布局的线程回放。Android 和 Web 要求在应用线程执行。
+
+`Commands()` 提供回放顺序。`Bounds()` 给出用于剔除和计算重绘区域的保守边界。录制成功后 `Revision()` 递增，`HasExternalTextureCommands()` 表示是否引用实时纹理。
+
+## 渲染场景
+
+- `RenderClip` 表示矩形或路径裁剪命令。
+- `RenderNode` 保存稳定 ID、相对父级的偏移、呈现变换、分组不透明度、后代裁剪、子视图变换、内容和前景绘制记录、子节点指针、可见性及版本。
+- `RenderScene` 保存借用的根节点指针。
+- `DamageRegion` 包含全部重绘标记或局部重绘矩形。
+- `RenderFrame` 包含场景、重绘区域和版本。
+- `FrameCommit` 包含渲染帧、不可变的语义帧和可选的下一帧绝对截止时间。
+
+场景与帧类型供平台渲染器接入。借用的指针仅在运行时构造下一帧或销毁之前有效。
+
+## Canvas 完整示例
+
+```cpp compile="canvas-paint"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+View StatusCanvas() {
+  return Canvas([](PaintContext& paint, Size size) {
+    const Point center {size.width / 2.0F, size.height / 2.0F};
+    paint.DrawCircle(center, 36.0F, Color::Rgb(92, 61, 180));
+    paint.DrawArc(center, 28.0F, -1.57F, 4.2F, Color::Rgb(255, 255, 255), StrokeStyle{.width = 6.0F});
+  }).With(Frame {.width = 160.0F, .height = 160.0F});
+}
+```
+
+绘制回调接收局部尺寸并记录跨平台命令。平台画布与全局坐标变换由渲染器管理。
+
+## 填充来源与几何形状
+
+Brush 接受 Color、LinearGradient 或 RadialGradient。Background 和组件样式使用的 VisualFill 还可接受图像。只接受 Brush 的路径操作不能传入 ImageFill。需要用 PaintContext 显式绘制时，请在组合期间解析图片。
+
+渐变至少有两个按顺序排列的色标，偏移在 [0, 1] 内，相同偏移可形成突变。LinearGradient 的起止点与 RadialGradient 的圆心和半径使用目标区域的归一化坐标。径向半径必须为正。`transform` 只改变采样坐标。移动或旋转形状本身请用 PushTransform。
+
+ImageFill 包含 `source`、`fit`、`horizontal_alignment`、`vertical_alignment`、`sampling`、可选的 `tint` 和取值在 [0, 1] 的 `opacity`。默认使用 Fill。矢量着色与位图采样规则见 [Image](/zh-cn/docs/components/image/)。
+
+## 绘制重载与坐标单位
+
+| 操作 | 输入与注意事项 |
+| --- | --- |
+| `DrawRect` | Rect、Brush 和可选的 CornerRadii。颜色与渐变可转换为 Brush |
+| `DrawText` | Rect、字符串或 AttributedText、TextStyle、TextLayoutOptions 和可选的段落偏移。点坐标重载绘制已排版的 TextLayout |
+| `DrawTextRun` / `DrawTextRuns` | 显式指定文本段的边界和基线起点，适合已确定各段位置的场景 |
+| `DrawImage` | 把整个 ImageAsset、VectorAsset 或共享的 ExternalTexture 画到目标矩形 |
+| `DrawImageRect` | 将源图局部矩形绘制到目标区域。源坐标使用固有逻辑单位，不能直接用编码图像的像素坐标 |
+| `DrawCircle`、`DrawLine`、`DrawArc` | 纯色图元。直线和圆弧使用 StrokeStyle，圆弧角度用弧度表示 |
+| `DrawBorder` / `DrawShadow` | 矩形边框或外阴影。偏移、模糊和扩展只改变阴影，排除的原矩形保持不变 |
+| `DrawBackdrop` | 过滤当前切片中圆角矩形背后已合成的像素，包括透明度分组背后的内容 |
+| `FillPath` / `StrokePath` | 路径、画刷和填充规则或描边样式。显式指定画刷边界可让渐变映射独立于路径边界 |
+| `DrawPathShadow` | 按路径轮廓绘制阴影 |
+| `PushClip` / `PushPathClip` | 将当前裁剪区域与圆角矩形或路径取交集 |
+| `PushTransform` | 为后续命令叠加仿射变换 |
+
+位图和纹理重载接受 ImageSampling 与不透明度。矢量重载接受可选着色和不透明度。绘制图像矩形时，源和目标范围都已明确，不再自动应用 ImageFit。
+
+## 绘制已排版的段落
+
+录制前准备 `TextLayout`。`DrawText(Point, layout)` 使用已确定的排版和字形，裁剪到段落宽度与测量高度。转换指针位置、插入光标、选区矩形与行内对象边界时须使用相同的段落原点。
+
+同一编译单元包含 Win32 头文件时，在包含后取消定义 Win32 的 `DrawText` 宏，再声明或调用 HuxerUI 的 `DrawText` 方法。
+
+```cpp compile="paragraph-inline-object"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View BuildStatus() {
+  constexpr float width = 240.0F;
+  const auto& colors = UseTheme().colors;
+  const auto text = AttributedText("Build \uFFFC ready").WithInlineObjects({
+    {.offset = 6, .width = 14.0F, .ascent = 10.0F, .descent = 4.0F},
+  });
+  const TextStyle style{Font::System(16.0F), colors.on_surface};
+  const auto layout = UseTextMeasurer().CreateTextLayout(text, style, width);
+  const auto marker = layout.InlineObjectRect(6);
+
+  return Canvas([layout, marker, color = colors.primary](PaintContext& paint, Size) {
+    paint.DrawText(Point{0.0F, 0.0F}, layout);
+    if (marker) {
+      paint.DrawRect(*marker, color);
+    }
+  }).With(Frame{.width = width, .height = layout.Metrics().size.height},
+          Semantics{.role = SemanticRole::Text, .label = "Build ready"});
+}
+```
+
+占位字符占一个 UTF-16 码元。排版时在基线处为其预留空间，命中测试使用对象前后的边界。Canvas 绘制标记并为完整状态提供语义标签。参见[文本与输入 API](/zh-cn/docs/reference/text-and-input/#查询段落中的交互位置)。
+
+## 录制生命周期
+
+在 `Canvas` 或 `Bitmap::Render` 回调中使用传入的上下文，压入与弹出要配对。回调返回后框架会结束录制。
+
+不要在回调外保留 `PaintContext`，也不能在结束录制后继续追加命令。输入处理使用视图几何与语义，绘制边界不提供逐像素命中检测。
+
+## 平台渲染器接口
+
+RenderScene、RenderNode、RenderFrame 和 FrameCommit 供渲染器接入。应用移动组件时无需修改这些值。UiWindow 构建下一帧后，之前借用的指针即失效。渲染器须处理全部命令，保持裁剪和变换配对，遵循分组不透明度与子节点顺序。新增 PaintCommand 需要所有渲染器配合实现。应用自定义绘制优先使用 Canvas、路径和现有命令。

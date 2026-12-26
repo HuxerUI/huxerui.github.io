@@ -1,0 +1,58 @@
+---
+title: Chip
+description: 用紧凑的标签触发操作或控制选中状态，可附加图标
+sidebar:
+  order: 22
+---
+
+绑定 `OnClick` 可让 `Chip` 触发操作。构造时传入 `selected` 并绑定 `OnChanged`，即可将它用作受控选择项。
+
+```cpp fragment
+Chip("Add filter").OnClick(OpenFilterPicker)
+
+Chip(app::images::tag, "Featured", featured)
+    .OnChanged([featured](bool selected) {
+      featured = selected;
+    })
+```
+
+标签通过 `StringVariant` 接受字符串或 `StringResource`。
+图标重载接受 `ImageResource`、`ImageAsset` 或 `VectorAsset`。
+
+## 受控选择
+
+传入 `bool` 或 `State<bool>` 决定本次组合的外观与选中语义。
+`OnChanged` 报告请求的新值，组件不会自动修改传入的状态。
+
+用 `Enabled(false)` 禁用操作或选择。
+
+## 主题与无障碍
+
+`ChipStyle` 分别设置常态、选中和禁用时的填充、标签、边框、图标尺寸与位置、内边距、最小高度、圆角和交互反馈。
+操作型标签提供按钮语义，可选标签还会公开选中状态。
+
+## API
+
+- 文字构造函数为 `Chip(label)` 和 `Chip(label, bool selected)`
+- 图标构造函数为 `Chip(icon, label)` 和 `Chip(icon, label, bool selected)`
+- 事件为 `.OnClick(function)` 或 `.OnChanged(function)`
+- 主题样式为 `ChipStyle`
+
+固定的互斥选项可用 [`SegmentedButton`](/zh-cn/docs/components/segmented-button/)，常规二元设置可用 [`Checkbox`](/zh-cn/docs/components/checkbox/)。
+
+## 触发操作与选择选项
+
+四种构造函数均位于 `huxerui` 命名空间，声明于 `<huxerui/view.h>`。标签使用 `StringVariant`，图标使用 `ImageVariant`。两种可选形式接收 `bool`，也能由 `State<bool>` 隐式转换。多个筛选标签可各自保存一个布尔值，或共享一个已选 ID 集合，组件本身不维护多选模型。
+
+操作绑定 `OnClick(void())`，选择绑定 `OnChanged(void(bool))`。忽略变更请求时，显示的选中状态保持不变。临时锁定已启用的筛选条件时可以禁用标签，它仍会保留选中值。
+
+## `ChipStyle` 字段
+
+| 字段 | 作用 |
+| --- | --- |
+| `normal`、`selected`、`disabled`、`disabled_selected` | 按选中和启用状态依次应用的 `SurfaceStyle` 样式层（`background`、`foreground`、`border`、`corner_radii`、`shadow`、`backdrop`） |
+| `label_style` | 基础标签排版和前景色，当前表面的 `foreground` 优先 |
+| `padding`、`icon_size`、`icon_spacing`、`minimum_height` | 内容布局与触控区域 |
+| `indication`、`selected_indication` | 未选中与选中时的交互反馈 |
+
+Material 下最小高度为 32 DIP，Huxer Design 更紧凑。主题只改变外观。构造函数不提供尾部删除操作，如果移除和选中是两种不同操作，请单独提供删除入口。

@@ -1,6 +1,6 @@
 ---
 title: 字体与排版
-description: 打包应用自定义字体族、保留系统回退机制，并通过主题排版体系应用字体。
+description: 打包应用自定义字体族、保留系统回退机制，并通过主题排版体系应用字体
 ---
 
 当产品依赖系统已安装字体时使用命名字体；当应用自带品牌字体时将字体字节随包分发。`FontFamily` 描述字体族，`Font` 在此基础上指定字号、字重与斜体样式。
@@ -9,10 +9,10 @@ description: 打包应用自定义字体族、保留系统回退机制，并通�
 
 | 工厂方法 | 输入与生命周期 |
 | --- | --- |
-| `FontFamily::Named(name)` | 请求系统已安装的字体族；缺失字形时由平台字体回退。 |
-| `FontFamily::FromResources(resources)` | 通过当前应用的 `Resources` 服务读取 `RawResource` 键；需在应用线程调用，不要求处于组合阶段。 |
-| `FontFamily::FromFiles(files)` | 对完整文件执行同步不可变快照加载；可在工作线程调用。 |
-| `FontFamily::FromBytes(buffers)` | 接管字体原始字节；无需 `Runtime` 即可校验元数据，可在工作线程调用。 |
+| `FontFamily::Named(name)` | 请求系统已安装的字体族；缺失字形时由平台字体回退 |
+| `FontFamily::FromResources(resources)` | 通过当前应用的 `Resources` 服务读取 `RawResource` 键；需在应用线程调用，不要求处于组合阶段 |
+| `FontFamily::FromFiles(files)` | 对完整文件执行同步不可变快照加载；可在工作线程调用 |
+| `FontFamily::FromBytes(buffers)` | 接管字体原始字节；无需 `Runtime` 即可校验元数据，可在工作线程调用 |
 
 自定义字体族仅接受同属一个字体族、相同字宽且字重/斜体组合互异的静态单面 OpenType/TrueType 文件。不要假设字体合集（TTC/OTC）、可变字体或 WOFF 网页字体一定被接受。不受支持或损坏的数据会抛出 `std::invalid_argument`。即便元数据校验通过，后续原生解码仍可能失败并回退到系统字体。
 
@@ -77,4 +77,4 @@ Font EmphasizedLabel(FontFamily family) {
 
 `FontFamilyKind` 包含 `System`、`Monospace`、`Named` 与 `Custom`。自定义字体族的相等比较基于完整字面字节，与文件路径和传入顺序无关。各后端不保证完全一致的字形塑形或回退行为；Web Canvas 在混排双向文本与跨 Run 塑形方面还有额外限制。
 
-详见 [文本与输入 API](/zh-cn/docs/reference/text-and-input/)、[资源与本地化](/zh-cn/docs/guides/resources-and-localization/)与[主题与样式](/zh-cn/docs/guides/theme-and-styling/)。
+详见 [文本与输入 API](/zh-cn/docs/reference/text-and-input/)、[资源与本地化](/zh-cn/docs/guides/resources-and-localization/)与[主题与样式](/zh-cn/docs/guides/theme-and-styling/)

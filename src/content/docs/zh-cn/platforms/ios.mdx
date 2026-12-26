@@ -1,6 +1,6 @@
 ---
 title: iOS
-description: 面向 iOS 15 及以上版本构建 HuxerUI 应用。
+description: 面向 iOS 15 及以上版本构建 HuxerUI 应用
 sidebar:
   order: 3
 ---
@@ -57,7 +57,7 @@ id<HUXPlatformCancellation> request =
 
 `HUXFileReference::copyFromFileURL:error:`（Swift 中为 `FileReference.copy(from:)`）会将可读的普通文件快照复制到 SDK 托管的临时存储中。它可在后台队列调用，且必须在提供方 URL 有效期内完成。结果为只读文件，不改动源内容。
 
-SDK 会自动配对管理该复制过程中申请的 security-scoped 访问权限。请持有 `HUXFileReference` 或其派生的流、只读内存映射或进行中的操作，而不仅是 `fileURL`：最后一个能力持有者释放时才会清理临时文件。返回 `nil` 时附带 `NSError`，并会清理不完整的副本。请通过 `PlatformPayload` 传递引用，而不是序列化其 URL。
+SDK 会自动配对管理该复制过程中申请的 security-scoped 访问权限。请保留 `HUXFileReference` 或由它创建的流、只读内存映射或进行中的操作。最后一个持有者释放时，临时文件就会清理。单独保存 `fileURL` 无法延长文件的生命周期。返回 `nil` 时附带 `NSError`，并会清理不完整的副本。请用 `PlatformPayload` 直接传递引用。
 
 ## 窗口与外观策略
 

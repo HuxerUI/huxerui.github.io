@@ -1,6 +1,6 @@
 ---
 title: 应用与窗口
-description: 在多个窗口之间共享可观察的应用模型，同时保持各窗口的 UI 与浮层展示彼此独立。
+description: 在多个窗口之间共享可观察的应用模型，同时保持各窗口的 UI 与浮层展示彼此独立
 ---
 
 应用可以在多个窗口之间持续持有文档、服务和异步任务；每个窗口各自拥有独立的组合树、焦点、导航、图层以及局部 Environment。在注册服务或启动任务前，先确定其归属作用域。
@@ -92,7 +92,7 @@ const Application application{
 
 ## 离屏渲染与窗口截图
 
-若只需绘制单个图形，可直接[渲染绘制器](/zh-cn/docs/reference/bitmap/#render-a-painter)。如需在无窗口环境下对完整组件树执行布局与驱动，在组合之外的应用线程调用 `ApplicationHandle::CreateOffscreenSession(content, viewport)`。返回的 `OffscreenSession` 可独立驱动布局、输入和 `RenderBitmap(scale)`，不受 `quit_on_last_window_closed` 影响。对于已打开的窗口，可用 `WindowHandle::SnapshotAsync()` 截取最近提交的客户区帧（支持按 `Rect` 或 `ViewHandle` 裁剪），或用 `WindowHandle::RenderViewBitmap(view, scale)` 将孤立子树渲染到透明背景上。详见[画布、绘制与矢量](/zh-cn/docs/guides/graphics/#离屏渲染与位图截取)。
+若只需绘制单个图形，可直接[渲染绘制器](/zh-cn/docs/reference/bitmap/#用绘制回调生成位图)。如需在无窗口环境下对完整组件树执行布局与驱动，在组合之外的应用线程调用 `ApplicationHandle::CreateOffscreenSession(content, viewport)`。返回的 `OffscreenSession` 可独立驱动布局、输入和 `RenderBitmap(scale)`，不受 `quit_on_last_window_closed` 影响。对于已打开的窗口，可用 `WindowHandle::SnapshotAsync()` 截取最近提交的客户区帧（支持按 `Rect` 或 `ViewHandle` 裁剪），或用 `WindowHandle::RenderViewBitmap(view, scale)` 将孤立子树渲染到透明背景上。详见[画布、绘制与矢量](/zh-cn/docs/guides/graphics/#离屏渲染与位图截取)。
 
 ## 关闭、隐藏与退出
 
@@ -106,7 +106,7 @@ const Application application{
 
 `AppOptions::show_composition_error_details` 控制错误页面是否显示失败操作与异常消息：调试构建默认 `true`，定义 `NDEBUG` 时默认 `false`；无论哪种模式宿主都会输出诊断日志。可恢复的业务错误应在组件或条目工厂内捕获处理，避免逃逸出组合流程。
 
-直接调用 `UiWindow::BuildFrame()` 以及 [UiTest](/zh-cn/docs/reference/testing/#snapshots-and-failures) 会原样保留应用异常；内置错误页面仅在组合期间兜底。
+直接调用 `UiWindow::BuildFrame()` 以及 [UiTest](/zh-cn/docs/reference/testing/#快照与失败处理) 会原样保留应用异常；内置错误页面仅在组合期间兜底。
 
 ## 将服务安装到正确的作用域
 

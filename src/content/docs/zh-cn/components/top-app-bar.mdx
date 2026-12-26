@@ -1,0 +1,54 @@
+---
+title: TopAppBar
+description: 在应用顶栏中放置标题、前置控件和操作按钮
+---
+
+`TopAppBar` 包含一个标题、可选的前置视图和任意数量的尾部操作。
+
+```cpp fragment
+TopAppBar(
+    "Inbox",
+    IconButton(images::menu, "Open navigation").OnClick(OpenDrawer),
+    {
+      IconButton(images::search, "Search"),
+      IconButton(images::more, "More actions"),
+    }
+)
+```
+
+标题使用 `StringVariant`，接受字面量、字符串、字符串视图和 `StringResource`。第二个参数是 `std::optional<View>`，操作集合可用 `std::vector<View>` 或初始化列表。
+
+用 `.TitleAlignment(TopAppBarTitleAlignment::Start)` 或 `Center` 选择标题位置。返回的视图仍可使用通用修饰符。
+
+主题提供 `TopAppBarStyle`，包括高度、内边距、标题排版、背景和间距。前置视图和操作视图各自处理交互与无障碍语义，纯图标按钮请提供清晰的名称。
+
+## 使用资源设置标题与操作
+
+```cpp fragment
+View InboxBar() {
+  return TopAppBar(
+      strings::inbox,
+      IconButton(images::menu, strings::open_navigation),
+      {IconButton(images::search, strings::search)}
+  ).TitleAlignment(TopAppBarTitleAlignment::Start);
+}
+```
+
+## API
+
+- `TopAppBar(StringVariant title, std::optional<View> leading = std::nullopt, std::vector<View> actions = {})`
+- 操作列表也可用初始化列表
+- `TitleAlignment(TopAppBarTitleAlignment)`
+- `TopAppBarStyle` 和 `TopAppBarTitleAlignment` 控制顶栏样式与标题对齐
+
+另见 [NavigationBar](../navigation-bar/) 和 [WindowTitleBar](../window-title-bar/)
+
+## 布局、安全区域与操作
+
+声明于 `<huxerui/navigation.h>`。只有尾部操作时，前置视图传 `std::nullopt`。各操作视图需自行设置事件和启用状态。例如菜单按钮打开 DrawerLayout、返回按钮弹出 NavigationStack 页面，都要显式绑定。
+
+`TopAppBarStyle::height` 设置内容高度。`horizontal_padding` 控制水平内边距，`title_inset` 设置标题缩进，`title_spacing` 决定标题与相邻内容的距离，`action_spacing` 设置操作间距。`surface`（`SurfaceStyle`）、`outer_margin`、`floating`（允许半透明胶囊形顶栏悬浮于滚动内容上方）和 `title_style` 控制容器与标题。子视图 `IconButton` 仍使用自己的样式。
+
+`TitleAlignment` 默认为 `Start`。设为 `Center` 时标题居中，两侧操作仍靠边。窄屏上请缩短标题并控制按钮数量。顶栏不提供随滚动折叠的大标题模式。
+
+移动端的系统边距与顶栏固有高度分开处理。请遵循[窗口与安全区域](/zh-cn/docs/reference/window/)，避免写死顶部状态栏高度。桌面上需要拖动窗口和标题栏按钮时用 [WindowTitleBar](/zh-cn/docs/components/window-title-bar/)。

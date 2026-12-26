@@ -1,0 +1,194 @@
+---
+title: 系统能力 API
+description: 权限状态、本地通知、桌面全局快捷键与 Windows 应用注册
+---
+
+接口声明于 `<huxerui/system.h>` 的 `huxerui` 命名空间。Windows 入口位于 `huxerui::windows`。共享类型可在各平台使用，具体操作的支持情况请查询平台能力。
+
+## 授权与能力
+
+通过 [ApplicationHandle](/zh-cn/docs/reference/app/#权限请求) 查询或申请 `Permission`，也可打开对应设置。操作能否执行取决于平台与应用声明。
+
+| 访问范围 | 权限值 |
+| --- | --- |
+| 相机与音频采集 | `Camera`、`Microphone` |
+| 位置 | `Location` 接受前台粗略位置，`PreciseLocation` 请求精确位置，`BackgroundLocation` 表示允许在后台使用位置 |
+| 通知 | `Notifications` 检查应用级授权。实际投递还取决于通知服务及其配置 |
+| 通讯录与日历 | `ContactsRead`、`CalendarAdd`、`CalendarReadWrite` |
+| 媒体库 | `PhotosRead`、`VideosRead`、`PhotoLibraryAdd` |
+| 蓝牙 | `BluetoothScan`、`BluetoothConnect` |
+
+| 状态 | 含义 |
+| --- | --- |
+| `NotDetermined` | 用户尚未决定是否授权 |
+| `Granted` | 当前可访问 |
+| `Denied` | 访问被拒绝，可能允许再次提示 |
+| `PermanentlyDenied` | 应用不能再次弹出提示。若平台支持，用户可在设置中更改 |
+| `Restricted` | 受系统或管理策略限制 |
+| `Unavailable` | 平台或应用配置无法提供该能力 |
+| `Provisional` | 仅允许部分行为，如静默投递通知 |
+| `Limited` | 只授予了部分范围，如申请 `PreciseLocation` 时只允许粗略定位，或只允许访问部分照片 |
+| `SystemDisabled` | 系统总开关已关闭，应用可能仍有授权 |
+
+`PermissionSettingsTarget::Application` 打开管理当前应用权限的页面。`System` 请求打开相应的系统级设置。可用性取决于具体权限和平台。
+
+| 平台 | 主要限制 |
+| --- | --- |
+| Android | 需在清单中声明权限并提供有效启动器。Android 11 及以上通过应用权限设置管理后台位置。通知授权与通知渠道策略分开管理 |
+| iOS 与 macOS | 应用需提供用途说明和相应的权利声明。仅添加日历事项需要 iOS 17 或 macOS 14。iOS 可打开应用专属设置，macOS 的共享权限 API 不提供设置入口 |
+| Windows | 相机与麦克风在可用时使用 AppCapability。位置可打开系统设置。通知授权取决于注册的 Toast 身份。Windows 7 兼容构建报告不可用 |
+| Web | 相机、麦克风和地理位置查询取决于浏览器支持，获取这些资源时由浏览器提示。申请通知权限需要用户正在交互 |
+| Linux | 不支持单独申请权限，可在平台门户会话中请求位置授权 |
+
+各平台的查询、申请、设置入口与声明要求参见[框架权限约定](https://github.com/HuxerUI/HuxerUI/blob/50511359014384bd59fe26853a232b75d86c5c87/docs/design/permissions.md)。
+
+`LocalNotificationCapabilities` 独立报告 `can_show`、`can_schedule`、`can_cancel`、`can_activate` 和 `can_use_templates`。请检查将要使用的操作。能力可用时仍需检查权限、模板是否存在和实际显示条件。
+
+## 打开外部内容
+
+`ExternalOpenCapabilities` 可通过 `ApplicationHandle::ExternalOpenSupport()` 查询。以下三个布尔值只表示平台能力。具体 URI 协议、文件路径和处理程序仍可能不可用：
+
+- `can_open_uri` 表示能否请求系统或浏览器打开外部 URI，如 `https://`、`mailto:` 或自定义协议。
+- `can_open_file` 表示能否用默认查看器或应用打开本地 `File` 或 `FileReference`。
+- `can_reveal_in_file_manager` 表示能否在系统文件管理器中定位并选中本地文件或目录。
+
+## LocalNotification
+
+| 字段 | 含义 |
+| --- | --- |
+| `identifier` | 应用提供的稳定、非空 UTF-8 标识，用于替换、取消和激活 |
+| `title`、`body` | 提交时按调用上下文的资源配置解析 StringVariant，至少一项须解析为非空文本 |
+| `presentation` | LocalNotificationPresentation 可用 DefaultNotificationPresentation，或使用宿主已声明模板标识的 TemplateNotificationPresentation |
+| `data` | 传给模板并随主要激活操作返回的 PlatformPayload 快照，默认为 Null |
+
+标识和解析后的文字必须是有效的 UTF-8，不能内嵌空字符。数据支持标量、自有字节、列表和对象。任何嵌套层都不能含 FileReference、ExternalTexture 或 BufferReference。编码后的 HUXP 数据上限为 64 KiB。持久化的通知数据使用前需校验，请勿用来保管敏感信息。
+
+模板由平台实现通知界面。HuxerUI 不接受 View 或共享布局声明。标识不受支持时返回 Unavailable，不会自动改用默认外观。
+
+## LocalNotificationHandle
+
+在组合时取得 `UseApplication().LocalNotifications()`，在 UI 线程的事件或任务中捕获使用。句柄属于应用，不捕获组合环境。每次 Show 或 Schedule 都按当时的资源上下文解析文字。应用运行时按提交顺序处理授权请求与通知变更，授权查询独立执行。
+
+平台支持时，通知句柄与 `Permission::Notifications` 共用应用授权。通知投递还依赖已安装的传输服务和平台配置。例如 Web 可查询浏览器的通知授权，但 HuxerUI 本地通知服务不可用。
+
+| 方法 | 返回值与行为 |
+| --- | --- |
+| `Capabilities()` | 独立的 LocalNotificationCapabilities 快照 |
+| `CheckAuthorizationAsync()` | 返回 PermissionStatus 的任务，不显示系统提示 |
+| `RequestAuthorizationAsync()` | 按许可显示提示或查询现状后返回 PermissionStatus 的任务 |
+| `ShowAsync(notification)` | 返回 LocalNotificationOperationStatus 的任务，替换相同标识的待投递与已投递通知 |
+| `ScheduleAsync(notification, delivery_time)` | 按未来的系统时钟绝对时间调度一次，替换待投递计划，保留已投递通知 |
+| `CancelAsync(identifier)` | 取消待投递通知并移除已投递内容。支持取消的平台在找不到对应通知时也会接受请求 |
+
+LocalNotificationOperationStatus 可为 Accepted、Unauthorized、Unavailable 或 Failed。Accepted 表示系统接受请求，通知可能尚未显示。计划投递不保证精确时间，也不保证设备重启后仍有效。系统接受后，文字不再随区域设置重新解析。
+
+标识、文本、数据无效或投递时间不在未来时抛出 `std::invalid_argument`。已支持的操作执行失败会返回 Failed。运行时销毁后保留的句柄仍可安全调用，能力均不可用，结果为 Unavailable。系统已接受的通知不会自动撤回。
+
+## NotificationActivation
+
+`NotificationActivation { identifier, data }` 是 ApplicationActivation 中表示通知主操作的类型。即使该操作启动了进程，也会进入 `OnActivation`。关闭和自定义操作不在其中。跳转到文档或账户前请校验标识、数据结构和权限。
+
+参见[完整的通知流程](/zh-cn/docs/guides/local-notifications/)
+
+## 桌面全局快捷键
+
+通过 `UseApplication().GlobalShortcuts()` 使用操作系统提供的全局快捷键机制，无需安装底层键盘钩子。快捷键属于应用运行时，独立于各 `UiWindow` 的生命周期，在只有托盘、没有窗口时也能工作。
+
+`GlobalShortcutCapabilities` 提供两个标志。`available` 表示能否注册全局快捷键，`system_managed_bindings` 表示系统是否管理绑定并可在应用外修改它，例如 Linux Wayland 的 XDG `GlobalShortcuts` 门户。平台不支持或运行时结束后均为 false。
+
+| 类型 | 主要字段与约定 |
+| --- | --- |
+| `GlobalShortcut` | `identifier`（唯一、非空且无内嵌空字符的 UTF-8 字符串）、`description`（在调用 `SetShortcutsAsync` 时按有效资源配置解析的 `StringVariant`）和可选的 `preferred_trigger`（`KeyCombination` 提示） |
+| `GlobalShortcutBinding` | `identifier`、`status`（`GlobalShortcutStatus`）、可选的 `trigger`（平台直接提供时为 `KeyCombination`）和用于界面显示的 `trigger_description` |
+| `GlobalShortcutActivation` | 应用线程收到一次不重复的全局激活事件时携带的 `identifier` |
+
+`GlobalShortcutStatus` 可为 `Bound`、`Unbound`、`Conflict`、`Unsupported`、`Denied`、`Unavailable` 或 `Failed`。
+
+| `GlobalShortcutHandle` 方法 | 返回值与行为 |
+| --- | --- |
+| `Capabilities()` | 返回当前 `GlobalShortcutCapabilities` 快照 |
+| `Bindings()` | 返回最近一次报告的 `std::vector<GlobalShortcutBinding>`。组合时订阅 `SetShortcutsAsync`、`ClearAsync` 和系统在应用外修改绑定引起的更新 |
+| `SetShortcutsAsync(shortcuts)` | 按提交顺序替换快捷键集合，每项返回一个 `GlobalShortcutBinding`。平台允许时保留未变化的活动绑定。平台不支持或已断开时各项返回 `Unavailable`，不抛异常 |
+| `ClearAsync()` | 注销应用的全部全局快捷键，可重复调用 |
+| `OnActivated(handler)` | 安装唯一且非空的激活回调，通常在 `ApplicationHook` 中完成 |
+
+标识无效、解析后的描述为空或格式错误、首选按键为 `Key::Unknown`、修饰键、锁定键或非法枚举值时抛出 `std::invalid_argument`。从其他线程或上下文调用修改或注册方法，或重复安装 `OnActivated` 处理函数，会抛出 `std::logic_error`。运行时结束时自动注销全部快捷键。
+
+```cpp compile="global-shortcuts"
+#include <huxerui/huxerui.h>
+#include <string>
+#include <vector>
+
+using namespace huxerui;
+
+void InstallGlobalShortcuts(ApplicationContext&) {
+  auto application = UseApplication();
+  auto shortcuts = application.GlobalShortcuts();
+  shortcuts.OnActivated([application](const GlobalShortcutActivation& activation) {
+    if (activation.identifier == "quick_capture") {
+      application.OpenWindow([] { return Text("Quick capture"); });
+    }
+  });
+}
+
+Task<void> BindQuickCapture(GlobalShortcutHandle shortcuts, State<std::string> status) {
+  std::vector<GlobalShortcut> desired;
+  desired.push_back(GlobalShortcut{
+      .identifier = "quick_capture",
+      .description = "Open Quick Capture",
+      .preferred_trigger = KeyCombination{
+          .key = Key::K,
+          .modifiers = {.shift = true, .control = true},
+      },
+  });
+  const auto results = co_await shortcuts.SetShortcutsAsync(desired);
+  if (!results.empty() && results.front().status == GlobalShortcutStatus::Bound) {
+    status = "Bound: " + results.front().trigger_description;
+  } else {
+    status = "Shortcut not bound";
+  }
+}
+
+[[huxerui::composable]]
+View GlobalShortcutPanel() {
+  auto application = UseApplication();
+  auto tasks = UseTaskScope();
+  auto status = UseState(std::string{"Not registered"});
+  auto shortcuts = application.GlobalShortcuts();
+  const auto capabilities = shortcuts.Capabilities();
+  const auto bindings = shortcuts.Bindings();
+
+  return Column {
+    Text(capabilities.available ? "Global shortcuts available" : "Global shortcuts unavailable"),
+    Button("Bind Ctrl+Shift+K").OnClick([tasks, shortcuts, status] {
+      tasks.Launch(BindQuickCapture(shortcuts, status));
+    }),
+    Button("Clear shortcuts").OnClick([tasks, shortcuts, status] {
+      tasks.Launch([shortcuts, status]() -> Task<void> {
+        co_await shortcuts.ClearAsync();
+        status = "Cleared";
+      });
+    }),
+    Text(status),
+    Text::Format("Tracked bindings: {}", bindings.size()),
+  }.With(Spacing(8.0F));
+}
+```
+
+Windows 使用 `RegisterHotKey`。macOS 使用 Carbon `RegisterEventHotKey`，不需要无障碍权限。Linux 优先通过 XDG Desktop Portal 的 `GlobalShortcuts` 接口，X11 下可回退到 `XGrabKey`。Android、iOS 和 Web 不支持全局快捷键。
+
+## Windows 通知注册
+
+每次启动时（含从通知启动），在应用入口线程、RunApplication 之前调用 `windows::RegisterLocalNotifications(app_id, display_name, activator_clsid, template_provider = {})`。应用 ID 需稳定，GUID 须带花括号且不能为零。开发构建建议使用单独的标识。注册为当前用户创建身份与快捷方式，应用退出后保留。无需 Windows App SDK、MSIX、管理员权限或 CMake 通知元数据。
+
+卸载或移动前调用 `UnregisterLocalNotifications(app_id, activator_clsid)`，清理当前可执行文件注册的身份及通知。正常退出时或通知宿主仍运行时不要调用。清理仅限当前用户的本应用，不保证原子性。Windows 7 兼容构建不支持通知注册。
+
+`LocalNotificationTemplateProvider` 在 UI 线程同步接收模板标识、已解析的标题、正文和数据，返回可选的 UTF-8 ToastGeneric XML。未知模板返回 nullopt。动态内容需转义，不要阻塞或保留借用参数，确保投递时图片路径仍可访问。最终 XML 包括框架激活数据在内不能超过 5 KiB。启动属性由框架管理，不支持 DTD、外部实体、自定义操作、输入或标题元素。格式错误或回调异常返回 Failed。替换通知会重新投递，无法原地更新进度。
+
+## Windows URL 协议
+
+`windows::RegisterUrlScheme(scheme, display_name)` 为当前用户注册当前可执行文件，通常在 RunApplication 前调用。只传协议名，长度为 2 至 255 个 ASCII 字符，首字符为字母，后续允许字母、数字、加号、减号和点。注册不覆盖其他程序的所有权或用户选择的默认应用。
+
+卸载或移动前用 `UnregisterUrlScheme(scheme)` 删除当前用户下匹配的注册项，不存在时无需处理。正常退出会保留注册，Windows 7 兼容后端也支持。参数无效抛出 invalid_argument，所有权冲突或平台错误抛出 runtime_error。注册成功后仍须逐条校验收到的 URL。
+
+路由处理参见[应用激活](/zh-cn/docs/guides/lifecycle-and-activation/)。

@@ -1,0 +1,36 @@
+---
+title: EndDrawer
+description: 配置从 DrawerLayout 逻辑结束侧滑入的内容
+---
+
+`EndDrawer` 与起始侧的 `StartDrawer` 相对应。
+
+## 控制结束侧抽屉
+
+```cpp fragment
+EndDrawer(ToolsPane())
+    .Open(tools_open)
+    .OnOpenChanged([tools_open](bool open) {
+      tools_open = open;
+    })
+```
+
+应用持有打开状态。手势、点击外部或其他操作请求开关时，组件发出 `DrawerEvents::OpenChanged`。当前 `DrawerStyle` 决定模态和常驻外观。
+
+## 保留内容语义
+
+`EndDrawer` 只组织结构，保留内容原有的语义与顺序，不额外提供控件角色。
+
+## API
+
+- `EndDrawer()` 创建空抽屉，省略面板但仍允许链式配置。传入内容时使用 `EndDrawer(View content)`。
+- `Open(bool)` 和 `Open(State<bool>)`
+- `OnOpenChanged(handler)`
+
+参见 [DrawerLayout](../drawer-layout/) 和 [StartDrawer](../start-drawer/)
+
+## 独立控制结束侧内容
+
+为这一侧单独设置初值为 false 的布尔状态，不与起始侧共用。Medium 下采用模态，Expanded 下空间允许时优先内嵌。内嵌时始终可见，与模态 Open 值无关。两侧放不下时的处理顺序参见 [DrawerLayout](/zh-cn/docs/components/drawer-layout/#响应式布局与受控的模态状态)。
+
+内容是单个 View，常用 Column 或 ScrollView，并保留自己的应用状态。`.Open` 和 `.OnOpenChanged` 是限定右值调用的链式方法。`OnOpenChanged(bool)` 只请求变更，不会自动写入传入的状态。

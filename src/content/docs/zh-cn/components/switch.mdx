@@ -1,0 +1,55 @@
+---
+title: Switch
+description: 切换立即生效的受控设置
+sidebar:
+  order: 32
+---
+
+`Switch` 表示只有开和关两种状态的设置。
+
+## 控制立即生效的设置
+
+```cpp fragment
+Switch("Use dark appearance", dark_mode)
+    .OnChanged([dark_mode](bool checked) {
+      dark_mode = checked;
+    })
+```
+
+传入 `bool` 或 `State<bool>`，可在前面加上 `StringVariant` 标签。
+每次请求都由调用方决定是否接受。
+
+切换后立即生效的设置适合使用开关。
+随表单提交或可逐项独立选择的值适合使用复选框。
+
+## 交互与主题
+
+`SwitchStyle` 控制轨道和滑块尺寸、开关两种状态的颜色、画刷与边框、禁用样式、状态层大小、圆角和 `motion`（`AnimationSpec`）
+组件自动提供开关角色、开关状态、标签、焦点和激活语义。
+
+## API
+
+- 构造函数为 `Switch(bool|State<bool>)` 和 `Switch(StringVariant, bool|State<bool>)`
+- 事件为 `.OnChanged(function)`，参数类型为 `bool`
+- 主题样式为 `SwitchStyle`
+- 常用修饰符为 `Enabled`、`Semantics`、`Opacity`
+
+## 构造函数与事件
+
+在 `huxerui` 命名空间的 `<huxerui/view.h>` 中，四个重载分别接受 `(bool)`、`(const State<bool>&)`、`(StringVariant, bool)` 或 `(StringVariant, const State<bool>&)`。`OnChanged(void(bool))` 请求切换到相反状态。传入 State 后仍需显式写回。
+
+Enter 键、空格键、指针和无障碍操作都会请求同样的变更。无标签时请提供 `Semantics{.label = "…"}`。异步修改设置时，应用应显示等待状态，必要时禁止重复操作。开关本身不管理请求和加载状态。
+
+## `SwitchStyle` 字段
+
+| 字段 | 作用 |
+| --- | --- |
+| `width`、`height`、`corner_radius` | 轨道尺寸 |
+| `minimum_interactive_height`、`state_layer_size` | 交互与反馈区域 |
+| `unchecked_track`、`checked_track`、`unchecked_track_border`、`checked_track_border` | 关闭时的轨道色、开启时的轨道 `Brush` 和轮廓颜色 |
+| `unchecked_thumb`、`checked_thumb`、`thumb_border`、`thumb_shadow`、`pressed_thumb_extension` | 滑块颜色、可选描边与阴影，以及按下时的拉伸 |
+| `disabled_unchecked_track`、`disabled_checked_track`、`disabled_unchecked_track_border`、`disabled_checked_track_border`、`disabled_unchecked_thumb`、`disabled_checked_thumb` | 对应的禁用配色 |
+| `unchecked_thumb_radius`、`checked_thumb_radius`、`track_border_width` | 各状态下的滑块与描边尺寸 |
+| `motion` | 切换状态时的 `AnimationSpec` |
+
+Material 根据状态改变滑块大小和轮廓，Huxer Design 使用紧凑的圆角轨道和弹簧动画。需要调整外观时请通过 Theme 覆盖样式。

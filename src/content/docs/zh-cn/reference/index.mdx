@@ -1,0 +1,72 @@
+---
+title: 公开 API 参考
+description: 按模块查阅 HuxerUI 的应用开发与扩展接口
+sidebar:
+  order: 1
+---
+
+包含 `<huxerui/huxerui.h>` 即可使用跨平台 API。动态链接使用 `HuxerUI::huxerui`，静态链接使用 `HuxerUI::huxerui_static`。平台专用头文件和 `<huxerui/testing/ui_test.h>` 需显式包含，测试另行链接 HuxerUI::testing。
+
+**应用开发**涵盖日常跨平台界面代码。**框架扩展**包括自定义布局、节点行为、绘制以及应用和窗口服务。**平台接入**用于连接平台对象或数据生产者。**宿主接入**仅供平台实现 Runtime 或 UiWindow 时使用。
+
+## 应用与组合
+
+| 头文件 | 适用场景 | 参考 |
+| --- | --- | --- |
+| `huxerui.h` | 应用总头文件 | 本页 |
+| `app.h` | 应用开发，宿主接口单独说明 | [应用与服务](./app/) |
+| `view.h` | 应用开发与框架扩展 | [View 与组件](./view/) |
+| `state.h` | 应用开发 | [状态与环境](./state-and-environment/) |
+| `environment.h` | 应用开发与框架扩展 | [状态与环境](./state-and-environment/) |
+| `event.h` | 应用开发与框架扩展 | [事件](./event/) |
+| `lifecycle.h` | 应用开发 | [生命周期](./lifecycle/) |
+| `task.h` | 应用开发 | [异步任务](./task/) |
+| `system_task.h` | 应用开发与平台接入 | [系统任务](./system-task/) |
+| `modifier.h`、`indication.h` | 应用开发与框架扩展 | [修饰符与交互反馈](./modifier/) |
+| `layout.h`、`virtual_layout.h` | 框架扩展 | [布局、滚动与虚拟化](./layout/) |
+| `scroll.h` | 应用开发与框架扩展 | [布局、滚动与虚拟化](./layout/) |
+| `navigation.h` | 应用开发 | [导航](./navigation/) |
+| `presentation.h` | 应用开发 | [浮层与图层](./presentation/) |
+| `layer.h` | 框架扩展 | [浮层与图层](./presentation/) |
+| `theme.h` | 应用开发与框架扩展 | [主题](./theme/) |
+| `animation.h` | 应用开发 | [动画](./animation/) |
+| `window.h` | 应用开发，宿主接口单独说明 | [窗口](./window/) |
+
+## 内容与服务
+
+| 头文件 | 适用场景 | 参考 |
+| --- | --- | --- |
+| `text.h`、`text_input.h`、`transfer.h` | 应用开发与宿主接入 | [文本与输入](./text-and-input/) |
+| `validation.h` | 应用开发 | [文本与输入](./text-and-input/) |
+| `resource.h` | 应用开发与宿主接入 | [资源](./resource/) |
+| `file.h`、`external_drop.h` | 应用开发 | [文件](./file/) |
+| `http.h` | 应用开发 | [HTTP](./http/) |
+| `stream.h` | 应用开发 | [流](./stream/) |
+| `system.h` | 应用开发与平台接入 | [系统能力](./system/) |
+| `testing/ui_test.h` | 应用测试 | [UI 测试](./testing/) |
+| `semantics.h` | 应用开发与框架扩展 | [无障碍语义](./semantics/) |
+
+## 图形与平台接入
+
+| 头文件 | 适用场景 | 参考 |
+| --- | --- | --- |
+| `color.h` | 应用开发 | [颜色与几何](./geometry/) |
+| `geometry.h` | 应用开发与框架扩展 | [颜色与几何](./geometry/) |
+| `bitmap.h` | 应用开发 | [位图](./bitmap/) |
+| `vector.h` | 应用开发与框架扩展 | [路径与矢量图](./vector/) |
+| `paint.h` | 框架扩展与宿主接入 | [绘制与渲染场景](./paint/) |
+| `render_scene.h` | 宿主接入 | [绘制与渲染场景](./paint/) |
+| `platform_registry.h` | 应用开发与平台接入 | [PlatformModule](./platform-module/) |
+| `external_texture.h` | 应用开发 | [ExternalTexture](./external-texture/) |
+| `android/*`、`ios/*`、`macos/*`、`windows/*`、`linux/*`、`web/*` | 平台接入 | [平台专用 API](./platform-specific/) |
+
+## 其他共享接口
+
+| 头文件 | 适用场景 | 参考 |
+| --- | --- | --- |
+| `data.h` | 应用开发 | [Bytes 与 Uri](./data/) |
+| `gesture.h` | 应用开发与框架扩展 | [手势](./gesture/) |
+
+## 内部实现
+
+`huxerui::detail` 中的名称、这里未列出的运行时协作类型和仓库中的平台后端类仅供框架内部使用。`Runtime`、`UiWindow`、`RenderScene` 和文本服务等公开宿主接口分别在所属模块中说明。

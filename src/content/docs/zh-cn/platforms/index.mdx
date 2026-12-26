@@ -1,6 +1,6 @@
 ---
 title: 平台指南
-description: 对比各平台集成边界、能力支持矩阵以及当前验证范围。
+description: 对比各平台集成边界、能力支持矩阵以及当前验证范围
 sidebar:
   order: 1
 ---
@@ -9,11 +9,11 @@ HuxerUI 在全部平台共享同一套 C++ 应用模型、DSL、状态系统、�
 
 ## 状态术语说明
 
-- **已支持（Supported）**：当前固定提交包含仓库维护的完整后端实现。
-- **受限（Limited）**：已有实现，但存在对应平台指南中说明的系统或合成限制。
-- **平台 API（Platform API）**：提供显式平台集成头文件，由应用或嵌入层提供具体生产者/工厂。
-- **未暴露（Not exposed）**：当前提交尚未暴露该后端能力。
-- **本站未验证（Not validated here）**：官网构建流程未运行该原生后端，不代表其实现缺失。
+- **已支持（Supported）**：当前固定提交包含仓库维护的完整后端实现
+- **受限（Limited）**：已有实现，但存在对应平台指南中说明的系统或合成限制
+- **平台 API（Platform API）**：提供显式平台集成头文件，由应用或嵌入层提供具体生产者/工厂
+- **未暴露（Not exposed）**：当前提交尚未暴露该后端能力
+- **本站未验证（Not validated here）**：官网构建流程未运行该原生后端，不代表其实现缺失
 
 ## 能力支持矩阵
 
@@ -31,15 +31,15 @@ HuxerUI 在全部平台共享同一套 C++ 应用模型、DSL、状态系统、�
 | ExternalTexture | `PixelTexture` / `D3D11Texture` | `PixelBufferTexture` / `MetalTexture` | `PixelTexture` / `GlTexture` / `GdkTexture` | `VideoFrameTexture` | `BitmapTexture` / `GlTexture` / `SurfaceStreamTexture` | `PixelBufferTexture` / `MetalTexture` |
 | 编程式多窗口 | 已支持 | 已支持 | 已支持 | 不可用 | 不可用 | 配置后支持异步 UIKit Scene 请求 |
 | [持久化文件授权](/zh-cn/docs/guides/files/#下次启动时重新打开文件) | 不可用 | Security-scoped bookmark | 不可用 | 浏览器支持时保存文件句柄 | 持久化 Provider 授权 | Security-scoped bookmark |
-| [系统后台任务](/zh-cn/docs/reference/system-task/#platform-admission) | 进程内延续与进行中任务 | 进程内调度、延续与进行中任务 | 进程内延续与进行中任务 | 不可用 | JobScheduler 与前台服务 | `BGProcessingTask` 与合规延续任务 |
+| [系统后台任务](/zh-cn/docs/reference/system-task/#各平台的执行条件) | 进程内延续与进行中任务 | 进程内调度、延续与进行中任务 | 进程内延续与进行中任务 | 不可用 | JobScheduler 与前台服务 | `BGProcessingTask` 与合规延续任务 |
 | 系统主题偏好 | 窗口级 | 窗口级 | 窗口级 | 浏览器偏好 | 窗口级 | 窗口级 |
 | 自定义静态字体 | 已支持 | 已支持 | 已支持 | 支持（受 Canvas 塑形限制） | 已支持 | 已支持 |
 | 窗口与系统 UI | 系统/自定义桌面标题栏 | AppKit 窗口集成 | GTK 窗口集成 | 仅浏览器视口 | 安全区、边到边与系统栏 | 安全区、边到边与系统栏 |
 | 本地通知 | 显式注册 Win32 通知 | User Notifications（无模板） | 不可用 | 不可用 | 配置 NotificationManager | User Notifications 与可选内容扩展 |
 | 保留式 CPU 缓冲负载 | C++ `BufferReference` | Apple 缓冲桥接 | C++ `BufferReference` | 未暴露 | 直接 `ByteBuffer` 桥接 | Apple 缓冲桥接 |
 | 系统托盘 | 已支持 | 已支持 | 依赖桌面状态栏宿主 | 未暴露 | 未暴露 | 未暴露 |
-| [应用权限](/zh-cn/docs/reference/system/#authorization-and-capabilities) | 受支持的相机/麦克风/定位/通知权限 | 框架权限 + 应用描述声明 | 无独立权限通道 | 浏览器查询与手势触发的通知请求 | 依赖 Manifest 与 API 级别 | 框架权限 + Usage Descriptions |
-| [强类型剪贴板](/zh-cn/docs/reference/text-and-input/#clipboard) | 平台格式 | 平台格式 | GDK 格式 | 安全上下文下异步文本/HTML/PNG | 平台格式与 URI 授权 | Pasteboard 与 Provider 访问 |
+| [应用权限](/zh-cn/docs/reference/system/#授权与能力) | 受支持的相机/麦克风/定位/通知权限 | 框架权限 + 应用描述声明 | 无独立权限通道 | 浏览器查询与手势触发的通知请求 | 依赖 Manifest 与 API 级别 | 框架权限 + Usage Descriptions |
+| [强类型剪贴板](/zh-cn/docs/reference/text-and-input/#剪贴板) | 平台格式 | 平台格式 | GDK 格式 | 安全上下文下异步文本/HTML/PNG | 平台格式与 URI 授权 | Pasteboard 与 Provider 访问 |
 | 类型安全 URL/历史路由 | 仅应用内导航 | 仅应用内导航 | 仅应用内导航 | 支持 `BrowserNavigationStack` | 仅应用内导航 | 仅应用内导航 |
 | 应用激活与生命周期 | 已支持 | 已支持 | 已支持 | 通过地址与可见性事件支持 | 已支持 | 已支持 |
 

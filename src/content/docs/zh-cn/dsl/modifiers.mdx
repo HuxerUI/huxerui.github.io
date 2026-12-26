@@ -1,6 +1,6 @@
 ---
 title: 修饰符
-description: 使用强类型节点修饰符配置布局、外观展示、交互、动画、滚动与无障碍语义。
+description: 使用强类型节点修饰符配置布局、外观展示、交互、动画、滚动与无障碍语义
 sidebar:
   order: 4
 ---
@@ -21,13 +21,13 @@ Text("Ready")
 
 | 修饰符 | 用途 |
 |---|---|
-| `Padding` | 使用单一数值或 `EdgeInsets` 为节点内容增加内边距。 |
-| `Frame` | 设置精确、最小或最大宽高约束。 |
-| `Spacing` | 设置兼容容器的子项间距。 |
-| `MainAlign` | 控制行或列主轴方向的子项分布。 |
-| `CrossAlign` | 控制交叉轴对齐或拉伸。 |
-| `Align` | 在节点可用空间内对齐内容。 |
-| `Grow` | 向兼容父布局提供弹性伸缩权重。 |
+| `Padding` | 使用单一数值或 `EdgeInsets` 为节点内容增加内边距 |
+| `Frame` | 设置精确、最小或最大宽高约束 |
+| `Spacing` | 设置兼容容器的子项间距 |
+| `MainAlign` | 控制行或列主轴方向的子项分布 |
+| `CrossAlign` | 控制交叉轴对齐或拉伸 |
+| `Align` | 在节点可用空间内对齐内容 |
+| `Grow` | 向兼容父布局提供弹性伸缩权重 |
 
 ```cpp fragment
 Row {
@@ -43,24 +43,24 @@ Row {
 
 | 修饰符 | 用途 |
 |---|---|
-| `Backdrop` | 在节点圆角形状内对已合成的背景像素执行滤镜（`BackdropFilter::GaussianBlur` 或 `BackdropFilter::FromShader`）。 |
-| `Background` | 在内容背后绘制纯色或 `VisualFill`。 |
-| `Border` | 绘制带颜色、宽度与可选圆角的边框。 |
-| `Shadow` | 绘制矩形表面阴影。 |
-| `Foreground` | 覆盖兼容文本的前景色，并为声明 `InheritForeground` 的后代提供默认前景色。 |
-| `InheritForeground` | 让文本或矢量 `Image` 继承最近的祖先 `Foreground` 或激活态 `IndicationLayer::foreground`。 |
-| `FontSize` | 覆盖兼容文本的字号。 |
-| `CornerRadius` | 设置统一圆角或完整 `CornerRadii`。 |
-| `ClipChildren` | 将后代绘制与交互裁剪到当前节点形状内。 |
-| `Opacity` | 对节点及其后代应用静态或动画透明度。 |
-| `Offset`、`Scale`、`Rotation` | 在不改变布局测量的前提下应用展示变换。 |
-| `AvoidKeyboard` | 在 `KeyboardAvoidance::Overlay` 模式下将视图平移到重叠的软键盘上方而不影响父布局。 |
+| `Backdrop` | 在节点圆角形状内对已合成的背景像素执行滤镜（`BackdropFilter::GaussianBlur` 或 `BackdropFilter::FromShader`） |
+| `Background` | 在内容背后绘制纯色或 `VisualFill` |
+| `Border` | 绘制带颜色、宽度与可选圆角的边框 |
+| `Shadow` | 绘制矩形表面阴影 |
+| `Foreground` | 覆盖兼容文本的前景色，并为声明 `InheritForeground` 的后代提供默认前景色 |
+| `InheritForeground` | 让文本或矢量 `Image` 继承最近的祖先 `Foreground` 或激活态 `IndicationLayer::foreground` |
+| `FontSize` | 覆盖兼容文本的字号 |
+| `CornerRadius` | 设置统一圆角或完整 `CornerRadii` |
+| `ClipChildren` | 将后代绘制与交互裁剪到当前节点形状内 |
+| `Opacity` | 对节点及其后代应用静态或动画透明度 |
+| `Offset`、`Scale`、`Rotation` | 在不改变布局测量的前提下应用展示变换 |
+| `AvoidKeyboard` | 在 `KeyboardAvoidance::Overlay` 模式下将视图平移到重叠的软键盘上方而不影响父布局 |
 
 展示变换会同步影响绘制与指针命中测试，但不会改变父布局测量结果。
 
 ## 交互修饰符
 
-`Enabled` 控制节点是否参与语义激活；`Focusable` 让自定义节点加入焦点系统；`PreventFocusChange` 可阻止指针交互自动移动或清除键盘焦点；`Indication` 与 `FocusRing` 用于定制交互视觉反馈：
+`Enabled` 控制节点是否参与语义激活；`Focusable` 让自定义节点加入焦点系统；`PreventFocusChange` 可阻止指针交互自动移动或清除键盘焦点；`Indication` 与 `FocusRing` 用于定制交互反馈：
 
 ```cpp fragment
 custom_view.With(

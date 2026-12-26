@@ -1,6 +1,6 @@
 ---
 title: Android
-description: 在 Android 6.0 及以上系统构建并集成 HuxerUI 应用。
+description: 在 Android 6.0 及以上系统构建并集成 HuxerUI 应用
 sidebar:
   order: 2
 ---
@@ -32,7 +32,7 @@ Android 行为仍需在真机或模拟器上按目标 API 级别、屏幕密度�
 
 仅依赖应用 `Context` 的能力使用 `JavaPlatformModuleFactory`；需要访问所属 `HuxerUIView` 的模块使用 `JavaWindowPlatformModuleFactory`。二者均通过 `ApplicationContext` 注册，并在安装完成后打开。
 
-窗口工厂应持有结果启动器，而不是直接持有 `Activity`：
+在窗口工厂中保留结果启动器即可，避免持有 `Activity` 本身。
 
 ```java
 public HuxerUIPlatformModule create(
@@ -63,9 +63,9 @@ return launcher.launch(intent, new HuxerUIActivityResultLauncher.Callback() {
 
 ## 导入外部提供的 URI
 
-`HuxerUIFileReference.fromUri(context, uri)` 可在访问权限有效期内从 `content` / `file` URI 创建可保留的只读文件引用。请在工作线程且 Provider 授权仍可读时调用；它可能将文件复制到 SDK 托管的临时目录，对不支持或不可读的输入抛出 `IOException`。返回值是文件引用，而非可写路径或持久化授权。
+`HuxerUIFileReference.fromUri(context, uri)` 可在访问权限有效期内从 `content` / `file` URI 创建可保留的只读文件引用。请在工作线程且 Provider 授权仍可读时调用；它可能将文件复制到 SDK 托管的临时目录，对不支持或不可读的输入抛出 `IOException`。返回的文件引用只提供读取能力，不授予写权限或持久访问权。
 
-请直接通过 `PlatformPayload` 传递该引用，而不是提取路径字符串。在读取完成前保持该引用、已打开的流或进行中的操作有效，结束后再关闭持有的 Java 包装对象。显示名称与 MIME 类型仅是元数据，不代表内容校验结果。
+请直接通过 `PlatformPayload` 传递文件引用。仅传路径会丢失访问权限信息。在读取完成前保持该引用、已打开的流或进行中的操作有效，结束后再关闭持有的 Java 包装对象。显示名称与 MIME 类型仅是元数据，不代表内容校验结果。
 
 ## 打开可随机访问的文档描述符
 

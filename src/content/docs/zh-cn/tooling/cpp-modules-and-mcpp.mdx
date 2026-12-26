@@ -1,6 +1,6 @@
 ---
 title: C++ 模块与 mcpp
-description: 使用 mcpp 在桌面、移动端与 Web 上构建 C++20/23 模块应用与双模扩展库。
+description: 使用 mcpp 在桌面、移动端与 Web 上构建 C++20/23 模块应用与双模扩展库
 ---
 
 HuxerUI 通过 `import huxerui;` 与 `#include <huxerui/huxerui.h>` 暴露完全相同的公开 API。模块不会引入另一套组件模型或运行时 ABI，同一构建内的不同翻译单元可以自由混用头文件与模块导入。
@@ -85,12 +85,12 @@ int main() {
 
 | 目标平台 | 默认产物 | 其他选项 |
 | --- | --- | --- |
-| Windows | Burn Setup 安装程序（通过 `platform/windows/package/mcpp.toml.in` 使用 Huxer Design 定制安装界面） | 向 `huxerui package windows` 传入 `-f zip` 或 `-f exe`，或直接运行 `mcpp pack --pkg-format msi` / `zip`。 |
-| macOS | 定制样式 DMG（无需 Finder 无头构建） | 向 `huxerui package macos` 传入 `-f app` 或 `-f zip`，或直接运行 `mcpp pack --pkg-format app`。 |
-| Linux | AppImage | 给 `huxerui package linux` 添加 `--format deb` 或 `--format rpm`。 |
-| Web | Web 应用包 | 部署时请保留生成的全部文件。 |
-| Android | Gradle 生成的 APK | 使用 `--no-shell` 可由 mcpp 直接生成 APK。如需 ARM64 的 AAB，直接运行 `mcpp pack --target aarch64-linux-android --pkg-format aab`。 |
-| iOS | Xcode 导出的已签名真机 IPA | `--no-shell` 只能生成模拟器应用包。真机签名需要保留 Xcode 工程。 |
+| Windows | Burn Setup 安装程序（通过 `platform/windows/package/mcpp.toml.in` 使用 Huxer Design 定制安装界面） | 向 `huxerui package windows` 传入 `-f zip` 或 `-f exe`，或直接运行 `mcpp pack --pkg-format msi` / `zip` |
+| macOS | 定制样式 DMG（无需 Finder 无头构建） | 向 `huxerui package macos` 传入 `-f app` 或 `-f zip`，或直接运行 `mcpp pack --pkg-format app` |
+| Linux | AppImage | 给 `huxerui package linux` 添加 `--format deb` 或 `--format rpm` |
+| Web | Web 应用包 | 部署时请保留生成的全部文件 |
+| Android | Gradle 生成的 APK | 使用 `--no-shell` 可由 mcpp 直接生成 APK。如需 ARM64 的 AAB，直接运行 `mcpp pack --target aarch64-linux-android --pkg-format aab` |
+| iOS | Xcode 导出的已签名真机 IPA | `--no-shell` 只能生成模拟器应用包。真机签名需要保留 Xcode 工程 |
 
 在 Linux 上，mcpp 默认使用 xlings 提供的 GTK 与 `xim:graphics` 库。若要链接发行版提供的 GTK 库，请在目标发行版上安装开发包，在 `mcpp.toml` 的 `[package.metadata.huxerui.package]` 中声明运行时依赖（例如 Ubuntu 24.04 下配置 `depends = ["libgtk-4-1 (>= 4.14)", "libepoxy0", "libsoup-3.0-0"]`），再直接调用 mcpp 使用本机的 `pkg-config`。以 DEB 为例，在项目根目录执行以下命令。
 
@@ -105,4 +105,4 @@ mcpp pack --sysroot path:/ --mode system --pkg-format deb
 
 本站点标有 `module` 的示例代码会在 CI 中以真实模块单元配合 MSVC C++23 工具链编译验证；头文件示例继续作为独立的 C++20 契约编译校验。
 
-延伸阅读：[CLI 参考](/zh-cn/docs/tooling/cli/)、[CMake 集成](/zh-cn/docs/tooling/cmake/)、[DSL 基础](/zh-cn/docs/dsl/fundamentals/)、[资源与本地化](/zh-cn/docs/guides/resources-and-localization/)。
+延伸阅读：[CLI 参考](/zh-cn/docs/tooling/cli/)、[CMake 集成](/zh-cn/docs/tooling/cmake/)、[DSL 基础](/zh-cn/docs/dsl/fundamentals/)、[资源与本地化](/zh-cn/docs/guides/resources-and-localization/)

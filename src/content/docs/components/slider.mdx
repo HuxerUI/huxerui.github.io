@@ -98,4 +98,4 @@ View VolumeAdjustment() {
 }
 ```
 
-The State constructor handles Changed writeback. The final proposal may differ from a value transformed or rejected by an explicit owner handler.
+The `State` constructor reads the current value. Write accepted values back in `OnChanged`. If the handler transforms or rejects a change, `OnCommitted` can report a different value from the one stored in state.

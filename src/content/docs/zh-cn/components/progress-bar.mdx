@@ -1,0 +1,54 @@
+---
+title: ProgressBar
+description: 用线性进度条显示已知进度或持续运行状态
+sidebar:
+  order: 16
+---
+
+`ProgressBar()` 用于尚不清楚完成比例的任务。
+已知进度时传入归一化的值。
+
+## 选择进度模式
+
+```cpp fragment
+Column {
+  ProgressBar(),
+  ProgressBar(download_progress),
+  Text::Format("Downloaded {}%", static_cast<int>(download_progress * 100.0F)),
+}.With(Spacing(8.0F))
+```
+
+进度值由调用方管理。
+组件不会启动工作、轮询任务或修改传入的 `State<float>`。
+
+## 语义与主题
+
+无障碍语义会区分已知的进度值与进度未知的忙碌状态。
+周围没有文字说明任务时，请补充语义标签。
+
+`ProgressBarStyle` 控制宽高、轨道颜色、指示器的 `Brush`、圆角、间隙、终点标记、进度未知时的动画、分段比例和时长。
+Huxer Design 和 Material 可分别使用扫动或分段动画。
+
+## API
+
+- 构造函数为 `ProgressBar()`、`ProgressBar(float)`、`ProgressBar(State<float>)`
+- 常用修饰符为 `Frame`、`Grow`、`Opacity`、`Semantics`
+- 主题样式为 `ProgressBarStyle` 和 `ProgressBarIndeterminateMotion`
+
+空间紧凑时也可使用 [ProgressCircle](../progress-circle/)。
+
+## 样式字段
+
+构造函数位于 `huxerui` 命名空间，声明于 `<huxerui/view.h>`。`ProgressBar()` 表示完成比例未知，`ProgressBar(0.0F)` 表示已知进度为零。传值不会安装计时器或变更处理函数。进度使用小数，35% 应传 `0.35F`。
+
+| `ProgressBarStyle` 字段 | 作用 |
+| --- | --- |
+| `width`、`height` | 期望宽高 |
+| `track_color`、`indicator` | 未完成轨道颜色与已完成部分或动画段的 `Brush` 填充 |
+| `corner_radius`、`track_gap` | 分段端点圆角和间距 |
+| `stop_indicator_size` | 终点标记尺寸，零表示隐藏 |
+| `indeterminate_motion` | `Sweep` 表示单段扫动，`Segmented` 使用内置的多段动画 |
+| `indeterminate_fraction` | 扫动段的相对宽度，分段动画自行决定各段长度 |
+| `animation_duration` | 进度未知时的动画周期，单位为秒 |
+
+Material 使用分段动画、间隙和终点标记，Huxer Design 使用圆角扫动段。从未知切换到已知进度时可保留同一组件。取消和错误由任务或请求处理，建议另设取消按钮和状态文字，避免用负进度表示错误。

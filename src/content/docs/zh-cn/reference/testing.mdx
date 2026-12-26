@@ -1,0 +1,101 @@
+---
+title: UI 测试 API
+description: 在测试中运行应用的 Runtime 和 UiWindow，查询界面结构、模拟输入和检查结果，全程无需打开系统窗口
+---
+
+测试代码需显式包含 `<huxerui/testing/ui_test.h>` 并链接 `HuxerUI::testing`。相关类型位于 `huxerui::testing` 命名空间，应用的聚合头文件不包含这些接口。可先运行[完整测试](/zh-cn/docs/tooling/testing-and-delivery/#测试受控编辑器)。
+
+## UiTest 与测试环境的生命周期
+
+`UiTest(const Application&, UiTestOptions = {})` 借用 Application，请先销毁 UiTest，再销毁应用对象。构造时会执行应用和窗口钩子，并在虚拟时间零点提交第一帧。UiTest 禁止复制和移动，创建、调用和销毁都要在同一线程完成。应用回调中不能重入 UiTest。
+
+UiTestOptions 可设置视口 viewport（默认 800 × 600 逻辑单位）、安全区 safe_area、ResourceConfiguration 类型的 resources、可选的 PlatformResources 资源提供方 resource_provider、初始 ApplicationActivation 和每帧回调上限 maximum_callbacks_per_frame（默认 10000）。未提供资源时，测试环境不会搜索文件系统，也无法读取打包资源。测试配置中的区域设置和像素密度优先于资源提供方的设置。
+
+测试环境采用参考文本度量，适合检查共享状态、布局、输入、语义和绘制指令。系统的文字塑形、权限、实际渲染结果、PlatformView 内部控件和屏幕阅读器仍需在对应平台验证。应用钩子会照常运行，可能调用真实的平台服务。
+
+## 查询与选择器
+
+`Find(UiSelector)` 返回 UiNodeQuery，用于查询保留的节点。`FindSemantics(UiSemanticSelector)` 返回 UiSemanticQuery，用于查询已发布的无障碍语义树。查询对象只持有测试环境的弱引用，每次操作时重新查找目标，不会保留节点或推进帧。
+
+| 选择器 | 工厂方法 |
+| --- | --- |
+| UiSelector | Text, Value, Key, Enabled, Focused, AllOf, Type&lt;T&gt; |
+| UiSemanticSelector | Identifier, Label, Value, Role, Enabled, Focused, Selected, Checked, AllOf |
+
+字符串按大小写精确匹配。键的类型也要一致，有符号整数 42、无符号整数 42 和字符串 "42" 是三个不同的键。Type 支持 Text、Button、IconButton、TextField、Checkbox、RadioButton、Switch、Slider、Image 和 Canvas，不能用任意组件函数名查询。语义标识符与 View 的键各自独立。按值查询时会排除受保护的内容。
+
+查询支持 Exists、Count、One 和 All。One 要求恰好命中一个节点，返回可独立保存的 UiNodeInfo 或 SemanticNode 副本。在查询上继续调用 Find(selector)，只会搜索当前节点的后代。即使最后只调用 Exists，每一级祖先也都要唯一。屏幕外仍保留的节点和预加载节点也可能命中，判断能否看到或点击它们还需检查实际位置。
+
+## 输入与编辑
+
+UiNodeQuery 提供 Tap、EnterText、ReplaceText、SetSelection 和 Submit。Tap 按坐标做命中测试，目标被遮挡或位于屏幕外时可能失败。编辑前先点按输入框，让唯一匹配的目标获得当前输入会话。选区以 UTF-16 码元计数，并保留光标亲和性。Submit 执行输入框配置的输入操作，具体结果取决于该配置。
+
+UiTest 的 TapAt、Drag 和 PressKey 会在发送事件后自动推进帧。UiPointerOptions 默认为触摸输入，pointer_id 为 1。UiDragOptions 默认用 0.2 秒完成 10 段移动。直接调用 `SendPointer`、`SendScroll`、`SendTransform`、`SendKey` 或 `SendTextInput` 后，需先调用 `Pump()` 再检查更新后的界面树。指针事件要按顺序从 Down 开始，经 Move 后以 Up 或 Cancel 结束。
+
+UiSemanticQuery::PerformSemanticAction 通过 UiWindow 的无障碍接口分发操作并推进一帧，可单独检验语义操作，无需指定指针坐标。
+
+## 测试触控板捏合
+
+`UiTest::SendTransform(const TransformInputEvent&)` 返回是否有已启用的目标接管或处理了手势。在目标范围内开始手势，逐次发送增量，最后结束或取消。下面的测试显式推进一帧后检查标签文本。
+
+```cpp compile="ui-test-pinch"
+#include <huxerui/huxerui.h>
+#include <huxerui/testing/ui_test.h>
+
+#include <stdexcept>
+
+using namespace huxerui;
+using namespace huxerui::testing;
+
+View ZoomApp() {
+  auto zoom = UseState(1.0F);
+  return Text::Format("{}%", static_cast<int>(zoom * 100.0F))
+      .With(Frame{.width = 200.0F, .height = 120.0F}, TransformGesture{})
+      .On<TransformEvents::Changed>([zoom](const TransformEvent& event) {
+        zoom *= event.scale;
+      });
+}
+
+int main() {
+  const Application app{ZoomApp, {.show_debug_overlay = false}};
+  UiTest ui(app, {.viewport = {200.0F, 120.0F}});
+  const Point center{100.0F, 60.0F};
+  if (!ui.SendTransform({.phase = TransformInputPhase::Begin, .position = center})) {
+    throw std::runtime_error("The pinch missed the zoom target");
+  }
+  ui.SendTransform({.phase = TransformInputPhase::Update, .position = center, .scale = 1.5F});
+  ui.SendTransform({.phase = TransformInputPhase::End, .position = center});
+  ui.Pump();
+  if (!ui.Find(UiSelector::Text("150%")).Exists()) {
+    throw std::runtime_error("Expected a 50 percent zoom increase");
+  }
+}
+```
+
+用 `TransformInputPhase::Cancel` 测试手势中断。数值非有限、缩放比例小于等于零或枚举值无效时会抛出 `std::invalid_argument`。要从每根手指的移动开始测试手势识别，可用 `SendPointer`。
+
+## 控制虚拟时间
+
+`Pump(duration = {})` 将虚拟时间向前推进一次，处理调用开始时已排队的回调，然后提交一帧。回调执行期间新增的任务留到下一次 Pump。期间不会补绘中间帧，也不会等待真实工作线程结束。
+
+`PumpUntil(predicate, UiPumpOptions = {})` 先立即检查条件，再按固定步长推进虚拟时间。默认上限为 2 秒，步长 16 毫秒，最多 10000 帧。谓词只应读取状态。等待成功仅表示条件成立，仍可能有其他任务在运行。测试涉及 HTTP 或工作线程时，还需为测试进程设置实际超时时间。
+
+Now 返回虚拟时间，单位为秒。调用 SetWindowMetrics 或 UpdateResourceConfiguration 更改配置后，先调用 Pump 再查询结果。
+
+## 滚动、等待界面稳定与生命周期
+
+UiNodeQuery::ScrollBy(delta) 发送一次滚轮事件并推进一帧。ScrollUntil(selector, UiScrollOptions) 会持续滚动当前容器，直到唯一匹配的后代进入可见区域。默认每次纵向滚动 240 DIP，间隔 100 毫秒，最多 20 次。事件按正常路径分发，列表照常按需创建子项。
+
+PumpAndSettle(UiPumpOptions) 先提交一帧，再在指定范围内推进虚拟时间，直到界面没有待处理的工作。循环动画和周期定时器可能让等待超时。涉及真实工作线程或 HTTP 请求时，需控制任务完成时机或设置实际超时时间。
+
+UpdateWindowLifecycleState 可将测试窗口切换到 Active、Inactive 或 Background。它只更新该窗口的测试状态，不会改变应用的整体生命周期或操作系统窗口。检查结果前要调用 Pump。ActiveTextInput 返回会话、修订号和选区等信息，受保护的文本不会出现在结果中。
+
+## 快照与失败处理
+
+CaptureSnapshot 返回 UiSnapshot。用 ToString 可获取独立保存的文本，查看规范化的语义和渲染结构。快照不采用 JSON 格式，也不记录屏幕截图、平台句柄、外部纹理像素或 PlatformView 的后代。普通文本和图像内容（包括 Bitmap 像素）会原样保留。基准文件及其更新由测试工具管理。UiSnapshot 支持相等比较，Diff(expected) 按名称列出从预期到实际结果的结构差异，并限制报告长度。
+
+目标缺失或不唯一、操作不可用或等待超时会触发 UiTestFailure。参数无效抛出 invalid_argument，线程使用错误或重入抛出 logic_error。应用抛出的异常保留原类型。处理帧、输入或配置时一旦抛出异常，会话就会失效，后续操作均会失败。查询未命中或 PumpUntil 超时后仍可继续使用正常的会话。测试环境销毁后，查询也随之失效。
+
+UiTest 会将组合时的原始异常交给测试代码，方便直接断言。内置平台宿主会另行显示[窗口错误页](/zh-cn/docs/guides/application-and-windows/#处理组合阶段异常)。
+
+关于 CMake 接入方式和可运行的应用测试，参见[测试与交付](/zh-cn/docs/tooling/testing-and-delivery/)。

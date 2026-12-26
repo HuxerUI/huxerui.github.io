@@ -1,0 +1,57 @@
+---
+title: NavigationPane
+description: 用紧凑的竖向导航栏或展开的侧栏显示主要页面入口
+---
+
+`NavigationPane` 与 `NavigationBar` 共用受控的 `NavigationItem` 模型，导航项垂直排列。
+
+## 选择紧凑或展开模式
+
+```cpp fragment
+const bool expanded = UseViewportClass() == ViewportClass::Expanded;
+
+NavigationPane(
+    {
+      NavigationItem(images::home, "Home"),
+      NavigationItem(images::settings, "Settings"),
+    },
+    selected,
+    expanded
+).OnChanged([selected](std::size_t index) {
+  selected = index;
+})
+```
+
+第三个构造参数 `expanded` 默认为 `false`。紧凑模式显示窄栏，展开模式给文字标签留下更多宽度。由应用根据可用空间显式选择模式。
+
+## 控制选中项
+
+通过 `NavigationEvents::Changed` 处理选中变化。`NavigationPaneStyle` 设置两种模式的宽度、项目尺寸、内容颜色、交互反馈与选中动画。
+
+## 保留导航项语义
+
+两种模式提供相同的 `Navigation` 集合。
+每个目标都有带标签的按钮语义，保留选中和禁用状态。切换 `expanded` 不影响无障碍身份。
+
+## API
+
+- `NavigationPane(items, selected_index, bool expanded = false)` 支持初始化列表或向量，索引可传值或状态
+- `OnChanged(handler)` 接收请求选中的索引
+- 与 [NavigationBar](../navigation-bar/) 共用 `NavigationItem`
+
+另见 [DrawerLayout](../drawer-layout/) 和[响应式界面](../../layout/responsive-interfaces/)
+
+## 尺寸与主题字段
+
+声明于 `<huxerui/navigation.h>`。两种模式都接受初始化列表或向量，以及索引或 State。`expanded` 只改变面板外观。若需可关闭或自适应的侧栏，请将面板放入 `StartDrawer`，交给 `DrawerLayout` 管理展示方式。
+
+| `NavigationPaneStyle` 字段 | 用途 |
+| --- | --- |
+| `surface`、`label_style`、`selected_content`、`disabled_content` | 面板 `SurfaceStyle` 以及导航项配色与排版 |
+| `compact_width`、`expanded_min_width` | 紧凑模式的首选宽度和展开模式的最小宽度 |
+| `item_height`、`item_margin`、`item_padding` | 行高、外侧间距和内容内边距 |
+| `icon_size`、`icon_spacing` | 图标尺寸与标签间距 |
+| `indicator`、`compact_indicator_size`、`indicator_corner_radius`、`indicator_border`、`indicator_shadow`、`indicator_accent_bar`、`sliding_indicator` | 选中项胶囊形背景、可选的前端强调条与连续滑动动画 |
+| `indication`、`selection_animation` | 状态反馈与选中动画 |
+
+面板与抽屉共用背景时，让面板背景保持透明。把整套 Huxer Design 样式复制到 Material 抽屉会连同排版和尺寸一起替换，建议只修改需要的字段。

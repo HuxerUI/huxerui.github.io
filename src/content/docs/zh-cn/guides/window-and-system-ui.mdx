@@ -1,6 +1,6 @@
 ---
 title: 窗口与系统界面
-description: 配置安全区策略、系统栏外观、桌面标题栏以及窗口控制命令。
+description: 配置安全区策略、系统栏外观、桌面标题栏以及窗口控制命令
 ---
 
 `WindowOptions` 在单个 `UiWindow` 的生命周期内保持稳定，用于设置窗口标题、初始逻辑尺寸、内容模式、标题栏模式、首选自定义标题栏高度以及标题栏按钮文本。
@@ -38,7 +38,7 @@ return Content().With(
 
 系统栏外观是声明式的，跟随提供该修饰符的已挂载表面生效。
 将背景色与内容亮度放在同一个修饰符中，避免主题或路由切换瞬间出现系统图标看不清的问题。
-自动亮度只是便利手段，并非无障碍对比度保证，务必在目标移动平台上实测真实对比度。
+开启自动亮度后，仍需在目标移动设备上测量对比度，确认符合无障碍要求。
 
 ## 使用系统或自定义桌面标题栏
 
@@ -51,7 +51,7 @@ return Content().With(
 只将非交互区域标记为拖拽区，避免覆盖按钮和输入框，并为内置窗口按钮提供本地化的 `WindowCaptionLabels`。
 窗口命令本质上是向平台窗口发起的请求，在嵌入宿主中部分操作可能不可用。
 
-请在正常与最大化尺寸、多档 DPI、四边调整大小、键盘焦点、双击最大化及读屏导航下全面测试自定义标题栏。
+请在正常与最大化尺寸、多档 DPI、四边调整大小、键盘焦点、双击最大化及屏幕阅读器导航下全面测试自定义标题栏。
 macOS 红绿灯按钮布局与 Linux 窗口管理器行为不同于 Windows 标题栏几何，请使用 `WindowTitleBarMetrics` 提供的平台预留区，不要写死布局常量。
 
 ## 读取当前窗口指标
@@ -74,7 +74,7 @@ macOS 红绿灯按钮布局与 Linux 窗口管理器行为不同于 Windows 标�
 
 请在真机上验证贴边输入框、收起键盘、屏幕旋转/尺寸变化以及物理键盘与软键盘切换的场景。
 
-详见 [Window API](/zh-cn/docs/reference/window/) 与对应[平台指南](/zh-cn/docs/platforms/)。
+详见 [Window API](/zh-cn/docs/reference/window/) 与对应[平台指南](/zh-cn/docs/platforms/)
 
 ## 控制软键盘显隐
 
@@ -163,4 +163,4 @@ View TrayShell(ImageResource icon) {
 
 当桌面应用需要在无窗口聚焦——甚至从系统托盘无窗口运行——时响应系统级热键，使用 `UseApplication().GlobalShortcuts()`。在 `ApplicationHook` 中安装唯一的 `OnActivated` 回调，然后通过 `SetShortcutsAsync(...)` 声明完整快捷键集合。
 
-在设置界面提供快捷键配置前先检查 `GlobalShortcutHandle::Capabilities()`，并在组合中读取 `Bindings()` 以展示宿主实际分配的触发键（`trigger_description`）及逐项状态（`Bound`、`Conflict`、`Denied`、`Unbound`、`Unsupported`、`Unavailable` 或 `Failed`）。在使用 XDG `GlobalShortcuts` Portal 的 Linux Wayland 桌面上（`system_managed_bindings` 为 `true`），应把 `preferred_trigger` 视为建议值，因为用户可能在系统设置中重新绑定或清除快捷键。完整 API 与可编译示例见[桌面全局快捷键](/zh-cn/docs/reference/system/#desktop-global-shortcuts)。
+在设置界面提供快捷键配置前先检查 `GlobalShortcutHandle::Capabilities()`，并在组合中读取 `Bindings()` 以展示宿主实际分配的触发键（`trigger_description`）及逐项状态（`Bound`、`Conflict`、`Denied`、`Unbound`、`Unsupported`、`Unavailable` 或 `Failed`）。在使用 XDG `GlobalShortcuts` Portal 的 Linux Wayland 桌面上（`system_managed_bindings` 为 `true`），应把 `preferred_trigger` 视为建议值，因为用户可能在系统设置中重新绑定或清除快捷键。完整 API 与可编译示例见[桌面全局快捷键](/zh-cn/docs/reference/system/#桌面全局快捷键)。

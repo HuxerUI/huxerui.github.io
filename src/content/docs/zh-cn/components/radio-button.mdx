@@ -1,0 +1,58 @@
+---
+title: RadioButton
+description: 显示互斥选项组中单个选项的受控状态
+sidebar:
+  order: 31
+---
+
+`RadioButton` 显示一个选项是否被选中。
+应用保存一个选中值，保证组内互斥。
+
+## 用一个值管理单选组
+
+```cpp fragment
+const Mode current = mode;
+
+Column {
+  RadioButton("Automatic", current == Mode::Automatic)
+      .OnChanged([mode](bool selected) {
+        if (selected) {
+          mode = Mode::Automatic;
+        }
+      }),
+  RadioButton("Manual", current == Mode::Manual)
+      .OnChanged([mode](bool selected) {
+        if (selected) {
+          mode = Mode::Manual;
+        }
+      }),
+}.With(Spacing(8.0F))
+```
+
+传入 `bool` 或 `State<bool>`，可在前面加上 `StringVariant` 标签。
+可以用一个枚举值或标识符描述整组选择时，无需为每项分别保存布尔状态。
+
+## 交互与主题
+
+`RadioButtonStyle` 控制尺寸、选中与未选中颜色、禁用配色、边框、内圆点、状态层和转场时长。
+组件提供单选按钮角色、选中状态、标签、焦点和激活语义。
+
+## API
+
+- 构造函数为 `RadioButton(bool|State<bool>)` 和 `RadioButton(StringVariant, bool|State<bool>)`
+- 事件为 `.OnChanged(function)`，参数类型为 `bool`
+- 主题样式为 `RadioButtonStyle`
+
+紧凑的固定选项组可用按索引选择的 [`SegmentedButton`](/zh-cn/docs/components/segmented-button/)。
+
+## 选择与键盘操作
+
+`<huxerui/view.h>` 中的四个构造函数接受可选的前置 `StringVariant` 标签，后接 `bool` 或 `const State<bool>&`。激活未选中项时发出 `OnChanged(true)`，再次激活已选项不会取消选择。处理函数中仍建议显式判断新值。
+
+每个按钮单独处理焦点和激活。相邻按钮不会自动成组，组内方向键导航需另行实现。无文字时请提供语义标签。枚举类型的 `State` 可先读取为 `const Mode current = mode;`，再比较 `current`，避免依赖 `State<Mode> == Mode` 的重载解析。
+
+## `RadioButtonStyle` 字段
+
+`size` 设置可见圆环大小，`minimum_interactive_size` 和 `state_layer_size` 分别控制命中区域和反馈区域。`selected_color` 和 `unselected_color` 各自对应 `disabled_selected_color` 和 `disabled_unselected_color`。`border_width` 设置环宽，`dot_radius` 设置选中圆点半径。`animation_duration` 以秒为单位。
+
+Material 在圆环周围预留的交互区域比 Huxer Design 更大。两种主题下选中状态都由应用控制。

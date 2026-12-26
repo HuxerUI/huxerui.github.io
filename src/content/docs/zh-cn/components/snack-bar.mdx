@@ -1,0 +1,51 @@
+---
+title: SnackBar
+description: 短暂显示带可选操作的提示，按请求标识关闭
+---
+
+`UseSnackBar()` 返回当前窗口的 `SnackBarHandle` 并捕获当前环境，适合带撤销等操作的提示。简单消息可用 [Toast](/zh-cn/docs/components/toast/)，必须中断当前流程让用户决定时用 [Dialog](/zh-cn/docs/components/dialog/)。
+
+## 提供操作
+
+```cpp compile="snack-bar-action"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View ArchiveAction() {
+  auto archived = UseState(false);
+  auto snack_bar = UseSnackBar();
+  return Button("Archive").OnClick([archived, snack_bar] {
+    archived = true;
+    snack_bar.Show("Item archived", "Undo", [archived] { archived = false; });
+  });
+}
+```
+
+点击操作会先关闭对应提示再调用回调。新提示会立即替换旧提示，旧回调和计时器不会误关新提示。
+
+## API 与计时
+
+声明于 `<huxerui/presentation.h>`
+
+- `Show(message, options = {})` 返回 `LayerId`
+- `Show(message, action_label, on_action, options = {})` 增加一项操作
+- `Dismiss(id)` 只关闭当前匹配的请求，ID 过期或已断开时返回 false
+- `SnackBarOptions::duration` 默认为四秒，`std::nullopt` 表示持续显示
+- 指针悬停在提示或操作上、操作获得焦点或被按下、应用处于非活动状态时，计时暂停
+- 当前主题提供 `SnackBarStyle`
+
+标签接受 `StringVariant`，包括字符串资源。提示可能在用户操作前关闭，重要状态请保存在浮层外。
+
+## `SnackBarStyle` 字段
+
+| 字段 | 用途 |
+| --- | --- |
+| `surface`、`message_style` | 容器 `SurfaceStyle`（`background`、`border`、`corner_radii`、`shadow` 和可选的 `backdrop`）与消息排版 |
+| `padding`、`content_spacing`、`minimum_height`、`maximum_width` | 内容内边距、消息与操作间距、容器尺寸 |
+| `viewport_padding`、`motion` | 安全区域边距和可选的 `PresentationMotion` 转场 |
+| `action_text_style`、`action_background`、`action_indication` | 操作的文字排版、填充和交互状态 |
+| `action_padding`、`action_minimum_height`、`action_corner_radii` | 操作尺寸 |
+
+指定时长必须是有限正数。持续显示时使用 `SnackBarOptions{.duration = std::nullopt}`，同时提供关闭入口。服务会先关闭提示再执行操作，不会用回调返回值判断能否关闭。新请求直接替换旧请求，重要记录或事务队列应由应用另行保存。

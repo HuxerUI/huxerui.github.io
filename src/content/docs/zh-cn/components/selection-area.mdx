@@ -1,0 +1,97 @@
+---
+title: SelectionArea
+description: 让同一子树中的静态 Text 组件共享选区
+sidebar:
+  order: 37
+---
+
+`SelectionArea` 允许用户在一个内容子树中选择静态文字。
+
+## 选择静态文本
+
+```cpp fragment
+SelectionArea(
+    Column {
+      Text("Release notes", TextRole::Title),
+      Text(release_notes),
+      Text(build_identifier, TextRole::Label),
+    }.With(Spacing(8.0F))
+)
+```
+
+运行时负责选区、指针与触摸手势、选区手柄和 HuxerUI 绘制的复制菜单。
+复制操作最终由平台剪贴板服务完成。
+
+`SelectionArea` 适用于静态 `Text` 内容。
+`TextField` 自行管理编辑选区，无需外围选择区域。
+
+## 剪贴板与语义
+
+选中文字仍由后代文本节点提供语义，应用无需另存选区状态。
+只有可见文字无法充分说明上下文时，才需补充应用语义。
+
+## API
+
+- 构造函数为 `explicit SelectionArea(View content)`
+- 常用修饰符为 `Padding`、`Frame`、`Semantics`
+
+参见 [Text](/zh-cn/docs/components/text/) 和[无障碍](/zh-cn/docs/guides/accessibility/)
+
+## 虚拟文档选区
+
+普通 SelectionArea 只查找已挂载的 Text 节点。虚拟文档可提供 `std::shared_ptr<const TextSelectionSource>`，让复制操作也能读取离屏文本块。
+
+```cpp compile="virtual-text-selection"
+#include <huxerui/huxerui.h>
+
+#include <cstddef>
+#include <memory>
+#include <optional>
+#include <stdexcept>
+
+using namespace huxerui;
+
+class ArticleSnapshot final : public TextSelectionSource {
+public:
+  std::size_t Count() const noexcept override { return 100; }
+
+  TextBlockId IdAt(std::size_t index) const override {
+    if (index >= Count()) {
+      throw std::out_of_range("Article block index");
+    }
+    return index + 1;
+  }
+
+  std::optional<std::size_t> IndexOf(TextBlockId id) const override {
+    return id >= 1 && id <= Count() ? std::optional<std::size_t>(id - 1) : std::nullopt;
+  }
+
+  TextSelectionBlock BlockAt(std::size_t index) const override {
+    return {AttributedText("Paragraph " + std::to_string(IdAt(index))), "\n"};
+  }
+};
+
+View Article() {
+  auto snapshot = std::make_shared<const ArticleSnapshot>();
+  return SelectionArea(
+      VirtualList(snapshot->Count(), [snapshot](std::size_t index) {
+        return Text(snapshot->BlockAt(index).text)
+            .SelectionBlock(snapshot->IdAt(index))
+            .Key(snapshot->IdAt(index));
+      }).ItemExtent(32.0F)
+  ).Source(snapshot)
+    .With(Frame{.height = 320.0F});
+}
+```
+
+示例文档的 ID 顺序固定。可编辑文档插入或移动文本块时应保留稳定的业务 ID，避免用当前索引代替。数据源是同步读取的不可变快照，文本变化后请替换快照。源方法中不要读文件或发起网络请求。
+
+每个 Text 都要完整显示数据源返回的文本块。视图匹配用的 Key 和标识文本块的 TextBlockId 可共用同一稳定 ID，用途各自独立。大型虚拟文档可参考[流式文本示例源码](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/streaming_text)。
+
+## 数据源约定与常见问题
+
+`Source(std::shared_ptr<const TextSelectionSource>)` 持有不可变快照。`Source(nullptr)` 恢复从已挂载节点查找文本。`Count`、`IdAt`、`IndexOf` 和 `BlockAt` 必须描述同一份有序文档。稳定 ID 标识文本块，IndexOf 反查索引，BlockAt 提供带样式的文本和跨块复制时的分隔符。
+
+查询过程中读取的文档必须保持不变。更新快照时同步更新对应的 Text。只显示子串却沿用整块 ID 会导致选区位置错误，请显示整块或给子串单独分配逻辑块。
+
+画布绘制的文字和平台文本控件不会自动加入文档。TextField 自行管理选区，平台控件由平台端处理。非 Text 内容需自行提供语义说明。

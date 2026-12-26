@@ -1,0 +1,63 @@
+---
+title: 数据类型 API
+description: 字节数据、共享 CPU 缓冲区、操作结果和经过校验的 URI
+---
+
+声明于 `<huxerui/data.h>`，位于 `huxerui` 命名空间
+
+## Bytes
+
+`Bytes` 是 `std::vector<std::byte>`，持有二进制数据，用于文件读取、HTTP 正文和平台消息。字节本身没有约定字符编码。请调用服务的文本接口或显式解码，网络数据块可能在一个 UTF-8 字符中间断开。
+
+## BufferReference
+
+`BufferReference(span, owner)` 共享地址稳定的 CPU 内存，不复制内容。非空存储必须提供所有者，默认构造或空引用也有效。AsBytes 借出只读 span。Slice(offset, size) 检查范围并共享同一底层存储，越界抛出 invalid_argument。
+
+```cpp compile="buffer-reference"
+#include <huxerui/data.h>
+#include <memory>
+
+huxerui::BufferReference MakeHeader() {
+  auto storage = std::make_shared<const huxerui::Bytes>(
+      huxerui::Bytes{std::byte{0x48}, std::byte{0x55}, std::byte{0x58}, std::byte{0x01}});
+  huxerui::BufferReference bytes(*storage, storage);
+  return bytes.Slice(0, 3);
+}
+```
+
+BufferReference 共享存储所有权。使用 AsBytes 返回的 span 期间请保留对应的 BufferReference。可变内存仍可能被修改，生产者和读取方须协调访问。引用有效期间不要调整存储大小、解除映射或单独关闭底层平台图像。
+
+相等比较只看底层存储身份和范围。原地更新缓冲区不会自动使状态失效，新数据就绪时请更新序号或发送事件。在强类型消息中明确给出尺寸、行跨度和像素格式。
+
+进程内的大块平台数据可用 BufferReference。需要独立持有或长期保存快照时用 Bytes。部分平台桥接支持在 PlatformPayload 中保留缓冲区，但普通 Encode 和通知数据无法序列化这类引用。Web 桥接不接受 BufferReference。参见 [PlatformModule](/zh-cn/docs/guides/platform-module/#保留式-cpu-缓冲区)。
+
+## Result
+
+`Result<T, ErrorT>` 持有一个成功值或一个错误。可用 `Success(value)` 和 `Failure(error)` 构造，两种类型不同时也可用显式构造函数。`Result<void, ErrorT>::Success()` 不带数据。请通过 `Succeeded()` 判断结果，不提供隐式布尔或值转换。
+
+`operator->()` 可直接访问非 void 成功值的成员。`Value()` 和 `Error()` 提供带引用限定的重载，左值借用存储，消费只可移动的值时可通过右值转移所有权。访问错误的分支会抛出 `std::logic_error`。指针和引用的有效期取决于当前持有的值。所存类型抛出的异常直接向外传播。
+
+IoResult 和 HttpResult 各自指定错误类型。空缓冲区、布尔值 false 和 HTTP 404 都可能是成功分支的结果，业务含义需另行判断。
+
+## Uri
+
+`Uri` 是经过校验、共享存储的不可变值。显式字符串构造函数遇到非法输入时抛出 `std::invalid_argument`。若解析失败在预期之内，可用 `Uri::Parse(text)` 取得 `std::optional<Uri>`。
+
+```cpp compile="uri-value"
+#include <huxerui/data.h>
+
+#include <string>
+#include <string_view>
+
+std::string RouteSummary(std::string_view input) {
+  auto uri = huxerui::Uri::Parse(input);
+  if (!uri) {
+    return "Invalid URI";
+  }
+  return std::string(uri->Scheme()) + ": " + std::string(uri->Path());
+}
+```
+
+`ToString()` 返回完整字符串。`Scheme()`、`Authority()`、`Path()`、`Query()` 和 `Fragment()` 返回借用的字符串视图，最后一个持有者释放后即失效。URI 中的路径不能直接当作解码后的本地文件名。
+
+`Uri` 适合[激活 URL](/zh-cn/docs/guides/lifecycle-and-activation/)和文字链接。如果还需要文件提供方的访问权限或授权，请保留 [FileReference](/zh-cn/docs/reference/file/)，仅凭 URI 无法恢复权限。

@@ -1,0 +1,60 @@
+---
+title: VirtualList
+description: 按需创建大型纵向或横向列表中视口附近的内容
+sidebar:
+  order: 45
+---
+
+`VirtualList` 接受范围与项目工厂，也可把范围换成 `State<Range>`，或传入项目数量和索引工厂。
+
+## 声明按需创建的项目
+
+```cpp fragment
+VirtualList(items, [](const Item& item) {
+  return ItemRow(item).Key(item.id);
+})
+    .EstimatedItemExtent(56.0F)
+    .CacheExtent(240.0F)
+```
+
+框架只为视口和缓存范围内的项目创建视图。
+工厂必须返回 `View`。如果状态要跟随逻辑项移动，请提供稳定的键。
+
+## 设置项目尺寸与缓存
+
+`.ItemExtent(...)` 按固定尺寸定位项目。
+尺寸可变时用 `.EstimatedItemExtent(...)` 提供初值，便于估算首批可见范围和修正滚动位置。
+`.CacheExtent(...)` 让视口附近的内容提前就绪，减少滚动时临时创建的工作。
+
+## 控制方向与位置
+
+`.ScrollAxis(Axis::Horizontal)` 将主轴改为水平方向。
+`.Controller(...)` 连接 `ScrollController`，可调用 `ScrollToItem(index, alignment)`。
+
+VirtualList 提供集合和已创建项目的语义，不会为离屏项单独创建语义节点。
+
+## API
+
+- 构造函数继承自 `VirtualLayout`，接受范围与工厂、状态范围与工厂，或数量与索引工厂
+- 链式方法为 `.ScrollAxis`、`.ItemExtent`、`.EstimatedItemExtent`、`.CacheExtent`、`.Controller`
+- 滚动对齐可选 `ScrollAlignment::Start`、`Center` 或 `End`
+
+小型混合内容文档可用 [`ScrollView`](/zh-cn/docs/components/scroll-view/)，多列布局可用 [`VirtualGrid`](/zh-cn/docs/components/virtual-grid/)。
+
+## 构造与配置
+
+`VirtualList(range, View(item))` 保存逻辑数据源，传入状态时会观察其变化。数据已有索引时可用 `VirtualList(count, View(std::size_t index))`。项目稍后才创建，捕获的数据必须在届时仍然有效。构造函数和方法位于 `huxerui` 命名空间，声明于 `<huxerui/view.h>`。
+
+| 方法 | 用法 |
+| --- | --- |
+| `ScrollAxis(Axis)` | 默认垂直滚动，横向时按项目宽度计算 |
+| `ItemExtent(float)` | 各项统一使用的固定尺寸，必须为正 |
+| `EstimatedItemExtent(float)` | 可变尺寸的初始估计值，必须为正 |
+| `CacheExtent(float)` | 视口外额外创建项目的距离，不能为负 |
+| `Controller(ScrollController)` | 查询滚动数据和执行滚动操作 |
+
+给列表有限的视口，避免嵌入同轴且不限制空间的 ScrollView。固定尺寸要符合行布局，估计值则会随测量修正。`ScrollToItem(index, Start/Center/End)` 按逻辑索引定位。行高可变时，请求发出后还可能微调偏移量。新的滚动请求或用户直接操作会取消尚未完成的对齐。
+
+## 离屏项目的生命周期
+
+超出渲染与缓存范围的子树可能被释放。稳定键能在兼容更新时保留身份，无法长期保存离屏状态。编辑数据请存回所属集合，避免只放在行内 UseState 中。行释放后，绑定到行生命周期的任务可能停止。应用级任务需要生命周期更长的持有者。

@@ -1,0 +1,94 @@
+---
+title: 平台专用 API
+description: 视图工厂、纹理生产者、JNI、浏览器路由和安装程序专用头文件
+sidebar:
+  order: 26
+---
+
+请显式包含目标平台的头文件。跨平台总头文件不会将某个后端的接口引入其他平台。接入代码须遵守所属平台的线程和资源规则。
+
+## 强类型视图工厂
+
+`PlatformViewFactory<Properties, Instance, Controller = void>` 共享持有 `Instance`，只提取一次稳定的平台视图，后续更新属性。必须提供 `create` 和 `view`。属性类型非 void 时还要提供 `update`，使用控制器时必须同时提供 `connect` 与 `disconnect`。可选的 `dispose` 在控制器断开后执行。
+
+| 头文件 | 命名空间 | 创建上下文与提取的视图 |
+| --- | --- | --- |
+| `<huxerui/android/platform_registry.h>` | `android` | 当前 `JNIEnv*`、Android Context 和所持 Java View 的局部引用 |
+| `<huxerui/ios/platform_registry.h>` | `ios` | `UIViewController*` / `UIView*` |
+| `<huxerui/macos/platform_registry.h>` | `macos` | AppKit 宿主上下文与 `NSView*` |
+| `<huxerui/windows/platform_registry.h>` | `windows` | 父窗口 `HWND` 与子窗口 `HWND` |
+| `<huxerui/linux/platform_registry.h>` | `linux` | 借用的 `GtkWindow*` 与实例持有、尚未挂到父级的 `GtkWidget*` |
+| `<huxerui/web/platform_registry.h>` | `web` | 浏览器事件循环与 `emscripten::val` 中尚未挂载的 `HTMLElement` |
+
+通过 `ApplicationContext::RegisterPlatformView` 注册。直接用 C++ 接入时，属性与控制器保持原有类型。不要返回临时平台视图，也不要保留回调中借用的上下文。
+
+## Android 桥接与 JNI
+
+Android 注册头文件提供 `PlatformEnv` 与 `GetPlatformEnv(UiWindow&)` 以访问当前 UI 线程的 JNI 环境和上下文，提供 `PlatformModuleFactory<Module, Options>` 注册直接 JNI 工厂，Java 实现则使用 `JavaPlatformModuleFactory` 和 `JavaPlatformViewFactory`。
+
+Java 工厂通过 `class_name` 指定有公开无参构造函数的类。结构化数据通过 PlatformPayload 传递，可在 PlatformChannel 外封装强类型接口或控制器。请在应用钩子中注册。
+
+`<huxerui/android/jni.h>` 提供 UTF-8 与字节数组转换，以及只可移动的 `LocalRef<Reference>`。它只删除自己持有的 JNI 局部引用。不要缓存 `JNIEnv*`。Java 对象需要跨回调存活时，显式创建全局引用。
+
+JavaWindowPlatformModuleFactory 将 HuxerUIPlatformModule.WindowFactory 接入与原 HuxerUIView 绑定的模块。创建实例时取得 HuxerUIActivityResultLauncher，视图被替换后原启动器不会重新绑定。应用级 JNI 通过 GetPlatformApplicationEnv(Runtime&) 获取环境，不要缓存 JNIEnv*。
+
+在源 URI 仍可访问时，HuxerUIFileReference.fromUri(Context, Uri) 创建只读的持久引用。操作可能阻塞或复制数据，请在允许的工作线程执行。元数据不授予写权限。参见 [Android](/zh-cn/docs/platforms/android/)。
+
+`android::OpenFileDescriptor(reference, access, mode)` 声明于 `<huxerui/android/jni.h>`，在调用线程通过兼容的内容 URI 打开整个文件。返回只能移动的 `android::FileDescriptor`，它保留提供方授权。`Get()` 借用描述符，`Close()` 释放描述符。已有文件支持 `ReadOnly` 或 `ReadWrite`。来源不支持定位或要求 Java 端可靠通知关闭时返回 `Unsupported`。参见[描述符所有权](/zh-cn/docs/platforms/android/#打开可随机访问的文档描述符)。
+
+## iOS 模块作用域与界面展示
+
+ObjectiveCPlatformModuleFactory 将 HUXPlatformModuleFactory 接入应用宿主。ObjectiveCWindowPlatformModuleFactory 将 HUXUIKitWindowPlatformModuleFactory 绑定到原 UIViewController。直接用 Objective-C++ 封装强类型接口时可选 WindowPlatformModuleFactory。
+
+HUXGetPresentationCoordinator(owner) 返回该控制器在主线程共享的展示队列。正在显示的界面被取消后，仍占用队列位置，直到完成回调确认界面已移除。非活动窗口会推迟展示，队列外的模态界面可能导致展示失败。详见[iOS 界面展示](/zh-cn/docs/platforms/ios/#窗口模块与原生模态展示)。
+
+`HUXFileReference.copyFromFileURL:error:`（Swift 中为 `FileReference.copy(from:)`）在 URL 有效时将提供方文件复制到 SDK 临时目录。引用、流、映射和未完成操作会保留副本，只保存 `fileURL` 无法延长其寿命。
+
+## Web 桥接与路由
+
+Web 注册头文件提供 `JavaScriptPlatformModuleFactory` 和 `JavaScriptPlatformViewFactory`。在应用钩子中直接传入 JavaScript 工厂对象，无需全局二次注册。模块提供 create、invoke 和 dispose，可选支持取消请求。视图还需提供未挂载的元素和属性更新方法。
+
+`<huxerui/web/navigation.h>` 声明 `BrowserNavigationStack(root, path, resolver, codec)`。编解码器提供 `Decode(location)` 和 `Encode(path)`，由一个栈负责同文档内的 URL 同步。直接访问深层链接时，服务器仍需配置回退。
+
+## 纹理生产者
+
+所有生产者都派生自 `ExternalTexture`，通过 `std::shared_ptr` 共享。
+
+| 头文件 | 类型与发布方式 |
+| --- | --- |
+| `<huxerui/android/external_texture.h>` | `BitmapTexture::Publish(JNIEnv*, jobject)`、`GlTexture::PublishCurrent(Frame)` 和用于平台表面帧流的 `SurfaceStreamTexture` |
+| `<huxerui/ios/external_texture.h>` | `PixelBufferTexture::Publish(CVPixelBufferRef)` 和 `MetalTexture::Publish(Frame)` |
+| `<huxerui/macos/external_texture.h>` | AppKit 下对应的 `PixelBufferTexture` 和 `MetalTexture` |
+| `<huxerui/windows/external_texture.h>` | `PixelFormat`、`PixelFrame`、`PixelTexture`、`D3D11Texture` |
+| `<huxerui/linux/external_texture.h>` | `PixelFormat`、`PixelFrame`、`PixelTexture`、`GlTexture` 以及不可变的 `GdkTexture` 发布接口 |
+| `<huxerui/web/external_texture.h>` | `VideoFrameTexture::Publish(const emscripten::val&)` |
+
+软件 PixelFrame 发布时复制未预乘透明度的 RGBA 或 BGRA 像素行。GPU 生产者各有格式、上下文和同步要求。选用前请阅读[接入 ExternalTexture](/zh-cn/docs/guides/external-texture/)。
+
+各平台获取的帧类型包括 `android::GlFrame`、`windows::D3D11Frame` 和 `linux::GdkFrame`。Apple 返回持有的 Core Video 或 Metal 资源，Web 返回 VideoFrame 的克隆。释放与上下文要求见[获取已发布的帧](/zh-cn/docs/guides/external-texture/#获取已发布帧供外部处理)。
+
+## Windows 安装界面
+
+`<huxerui/windows/installer.h>` 专供 WiX Burn 安装程序接入，普通桌面应用无需使用。
+
+在安装程序的 window_hooks 中安装一次 `windows::InstallInstallerSession`，从生成的引导程序入口调用 `RunInstallerApplication()`。`UseInstaller()` 返回 `InstallerHandle`，可通过其状态查询产品状态、阶段、进度、错误和待处理提示。
+
+`Install(InstallerInstallOptions)`、`Repair()`、`Uninstall()` 和 `Cancel()` 向安装引擎发出请求。安装选项可指定绝对目标路径和是否创建桌面快捷方式。`ChooseDestinationAsync(initial)` 返回可选目录，取消时为空。`Respond(prompt_id, choice)` 按 ID 回应提示，过期 ID 会被忽略。这些接口在生成的安装程序中使用。产品状态区分首次安装、升级、降级和已注册的相同版本。对 `InstallerPromptKind::Restart` 选择 Yes 会请求重启，No 表示稍后重启，两者都会关闭安装程序。
+
+## 借用平台窗口
+
+Windows、macOS、Linux 和 iOS 的平台注册头文件都提供 `GetPlatformWindow(const WindowHandle&)`，在对应命名空间中分别返回 `HWND`、`NSWindow*`、`GtkWindow*` 或 `UIWindow*`。请在所属应用线程使用借用的句柄。窗口已断开时返回空值。延迟操作后请重新查询，不能跨窗口关闭缓存结果。
+
+Android 的 `android::GetWindowView` 声明在 `<huxerui/android/jni.h>` 中，返回活动 HuxerUIView 的 JNI 局部引用，在 Android 主线程的当前 JNI 引用帧中使用和释放。Web 的 `web::GetWindowRootElement` 声明于 `<huxerui/web/platform_registry.h>`，返回持有根 HTMLElement 的 `emscripten::val`，在浏览器主线程使用和释放。连接失效时两个查询都返回空值。视图的放置与移除由 HuxerUI 负责。
+
+## 接口适用范围
+
+Runtime 与 UiWindow 的宿主实现供平台后端使用。即使模板引用了 `huxerui::detail` 中的名称，它们也属于内部实现。实现情况和验证范围见[平台能力](/zh-cn/docs/platforms/)。
+
+## 缓冲区引用与通知数据
+
+Apple 注册头文件还提供 HUXBufferReference（Swift 中为 BufferReference）。可在构造时保留所有者，通过 withUnsafeBytes 在限定范围内访问，并用 slice(offset:length:) 切片。只读视图仍能看到底层存储的变化，请保持内存有效并同步写入。
+
+iOS 还提供 HUXGetLocalNotificationData(UNNotificationContent*)（Swift 中为 localNotificationData），供通知内容扩展查看提交的数据。使用前请校验内容，通知数据本身不授予权限。
+
+Windows URL 与本地通知注册接口位于共享头文件 `<huxerui/system.h>` 的 Windows 专用命名空间中。参见[系统能力 API](/zh-cn/docs/reference/system/#windows-通知注册)。

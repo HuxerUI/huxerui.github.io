@@ -1,0 +1,120 @@
+---
+title: Text
+description: 显示带样式的文本，支持本地化、格式化和文本选择
+sidebar:
+  order: 10
+---
+
+`Text` 使用当前主题的正文、标签或标题样式显示字符串。
+
+```cpp fragment
+Column {
+  Text("Project settings", TextRole::Title),
+  Text("Changes are saved automatically."),
+  Text("CONNECTED", TextRole::Label),
+}.With(Spacing(6.0F))
+```
+
+## 文本值与格式化
+
+`Text` 接受 `StringResource`、`std::string`、`std::string_view`、字符串字面量或可打印的 `State<T>`。
+`Text::Format` 按顺序替换 `{}` 占位符，格式串可以是字符串视图或本地化的 `StringResource`。
+
+```cpp fragment
+Text::Format("{} of {} files", completed, total)
+Text::Format(app::strings::welcome, user_name)
+```
+
+用 `{{` 和 `}}` 转义花括号。
+占位符与参数数量不匹配时抛出 `std::invalid_argument`。
+
+## 文字样式
+
+`.Style(TextStyle)` 设置完整的基础字体、前景色、装饰和可选的 `LineHeight`。`.LineHeight(LineHeight)` 可只修改段落的最小行框高度，`.Shaping(...)` 设置方向和区域。若希望沿用主题角色样式，只改字号或前景色，可用 `FontSize` 或 `Foreground`。
+
+```cpp fragment
+Text("Warning")
+    .Style(TextStyle{
+        .font = Font::System(15.0F).WithWeight(FontWeight::SemiBold),
+        .foreground = Color::Rgb(180, 40, 40),
+    })
+```
+
+`TextRole::Body`、`Label` 和 `Title` 从当前排版与配色方案中选取默认值。
+
+## 限制可见行数
+
+`LineLimit(maximum)` 限制显示行数。设为 1 时不换行，更大的值允许按可用宽度换行，直到达到上限。与其他控件并排时可配合溢出策略：
+
+```cpp fragment
+Text("Quarterly planning report")
+    .LineLimit(1)
+    .Overflow(TextOverflow::MiddleEllipsis)
+```
+
+默认使用 `TextOverflow::Clip`。`Ellipsis` 在最后可见行末尾显示省略号。`StartEllipsis` 和 `MiddleEllipsis` 仅支持单行。省略时保留完整字素簇，无障碍标签仍包含全文，可见链接和选区仍指向原文的 UTF-16 范围。
+
+## 选择与无障碍
+
+Text 自动提供文本语义。
+用 [`SelectionArea`](/zh-cn/docs/components/selection-area/) 包住子树，即可用指针或触摸跨文本选择并打开 HuxerUI 选区菜单。
+
+## API
+
+- 构造函数为 `Text(StringResource|string|string_view|const char*, TextRole = Body)` 和 `Text(State<T>, TextRole = Body)`
+- 静态工厂 `Text::Format(...)` 支持角色在前的重载和资源重载
+- 链式方法为 `.Style(TextStyle)`、`.LineHeight(LineHeight)`、`.LineLimit(maximum)`、`.Overflow(TextOverflow)`
+- 常用修饰符为 `Foreground`、`FontSize`、`Padding`、`Frame`、`Semantics`
+
+字体、布局选项、度量、文本段和测量参见[文本与输入 API](/zh-cn/docs/reference/text-and-input/)。
+
+## 富文本
+
+```cpp compile="attributed-text"
+#include <huxerui/huxerui.h>
+
+#include <string>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View LinkedSummary() {
+  auto target = UseState<std::string>("");
+  const AttributedText summary{
+    TextSpan("Build ").Style({.font_weight = FontWeight::SemiBold}),
+    TextSpan("passed. "),
+    TextSpan("Read the report").Link(Uri("https://example.com/report")),
+  };
+  return Column {
+    Text(summary).On<TextEvents::LinkActivated>([target](const TextLinkActivation& link) {
+      target = link.target.ToString();
+    }),
+    Text(target),
+  };
+}
+```
+
+示例只显示请求的 URI。应用负责验证协议并决定如何跳转。文本片段未指定的样式继承自 Text。解析器生成的范围可传给 `AttributedText::FromRanges`，仅改变语法高亮时用 `WithStyles`。
+
+`.Align(TextAlign)`、`.VerticalAlign(TextVerticalAlign)` 和 `.Shaping(TextShapingOptions)` 控制段落位置和方向。垂直对齐只在有额外高度时改变位置，不改变文本固有高度。文本偏移按 UTF-16 码元计算。
+
+选择范围可能延伸到尚未挂载的内容时，将 `.SelectionBlock(id)` 与 [SelectionArea 示例源码](/zh-cn/docs/components/selection-area/#虚拟文档选区) 配合使用。
+
+应用自行绘制行内标记时，用 `AttributedText::WithInlineObjects` 标注占位字符，录制段落时通过 `TextLayout::InlineObjectRect` 获取绘制位置。参见 [Canvas 示例](/zh-cn/docs/reference/paint/#绘制已排版的段落)。
+
+## 选择格式化方式
+
+| 需求 | API |
+| --- | --- |
+| 直接显示不带参数的资源 | `Text(strings::title)` |
+| 显示格式化的字面量或资源文本 | `Text::Format(pattern_or_resource, arguments...)` |
+| 为应用逻辑或其他 API 取得本地化字符串 | 在组合期间调用 `UseString(resource, arguments...)` |
+| 在接受 StringVariant 的 API 中保留带参数的资源 | `StringVariant::Format(resource, arguments...)` |
+
+要指定文本角色，可以选用先传 `TextRole`、再传字面量或资源的 Format 重载。只需显示文本时，直接把字符串资源传给 Text 即可，无需先调用 UseString。传入 `State<T>` 只会读取其当前可打印值，Text 不提供编辑或变更事件。
+
+## 段落与文本片段
+
+`Style(TextStyle)` 替换基础排版，`Shaping(TextShapingOptions)` 选择方向和区域，`Align(TextAlign)` 定位段落。`VerticalAlign(TextVerticalAlign)` 需要额外的可用高度。TextSpan 继承未指定的字段，强调部分文字时只需覆盖相应片段的样式。
+
+`TextEvents::LinkActivated` 报告 `TextLinkActivation`，不会自行打开浏览器。跳转或启动其他应用前请校验链接目标。解析器输出的样式和链接范围必须使用同一文本快照的 UTF-16 偏移。只修改样式时请保留原文和对应链接的标识。

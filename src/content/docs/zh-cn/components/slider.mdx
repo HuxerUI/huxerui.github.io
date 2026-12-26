@@ -1,0 +1,101 @@
+---
+title: Slider
+description: 通过指针、键盘和无障碍操作调整受控数值
+sidebar:
+  order: 34
+---
+
+`Slider` 用于编辑受控的浮点值。
+默认范围从 `0.0F` 到 `1.0F`。
+
+## 控制数值与范围
+
+```cpp fragment
+Row {
+  Slider(volume)
+      .Range(0.0F, 100.0F)
+      .Step(1.0F)
+      .OnChanged([volume](float next) {
+        volume = next;
+      }),
+  Text::Format("{}%", static_cast<int>(volume)),
+}.With(
+    Spacing(12.0F),
+    CrossAlign(CrossAxisAlignment::Center)
+)
+```
+
+`.Range(minimum, maximum)` 指定有效区间。
+`.Step(step)` 让请求值按固定步长吸附。
+调用方将接受的值写回状态，供下次组合使用。
+
+## 交互与无障碍
+
+指针拖动、聚焦后的键盘调节和无障碍增减操作共用同一条变更路径。
+
+滑块自动提供角色、当前范围、可选步长、启用状态与焦点语义。
+
+## 主题样式
+
+`SliderStyle` 控制轨道间隙、刻度、端点标记、滑块形状、颜色、焦点样式和动画，不影响数值控制。
+
+## API
+
+- 构造函数为 `Slider(float)` 和 `Slider(State<float>)`
+- 链式方法为 `.Range(float minimum, float maximum)`、`.Step(float)`
+- 事件为 `.OnChanged(function)`，参数类型为 `float`
+- 主题样式为 `SliderStyle`
+
+只需显示进度时使用 [`ProgressBar`](/zh-cn/docs/components/progress-bar/)。
+
+## 校验与取值规则
+
+`<huxerui/view.h>` 中的构造函数要求有限值。`Range` 要求两端有限且 `minimum < maximum`。`Step` 要求大于零的有限数。输入无效时抛出 `std::invalid_argument`。默认范围只适合归一化的值，0 到 100 的滑块需在每次组合时声明范围。
+
+请求值限制在区间内。设置步长后，内部值以最小值为起点，四舍五入到最近的步长位置。即使步长不能整除区间，两端仍可到达。上述规则只约束交互请求，应用保存的值不会被改写。
+
+左键和下键减小数值，右键和上键增大数值。每次移动一个步长，未设步长时移动区间长度的 1%。Home 和 End 定位到端点。无障碍操作遵循相同规则。请补充“音量”等语义标签，说明数值的含义。
+
+## `SliderStyle` 字段
+
+| 字段 | 作用 |
+| --- | --- |
+| `width`、`height`、`track_height` | 期望的控件与轨道尺寸 |
+| `inactive_track`、`active_track`、`thumb`、`thumb_border`、`thumb_shadow` | 主轨道颜色、活动轨道的 `Brush` 和滑块外观 |
+| `stop_indicator`、`active_tick`、`inactive_tick` | 端点和刻度颜色 |
+| `disabled_inactive_track`、`disabled_active_track`、`disabled_thumb`、`disabled_stop_indicator`、`disabled_active_tick`、`disabled_inactive_tick` | 对应的禁用配色 |
+| `thumb_width`、`thumb_height`、`hovered_thumb_width`、`hovered_thumb_height`、`pressed_thumb_width`、`pressed_thumb_height` | 各交互状态下的滑块尺寸 |
+| `thumb_track_gap`、`track_inside_corner_radius` | 滑块两侧的轨道间隙 |
+| `stop_indicator_size`、`tick_size` | 设为零隐藏相应标记，显示刻度还需设置步长 |
+| `focus_ring` | 可选的焦点环，留空时继承主题 |
+| `animation_duration` | 滑块状态转场时长，单位为秒 |
+
+Material 在滑块两侧留出间隙，并显示端点和刻度。Huxer Design 使用圆形滑块，可配边框与阴影。宽度仍受父级限制。Row 末尾有数值标签时，可给滑块添加 `Grow` 占用剩余宽度。
+
+## 调节过程
+
+OnStarted(float) 以当前显示值开始调节。OnChanged(float) 持续报告请求值，请及时写回。OnCommitted(float) 报告最终请求值，应用仍可拒绝。OnCanceled() 结束指针调节，不会回滚之前的写入。
+
+实时预览用 Changed，开销较大的操作可等到 Committed。每次生效的按键、按键重复或无障碍调节都单独提交。卸载时不保证有结束事件，清理工作不能只依赖 Canceled。
+
+```cpp compile="slider-commit"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View VolumeAdjustment() {
+  auto volume = UseState(0.5F);
+  auto status = UseState(std::string{"Ready"});
+  return Column {
+    Slider(volume)
+        .OnChanged([volume](float next) { volume = next; })
+        .OnStarted([status](float) { status = "Adjusting"; })
+        .OnCommitted([status](float value) { status = "Requested volume: " + std::to_string(value); })
+        .OnCanceled([status] { status = "Adjustment canceled"; }),
+    Text(status),
+  };
+}
+```
+
+传入 `State` 时，构造函数只读取当前值。请在 `OnChanged` 中写回接受的值。如果处理函数修改或拒绝了请求，`OnCommitted` 报告的值可能与实际保存的值不同。

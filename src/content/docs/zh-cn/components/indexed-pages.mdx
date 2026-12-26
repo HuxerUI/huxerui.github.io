@@ -1,0 +1,42 @@
+---
+title: IndexedPages
+description: 按受控索引显示一页，同时保留各页的局部状态
+---
+
+`IndexedPages` 保持所有页面挂载，只测量和显示选中页。切换标签页或导航目标时，如果只需保留各页状态，无需滑动和转场，可使用此容器。
+
+## 受控示例
+
+```cpp compile="indexed-pages"
+#include <huxerui/huxerui.h>
+
+#include <cstddef>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View Workspace() {
+  auto selected = UseState<std::size_t>(0);
+  return Column {
+    Row {
+      Button("Overview").OnClick([selected] { selected = 0; }),
+      Button("Activity").OnClick([selected] { selected = 1; }),
+    },
+    IndexedPages({Text("Overview"), Text("Activity")}, selected),
+  };
+}
+```
+
+## 用法
+
+声明于 `<huxerui/view.h>`。构造时传入非空的 View 初始化列表或向量，以及有效的选中索引或 `State<std::size_t>`。
+
+隐藏页面不会自动停止生命周期内的任务。高开销任务可根据选中页状态暂停。重排时请保持页面身份稳定。
+
+索引由应用更改，组件没有用户触发的变更事件。需要滑动和转场时用 [Pager](/zh-cn/docs/components/pager/)，需要入栈和出栈历史时用 [NavigationStack](/zh-cn/docs/components/navigation-stack/)。
+
+## 页面保留与选择
+
+四种重载将 `initializer_list<View>` 或 `vector<View>` 与 `std::size_t` 或 `const State<std::size_t>&` 组合。所有页面一并保留，不提供页面工厂或延迟加载。空列表和越界索引均无效。
+
+只有选中页参与当前布局。切到较高的页面可能改变容器的固有高度，若需固定外框，请限制内容区尺寸。切换时保留隐藏页的状态，移除页面才会结束其生命周期。需要暂停工作的页面应接收选中状态。IndexedPages 没有独立样式、动画配置或 OnChanged 事件。

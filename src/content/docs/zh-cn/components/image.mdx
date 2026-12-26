@@ -1,0 +1,73 @@
+---
+title: Image
+description: 显示位图、矢量图或外部纹理，并指定图像的缩放方式
+sidebar:
+  order: 11
+---
+
+`Image` 可显示 `ImageResource`、位图 `ImageAsset`、`VectorAsset` 或共享的 `ExternalTexture` 帧流。
+
+```cpp fragment
+Image(app::images::cover)
+    .Fit(ImageFit::Cover)
+    .Align(HorizontalAlignment::Center, VerticalAlignment::Center)
+    .Sampling(ImageSampling::Linear)
+    .With(
+        Frame{.width = 320.0F, .height = 180.0F},
+        CornerRadius(16.0F),
+        ClipChildren()
+    )
+```
+
+## 图像来源与尺寸
+
+框架根据当前 `ResourceConfiguration` 从已打包的图片中选择最匹配的密度和区域版本。
+位图和矢量图都有固有尺寸。父级约束和 `.Fit(...)` 共同决定最终绘制区域。
+
+用 `Image` 显示图片时，直接传入 `ImageResource` 即可。
+只有应用需要已解析的 `ImageAsset` 时才调用 `UseImage`，例如检查资源或在 `Canvas` 中自行绘制。
+
+`ImageFit` 支持 `Fill`、`Contain`、`Cover`、`None` 和 `ScaleDown`。
+对齐方式决定留白的位置或裁剪时保留哪部分内容。
+
+## 采样与着色
+
+`.Sampling(...)` 设置位图的采样方式。
+`.Tint(Color)` 用于给矢量图着色，包括底层为矢量图的图像资源，常用于主题图标。它不适用于普通位图。
+
+## 无障碍
+
+装饰图片无需额外的语义标签。
+图片传达信息时，请显式提供图像语义：
+
+```cpp fragment
+Image(app::images::status)
+    .With(Semantics{
+        .role = SemanticRole::Image,
+        .label = "Build succeeded",
+    })
+```
+
+## API
+
+- 构造函数为 `Image(ImageVariant)` 和 `Image(std::shared_ptr<ExternalTexture>)`
+- 链式方法为 `.Fit(ImageFit)`、`.Align(horizontal, vertical)`、`.Sampling(ImageSampling)`、`.Tint(Color)`
+- 常用修饰符为 `Frame`、`CornerRadius`、`ClipChildren`、`Opacity`、`Semantics`
+
+参见[资源与本地化](/zh-cn/docs/guides/resources-and-localization/)和 [ExternalTexture](/zh-cn/docs/components/external-texture/)
+
+构造函数接受 `ImageVariant`，可传入 ImageResource、ImageAsset 或 VectorAsset。直接传入资源时，组件按当前上下文解析。实时内容使用 `std::shared_ptr<ExternalTexture>`。
+
+## 区分缩放与布局尺寸
+
+| `ImageFit` | 在测量区域内的显示效果 |
+| --- | --- |
+| `Fill` | 分别缩放两轴以填满区域，可能变形 |
+| `Contain` | 保持宽高比，完整显示图片 |
+| `Cover` | 保持宽高比并铺满区域，裁掉超出部分 |
+| `None` | 使用源图的固有尺寸 |
+| `ScaleDown` | 放得下时使用固有尺寸，否则等比缩小 |
+
+缩略图需通过 Frame 限定尺寸，`Cover` 只负责填满区域。`Align` 接受内容对齐方式，不接受 `Stretch`，缩放由 Fit 控制。矢量图不接受位图的 `Sampling` 设置，请按图像类型选择配置。
+
+组件声明持有图像数据。资源引用随上下文解析，预先解析的图像只对应已选版本，不会自行重新选择。显示 ExternalTexture 时，应用需另行管理相机或解码线程的生命周期。

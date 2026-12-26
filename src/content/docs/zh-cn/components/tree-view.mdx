@@ -1,0 +1,81 @@
+---
+title: TreeView
+description: 用固定行高的虚拟列表显示受控树形数据
+---
+
+`TreeView<Node>` 分开定义业务数据、行内容和节点语义。框架负责滚动与交互，应用保存展开和选中状态。
+
+## 受控树示例
+
+```cpp compile="tree-view-controlled"
+#include <huxerui/huxerui.h>
+
+#include <string>
+#include <vector>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View ProjectTree() {
+  auto expanded = UseState(false);
+  auto selected = UseState<std::string>("");
+  return TreeView<std::string>(
+      {"src"},
+      [](const std::string& name) { return Text(name).Key(name); },
+      [expanded, selected](const std::string& name) {
+        return TreeItemInfo{
+            .label = name,
+            .expandable = name == "src",
+            .expanded = name == "src" && expanded,
+            .selected = selected->compare(name) == 0,
+        };
+      }
+  ).Children([](const std::string& name) {
+    return name == "src" ? std::vector<std::string>{"main.cpp", "app.cpp"} : std::vector<std::string>{};
+  }).OnExpandedChanged([expanded](const std::string&, bool next) {
+    expanded = next;
+  }).OnSelectionChanged([selected](const std::string& name, bool next) {
+    selected = next ? name : "";
+  }).Label("Project files")
+    .ItemExtent(40.0F)
+    .With(Frame{.height = 240.0F});
+}
+```
+
+## 数据要求
+
+构造函数接收根节点集合、`View(const Node&)` 行工厂和 `TreeItemInfo(const Node&)` 信息提供函数。每项必须有非空的无障碍 `label`。`enabled` 控制该项和展开后代的操作。`expanded` 为真时，`expandable` 也必须为真。
+
+`selected = std::nullopt` 表示该项不可选，false 和 true 分别表示未选中和已选中。当前展开的树中至多选中一项。切换时只为新项发送一次 true，无需等待旧项的取消事件。
+
+`.Children(provider)` 只为已展开且可展开的节点同步返回子节点向量。树必须有限。异步加载请在展开事件或生命周期内启动，完成后再发布快照，避免阻塞查询。
+
+## 行与导航
+
+在行根视图上设置稳定的同级键。工厂按展开后的逻辑树执行，行的 Scope 内容在滚动到渲染范围时才执行。请给树提供有限的高度。
+
+- `OnExpandedChanged(Node, bool)` 和 `OnSelectionChanged(Node, bool)` 分别请求变更展开与选中状态。
+- `OnActivated(Node)` 是独立命令，例如打开文档。
+- `ItemExtent` 为固定正数。`ItemSpacing`、`ItemInset` 和 `CacheExtent` 均非负。
+- `Controller` 接受 `ScrollController`。
+- `DisclosureIcon` 接受向右的图标，展开后顺时针旋转 90°。设置后会清除自定义的 `Disclosure` 工厂。
+- `Disclosure(factory)` 为进入渲染范围的可展开行按需调用 `View(bool expanded)` 或 `View(const Node&, bool expanded)`，保留叶节点对齐和点击处理。返回空 `View` 可保留占位但移除点击目标。
+- `ShowDisclosure(bool)` 隐藏或恢复整棵树的前置展开列，覆盖 `TreeViewStyle::show_disclosure`。
+- `ShowIndentGuides(bool = true)` 在祖先层级绘制垂直引导线，覆盖 `TreeViewStyle::show_indent_guides`。
+- `ShowFocusIndicator(bool)` 控制活动行前端的垂直焦点条，覆盖 `TreeViewStyle::show_focus_indicator`。
+- `ExpandOnSingleClick(bool = true)` 允许鼠标或笔单击切换展开状态。默认值 `false` 要求双击，触摸始终轻点即可切换。
+- `Style(TreeViewStyle)` 覆盖主题中的树样式。
+
+声明于 `<huxerui/view.h>`。扁平数据可用 [VirtualList](/zh-cn/docs/components/virtual-list/)。[查看 Files 示例中的文件夹浏览器](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/files/main.cpp)。
+
+## 展开、加载与行的生命周期
+
+展开操作不会直接修改 Node。请把子节点数据和已展开的标识保存在应用状态中，由信息提供函数读取快照。异步加载期间可显示加载行，完成后更新子节点集合。同步查询不能返回临时对象的引用，也不要在每次查询时重新发起请求。
+
+行离开渲染范围后，局部状态可能被释放。需要跨滚动保留的选择、编辑和已加载数据请放在行外。稳定键有助于同级匹配，无法阻止虚拟化回收。树结构变化也会改变展开后的行索引，请用业务 ID 长期标识节点。
+
+## `TreeViewStyle` 字段
+
+`background`、`foreground` 和 `disabled_foreground` 设置基础配色。`selected_background` 表示应用的选中项，`active_background`、`focus_indicator` 和 `show_focus_indicator` 表示交互与导航焦点。`indent_guide` 与 `show_indent_guides` 设置层级引导线。`item_extent` 为固定行高，`item_spacing` 为行间距，`item_inset` 为高亮框的水平外边距，`indentation` 为每级缩进，`indicator_size` 为展开标记尺寸，`show_disclosure` 控制是否预留展开列，`item_padding` 为行内边距，`item_corner_radii` 控制高亮与反馈圆角。`disclosure_motion` 控制展开动画，`indication` 覆盖行的交互反馈。
+
+可用 `ItemExtent` 修改固定行高，组件不支持可变行高。自定义展开图标在折叠时应指向右侧。即使行布局很复杂，标签和选择语义也请保留在 `TreeItemInfo` 中。

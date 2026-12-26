@@ -1,6 +1,6 @@
 ---
 title: 动画与转场
-description: 在不逐帧重组组件树的前提下驱动数值动画、属性过渡、循环动效与场景切换。
+description: 在不逐帧重组组件树的前提下驱动数值动画、属性过渡、循环动效与场景切换
 ---
 
 HuxerUI 将动画状态保留在已挂载节点上。
@@ -20,7 +20,7 @@ return ContentCard().With(
 ```
 
 修改 `visible` 会在重组阶段更新目标值。
-节点上保留的动效状态会按调度帧持续推进透明度与偏移量，无需每一帧重新组合组件。
+节点上保留的动效状态会按调度帧持续推进透明度与偏移量，无需每一帧重组组件。
 
 ## 选择动画规格
 
@@ -127,7 +127,7 @@ Transition DialogPageEffect() {
 }
 ```
 
-可选的 `Paint` 钩子可在进出两层之上绘制叠加装饰；需要切片视觉效果而又不想复制挂载内容时，使用 `TransitionSample` 片段。`Evaluate` 与 `Paint` 中均禁止修改 `State`、调用组合钩子或调度新动画。详见 [Transition effects](/zh-cn/docs/reference/animation/#transition-effects) 以及 [UI Gallery 的动效演示源码](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/ui_gallery/motion.cpp)。
+可选的 `Paint` 钩子可在进出两层之上绘制叠加装饰；需要切片视觉效果而又不想复制挂载内容时，使用 `TransitionSample` 片段。`Evaluate` 与 `Paint` 中均禁止修改 `State`、调用组合钩子或调度新动画。详见 [Transition effects](/zh-cn/docs/reference/animation/#转场效果) 以及 [UI Gallery 的动效演示源码](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/ui_gallery/motion.cpp)。
 
 ## 为局部布局变化添加共享元素动画
 
@@ -169,4 +169,4 @@ View ExpandingCard() {
 系统的减弱动态效果（reduced motion）偏好由运行时解析。
 内置转场会自动简化或取消位移动画；自定义的保留式动画也应直接落到稳定终态，避免强制用户观看持续运动。
 
-详见 [Animation API](/zh-cn/docs/reference/animation/)，自定义绘制见 [Canvas](/zh-cn/docs/components/canvas/)。
+详见 [Animation API](/zh-cn/docs/reference/animation/)，自定义绘制见 [Canvas](/zh-cn/docs/components/canvas/)

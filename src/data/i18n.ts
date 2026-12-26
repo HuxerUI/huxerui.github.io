@@ -59,7 +59,7 @@ export function getSiteMeta(locale: SiteLocale) {
     return {
       name: site.name,
       defaultTitle: `${site.name} · 声明式 C++ UI 框架`,
-      description: "HuxerUI 是一个面向桌面、移动端与 Web 的开源 C++20 声明式 UI 框架。",
+      description: "HuxerUI 是一个面向桌面、移动端与 Web 的开源 C++20 声明式 UI 框架",
       skipToContent: "跳到正文",
       homeAriaLabel: "HuxerUI 首页",
       openNav: "打开导航",
@@ -145,7 +145,7 @@ const zhComponentGroups: Record<string, { name: string; description: string; hre
   },
   "Graphics and media": {
     name: "图形与媒体",
-    description: "类型化图像资源、矢量资产、自定义路径、保留式绘制与外部纹理流",
+    description: "类型化图像资源、矢量资源、自定义路径、保留式绘制与外部纹理流",
     href: "/zh-cn/docs/guides/graphics/",
   },
 };

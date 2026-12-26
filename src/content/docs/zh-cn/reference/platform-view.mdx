@@ -1,0 +1,30 @@
+---
+title: PlatformView API
+description: 强类型属性、事件、控制器与平台视图的生命周期
+sidebar:
+  order: 24
+---
+
+`PlatformView` 声明于 `<huxerui/view.h>`，注册与桥接类型声明于 `<huxerui/platform_registry.h>`。
+
+## 构造与更新
+
+`PlatformView(std::string name)` 使用无属性的注册项。`PlatformView(name, properties)` 保存实际 C++ 属性类型，该类型须能移动构造并比较相等性。建议使用小型声明值，兼容重组时直接更新现有平台实例。
+
+用 `ApplicationContext::RegisterPlatformView<Properties>(name, factory)` 或其 `<Properties, Controller>` 重载注册。包含目标平台的 `platform_registry.h` 即可使用 `PlatformViewFactory`。注册名和类型必须完全匹配。
+
+## 事件与控制器
+
+`.On<Key>(handler)` 直接绑定具名平台事件。键派生自 `Event<...>` 并定义 `Name`。直接 C++ 事件传递强类型值，只有跨语言数据需要编解码。带结果的事件可向平台实现同步返回处理决定。
+
+`.Controller(controller)` 传入可比较相等性、可移动构造的控制器，类型必须与注册项一致。连接和断开随实例挂载周期变化。控制器只提供操作，受控属性仍由应用提供。
+
+## 工厂与实例生命周期
+
+GTK 需包含 `<huxerui/linux/platform_registry.h>`，由持有的实例提供尚未挂到父级的 `GtkWidget`。GTK 所有权和信号处理见[嵌入示例](/zh-cn/docs/guides/platform-view/#嵌入-gtk-控件)。
+
+强类型工厂提供创建、提取视图、更新和释放回调，可选配控制器连接与断开操作。回调在平台 UI 线程运行。实例持有平台视图及其状态直到卸载，请勿在其中保存 HuxerUI 节点裸指针。
+
+未知名称、属性或控制器类型不符、桥接数据格式错误都属于接入错误。测试时还需覆盖兼容更新、卸载和重新挂载。
+
+HuxerUI 管理布局和声明的生命周期，平台控件仍受后端的合成与输入限制。使用变换、裁剪、透明度或重叠布局前请阅读[使用指南](/zh-cn/docs/guides/platform-view/)。

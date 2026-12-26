@@ -1,0 +1,55 @@
+---
+title: Checkbox
+description: 用独立的受控布尔值表示复选状态
+sidebar:
+  order: 30
+---
+
+`Checkbox` 表示一个可独立勾选的选项，不影响其他复选框。
+
+## 控制勾选状态
+
+```cpp fragment
+Checkbox("Include diagnostics", include_diagnostics)
+    .OnChanged([include_diagnostics](bool checked) {
+      include_diagnostics = checked;
+    })
+```
+
+传入 `bool` 或 `State<bool>`，还可提供 `StringVariant` 标签。
+状态重载读取当前值，`OnChanged` 只报告用户想要的新值，需要应用自行写回。
+
+## 交互与语义
+
+可以用指针、Enter 键或空格键激活。
+`Enabled(false)` 禁止激活并应用禁用样式。
+
+## 主题样式
+
+`CheckboxStyle` 控制方框、交互区域与状态层的尺寸，以及选中填充色、勾选标记、未选中边框、禁用配色、边框宽度和圆角。
+无障碍服务可直接获取复选框角色、勾选状态、标签、焦点和激活操作。
+
+## API
+
+- 构造函数为 `Checkbox(bool|State<bool>)` 和 `Checkbox(StringVariant, bool|State<bool>)`
+- 事件为 `.OnChanged(function)`，参数类型为 `bool`
+- 主题样式为 `CheckboxStyle`
+
+互斥选项请用 [`RadioButton`](/zh-cn/docs/components/radio-button/)，立即生效的设置请用 [`Switch`](/zh-cn/docs/components/switch/)。
+
+## 值与标签
+
+`<huxerui/view.h>` 提供四种重载，分别接受 `(bool)`、`(const State<bool>&)`、`(StringVariant, bool)` 和 `(StringVariant, const State<bool>&)`。它们都只表示受控的布尔值。若需表示一组项目中只有部分选中，请另行设计三态控件。
+
+`OnChanged` 接收 `void(bool)`，提出与当前勾选值相反的新值。键盘与无障碍操作走相同流程。无标签时请用 `Semantics{.label = "…"}` 提供无障碍名称，附近的文字不会自动成为标签。
+
+| `CheckboxStyle` 字段 | 作用 |
+| --- | --- |
+| `size` | 可见方框的尺寸 |
+| `minimum_interactive_size`、`state_layer_size` | 独立于方框的命中区域和反馈区域尺寸 |
+| `checked_background`、`checkmark` | 选中时的填充和标记 |
+| `unchecked_border` | 未选中时的轮廓与描边 |
+| `disabled_checked_background`、`disabled_checkmark`、`disabled_unchecked_border` | 对应的禁用样式 |
+| `corner_radii` | 方框圆角 |
+
+Material 扩大了方框周围的交互区域和状态层，Huxer Design 更紧凑。`Enabled(false)` 只改变可用性，禁用时仍应保留应用保存的选择。

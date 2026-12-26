@@ -1,0 +1,200 @@
+---
+title: 文本与输入 API
+description: 字体、文本布局、编辑值、输入法、校验与剪贴板
+sidebar:
+  order: 19
+---
+
+声明于 `<huxerui/text.h>`、`<huxerui/text_input.h>`、`<huxerui/validation.h>` 和 `<huxerui/transfer.h>`
+
+## 字体与样式
+
+- `FontFamilyKind`：`System`、`Monospace`、`Named` 或 `Custom`
+- `FontWeight`：`Thin`、`ExtraLight`、`Light`、`Regular`、`Medium`、`SemiBold`、`Bold`、`ExtraBold` 或 `Black`
+- `FontSlant`：`Normal` 或 `Italic`
+- `Font` 可用 `System(size)` 创建系统字体，也可指定字体族和后备字体族。链式方法可调整字号、字重和倾斜样式。相等比较按字体描述的各项值进行。
+- `TextDecoration` 包含 `None`、`Underline` 和 `StrikeThrough` 标志，可用按位运算 `|`、`&` 组合或筛选标志，用 `HasTextDecoration` 检查是否包含某项装饰。
+- `LineHeightKind` 有 `Normal`、`Multiple` 和 `AtLeast` 三种取值。`LineHeight` 提供 `Normal()`、`Multiple(factor)` 和 `AtLeast(height)` 创建行高配置，用 `Kind()`、`IsNormal()`、`Value()` 和 `TargetHeight(base_font_size)` 查询配置及目标行高。行高决定段落中每一行的最小高度，多余空间均分到上下两侧。较高的文字片段或行内对象仍可撑高所在行。
+- `TextStyle`：`font`、`foreground`、`decoration`、`line_height`
+
+FontFamily 描述不可变的字体族，字号、字重和倾斜样式可单独指定。System、Monospace 和 Named 请求平台字体族。FromResources、FromFiles 和 FromBytes 会校验自定义静态 OpenType 或 TrueType 字体，再创建字体族。资源加载须在应用线程进行，读取文件或字节的构造方式可在工作线程使用。
+
+Font::FromFamily、FromResource、FromFile 和 FromBytes 用于创建字体请求。WithFamily 更换字体族，保留字号、字重和倾斜样式。TypographyScheme::family 为使用主题样式的文本指定字体族。所有权、支持的数据格式和完整示例见[字体与排版](/zh-cn/docs/guides/fonts-and-typography/)。
+
+## 软键盘
+
+TextInputConfiguration::keyboard_policy 可设为 SoftwareKeyboardPolicy 的 Automatic 或 Manual。Automatic 会在输入会话开始、确认用户点按编辑器时请求显示键盘。Manual 由应用决定何时显示。WindowHandle::ShowKeyboard 和 HideKeyboard 作用于当前获得焦点的会话，保留焦点和选区。选区、安全输入策略和输入操作均可独立配置。
+
+## 文字塑形与布局
+
+- `TextDirection`：`Auto`、`LeftToRight` 或 `RightToLeft`
+- `TextShapingOptions` 指定区域设置、语言和文字方向。
+- `TextAlign`：`Leading`、`Center` 或 `Trailing`
+- `TextWrap`：`NoWrap` 或 `Word`
+- `TextLayoutOptions` 保存文字塑形、对齐和换行选项。测量和排版时需单独传入宽度。
+- `FontMetrics`、`TextRunMetrics` 和 `TextLayoutMetrics` 分别提供字体的上伸量、下伸量和行间距，文字片段的几何信息，以及整体尺寸、基线和各行数据。
+- `TextMeasurer` 是平台文本测量接口。独立于窗口测量时用 `TextMeasurer::Create()`，组合期间用 `UseTextMeasurer()`。
+
+### 查询段落中的交互位置
+
+`TextMeasurer::CreateTextLayout(attributed_text, style, width, options)` 返回可复制的不可变 `TextLayout`。宽度必须为有限正数。组合或准备几何信息时可借用窗口的测量器。离屏测量、工作线程上的测量或重放绘制指令时，可调用 `TextMeasurer::Create()`。测量器及其布局都应在创建它们的线程上使用和销毁，Android 和 Web 要求使用应用线程。内容、宽度、样式、塑形选项或实际字体度量变化后要重新排版。需要沿用上层区域设置时，显式传入对应的塑形参数。
+
+| 查询 | 结果 |
+| --- | --- |
+| `Metrics()`、`Lines()` | 测量尺寸、基线和从上到下排列的可见行。每个 `TextLineMetrics` 都包含源文本的左闭右开区间（不含硬换行符）、逻辑边界和段落内的基线位置。返回的 span 借用布局快照 |
+| `HitTest(Point)` | 离指定点最近的插入光标位置和光标亲和性。点落在段落外时也可查询 |
+| `CaretRect(TextPosition)`、`LineIndex(TextPosition)` | 未经裁剪的插入光标区域及其所在行索引。软换行处由光标亲和性决定显示在上一行末尾还是下一行开头 |
+| `RangeRects(TextRange)` | 未经裁剪的选区片段。选区跨行或跨越书写方向不同的片段时，可能返回多个矩形 |
+| `PreviousCaretOffset(offset)`、`NextCaretOffset(offset)` | 按文本逻辑顺序相邻的插入光标边界 |
+| `InlineObjectRect(offset)` | 带标注的替换字符相对于基线定位后的边界。该位置没有标注时返回空的 optional |
+
+查询使用 UTF-16 偏移量，逻辑坐标原点位于段落左上角。偏移量无效或位置落在代理对中间时抛出 `std::invalid_argument`。选区折叠时没有选区片段。空文本或末尾的硬换行会产生一个空行。另见[自定义文本编辑](/zh-cn/docs/guides/extensions/#构建自定义文本编辑器)和[段落绘制](/zh-cn/docs/reference/paint/#绘制已排版的段落)。
+
+对于已挂载的 `Text`，在 `NodeExtension::PrepareGeometry()` 阶段可调用 `ViewNode::TextGeometry()` 获取可选的 `TextParagraphGeometry` 快照。通过 `Origin()`、`ContentBounds()`、`IsElided()`、`Lines()`、`RangeRects(range)`、`InlineObjectRect(offset)`、`HitTest(local_point)` 和 `CaretRect(position)` 查询段落信息时，几何结果采用节点局部坐标，已计入 `Padding` 和 `TextVerticalAlign`。即使设置了 `LineLimit` 或用省略号截断文本，也可直接使用源文本的 UTF-16 偏移量。
+
+## 编辑值
+
+- `TextOffset` 是有符号 64 位整数，`TextInputSessionId` 是无符号 64 位整数。
+- `TextAffinity` 的取值为 `Upstream` 或 `Downstream`。`TextPosition`、`TextRange` 和 `TextSelection` 分别描述位置、范围和选区。
+- `TextEditingValue` 保存 UTF-8 文本、选区和输入法组合文本范围，支持校验和相等比较。
+
+## 输入法命令
+
+`TextInputCommandKind` 的取值有 `SetSelection`、`BeginComposition`、`UpdateComposition`、`CommitText`、`FinishComposition`、`CancelComposition` 和 `DeleteSurrounding`。
+`TextInputCoordinateSpace` 可选 `Text` 或 `Composition`，`TextInputUnit` 可选 `Utf16CodeUnit` 或 `UnicodeCodePoint`。
+`TextInputCommand` 和 `TextInputCommandBatch` 携带平台编辑操作及其修订号。
+
+- `TextInputType`：`Text`、`Email`、`Number`、`Decimal`、`Phone` 或 `Url`
+- `TextCapitalization`：`None`、`Characters`、`Words` 或 `Sentences`
+- `TextInputAction`：`Default`、`Done`、`Go`、`Next`、`Search`、`Send` 或 `Newline`
+- `TextInputConfiguration` 配置输入类型、大小写、输入操作、多行、安全输入、自动纠错和只读选项。
+
+- `TextInputResultCode`：`Ok`、`SessionMismatch`、`Rejected` 或 `ReadOnly`
+- `TextInputSyncAction`：`None`、`Update` 或 `Restart`
+- `TextInputEndReason`：`FocusLost`、`ClientRemoved`、`Disabled`、`ReadOnly` 或 `RuntimeDestroyed`
+- `TextInputKeyResult`：`Unhandled` 或 `Handled`
+- 状态和结果类型包括 `TextInputState`、`TextInputApplyResult`、`TextInputContext`、`TextInputGeometry` 和 `TextInputPositionResult`
+
+`TextInputClient` 和 `TextSelectionClient` 是挂载节点的扩展接口。平台适配器通过 `PlatformTextInput` 开始、更新和结束会话，控制键盘，查询几何信息，管理选区菜单并同步平台状态。
+
+## 输入校验
+
+`ValidationStatus` 有 `None`、`Valid`、`Invalid` 和 `Pending` 四种状态。`ValidationResult` 提供工厂方法和 `IsInvalid`。`Required` 和 `EmailAddress` 可接收本地化提示。`Validate(value, rules...)` 依次执行规则，遇到第一个非 Valid 结果就停止。
+
+## 剪贴板
+
+通过 `UseApplication().Clipboard()` 获取归应用所有的 `Clipboard`。在应用线程中响应用户操作时发起读写。`SupportsSynchronousText()` 表示是否支持 `ReadText()` 和 `WriteText(text)`，实际读写仍可能失败。
+
+剪贴板和外部拖放共用 `TransferItem`。同一份内容可同时提供 UTF-8 纯文本、HTML、已编码的 `ImageAsset`、外部 `Uri` 链接（`uri`）和自定义 MIME 格式（`custom_formats`）。`TransferItem::FromAttributedText` 同时生成 HTML 和备用纯文本，符合 Android 写入 HTML 时的要求。
+
+| 操作 | 用法 |
+| --- | --- |
+| `WriteItem(item)`、`WriteItemAsync(item)` | 将同一内容的各种格式合并为一个 `TransferItem` 写入。系统拒绝时返回 false。条目为空、MIME 名称冲突、UTF-8 无效、文本或 HTML 内含空字符，或图像为空时抛出 `std::invalid_argument` |
+| `ReadItemAsync(TransferFormats)` | 读取一个系统条目，返回 `Task<IoResult<TransferItem>>`。省略参数时默认使用 `{.text = true, .html = true}`。显式构造 `TransferFormats` 时所有字段默认为 false，按需启用 `text`、`html`、`image`、`uri` 或 `custom_mime_types`。读取成功后，用 `ToAttributedText()` 解析支持的样式和链接，无法解析时回退到纯文本 |
+| `ReadTextAsync()`、`ReadImageAsync()` | 读取一种格式。读到空字符串也算成功。文件列表中的图像文件仍按文件处理 |
+| `WriteFiles(files)`、`ReadFilesAsync()` | 非空文件列表单独读写。读取成功时按原顺序返回整组只读 `FileReference`，其中任一文件读取失败都会让整个操作失败。剪贴板内容变更后，系统可能撤销访问权限 |
+
+各平台支持的文件和格式不同。在 Web 上，要在点击或按键处理函数中直接调用异步方法，再将返回的任务交给其他代码处理。安全上下文中的浏览器可支持文本、HTML 和 PNG，实际可用性受用户操作、权限和格式支持限制。Web 无法通过剪贴板读写文件列表。浏览器接管的 TextField 快捷键沿用浏览器编辑流程。取消任务会阻止结果送达，已经启动的写入仍可能完成。
+
+```cpp compile="application-clipboard"
+#include <huxerui/huxerui.h>
+#include <utility>
+
+using namespace huxerui;
+
+Task<void> ReportClipboardWrite(Task<bool> write, State<std::string> status) {
+  const bool accepted = co_await std::move(write);
+  status = accepted ? "Copied" : "Clipboard write unavailable";
+}
+
+[[huxerui::composable]]
+View CopyHeading() {
+  auto clipboard = UseApplication().Clipboard();
+  auto tasks = UseTaskScope();
+  auto status = UseState(std::string{"Ready to copy"});
+
+  return Column {
+    Button("Copy heading").OnClick([clipboard, tasks, status] {
+      const AttributedText heading{
+        TextSpan("Build ready").Style({.font_weight = FontWeight::Bold}),
+      };
+      tasks.Launch(ReportClipboardWrite(clipboard->WriteItemAsync(TransferItem::FromAttributedText(heading)), status));
+    }),
+    Text(status),
+  }.With(Spacing(8.0F));
+}
+```
+
+自定义 `TextInputClient` 可重写 `GetTextEditingActionStatus(action, clipboard)` 来查询 `Cut`、`Copy`、`Paste` 和 `SelectAll` 是否可用。查询不应产生副作用。在 `PerformTextEditingAction(action, clipboard)` 中处理实际操作。如果浏览器要求用户激活，应在调用期间启动剪贴板读写。延迟粘贴时保存数据副本，应用结果前再次确认原编辑会话和选区仍然有效。提供操作时要遵守只读和安全输入限制。
+
+通过环境设置 `TextSelectionMenuLabels` 可替换本地化的菜单文字，操作的可用性保持不变。
+
+## 受控 TextField 完整示例
+
+```cpp compile="text-field-validation"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View AccountEmail() {
+  auto email = UseState(TextEditingValue::FromText(""));
+
+  return TextField(email)
+      .Label("Email")
+      .Placeholder("name@example.com")
+      .Variant(TextFieldVariant::Outlined)
+      .InputConfiguration({
+          .type = TextInputType::Email,
+          .action = TextInputAction::Done,
+      })
+      .Validation(Validate(email->text, Required(), EmailAddress()))
+      .OnChanged([email](const TextEditingValue& next) {
+        email = next;
+      });
+}
+```
+
+将事件中的完整编辑值写回状态，可保留选区、光标亲和性和输入法组合文本。校验仅报告业务规则的检查结果，保留用户输入。
+
+## 富文本与链接
+
+`TextSpan(text).Style(TextSpanStyle).Link(Uri)` 用于创建文字片段。`AttributedText` 可接收文本、片段初始化列表或片段范围。其文本、样式和链接由多个副本共享，内容不可变，适合存入 State 或作为组件参数传递。
+
+`AttributedText::FromRanges(text, styles, links = {})` 接收 UTF-16 范围。样式列表和链接列表各自有序、内部互不重叠，端点不能拆开代理对。样式范围可以与链接范围相交。`WithStyles(...)` 只替换样式，保留共享的正文、链接和行内对象。用 `PlainText()`、`Length()`、`StyleRanges()`、`LinkRanges()`、`TextInRange()`、`CopyText(range)` 或 `CopyText()` 读取内容。导出到剪贴板时，`CopyText` 用行内对象的 `plain_text` 替换相应位置，并略过没有标注的 U+FFFC 占位符。
+
+`WithInlineObjects(vector<TextInlineObject>)` 替换行内对象标注。每条标注都通过 UTF-16 偏移量指向一个 U+FFFC 替换字符，并指定正宽度、非负的上伸量和下伸量，还可提供复制时使用的 `plain_text`。偏移量必须严格递增，尺寸须为有限值，总高度须大于零。传入空列表即可清除标注。`InlineObjects()` 返回按顺序排列的标注列表的借用视图。绘制文本时会留出空白，调用方可根据布局返回的对象矩形填入内容。
+
+`TextSpanBackground` 在带样式的文字片段后绘制胶囊形背景。用 `color`、`border_color`、`border_width` 和 `corner_radius` 设置颜色、边框和圆角。`outset`（`EdgeInsets`）只改变绘制范围。可用 `Solid(fill)` 创建纯色背景，用 `IsVisible()` 查询可见性。同一行内相邻且配置相同的背景会合并。
+
+`TextSpanStyle` 可单独覆盖字体、字号、字重、倾斜样式、前景色、`background`（`std::optional<TextSpanBackground>`）和文字装饰。未设置的字段沿用上层样式，`TextDecoration::None` 会显式清除装饰。整段文字的基础样式仍由 `TextStyle` 提供。
+
+`TextEvents::LinkActivated` 会传递 `TextLinkActivation`。收到事件后，由应用决定在内部导航、交给应用策略处理，或打开允许访问的外部链接。完整示例见[Text](/zh-cn/docs/components/text/#富文本)。
+
+## 跨虚拟列表选择文本
+
+`TextSelectionSource` 是逻辑内容的不可变快照，提供 `Count()`、`IdAt()`、`IndexOf()` 和 `BlockAt()`。每个 `TextSelectionBlock` 包含富文本和分隔符（默认为换行符）。用 `TextBlockId` 标识文本块，重排时保持标识不变，避免用当前位置作为标识。
+
+通过 `SelectionArea::Source(snapshot)` 绑定数据源，用 `SelectionBlock(id)` 标识每个已渲染的 Text。复制时也能取到屏幕外的逻辑文本块。每个 Text 的内容必须与源文本块全文一致。数据源方法需同步返回，期间不能执行 I/O。内容变化后发布新快照。
+
+## 构造选区
+
+`TextSelection{anchor, active, affinity}` 保留选择方向。`Range()` 将端点排序为左闭右开的 TextRange，既不校验端点是否在文本范围内，也不保留活动端信息。`IsCollapsed()` 只比较端点。端点以 UTF-16 码元计数，必须在文本范围内且不能拆开代理对。
+
+`TextEditingValue::FromText` 会校验 UTF-8，把插入光标放在文本末尾的 UTF-16 位置，亲和性设为 Downstream，并清空组合文本。加载或重置文档时可用它。处理日常输入时请完整写回 OnChanged 传来的编辑值，以保留选择方向和输入法正在编辑的内容。
+
+`composition = std::nullopt` 表示当前没有输入法组合文本。组合文本范围折叠时，输入法仍在组合，请通过可选值是否存在来判断。输入会话 ID 和同步修订号由输入客户端和适配器管理，无需写入应用的 TextEditingValue。
+
+## 校验时机与规则组合
+
+`ValidationResult::None()` 隐藏校验提示，`Valid()` 表示已校验且有效，`Invalid(message)` 提供错误信息，`Pending(message = {})` 表示校验尚未完成。`IsInvalid()` 只检查 Invalid 状态。Validate 从 Valid 开始，遇到首个非 Valid 结果就停止，包括 None 和 Pending。
+
+内置的 Required 和 EmailAddress 规则同步执行。远程校验时，先在应用状态中设置 Pending，再发起与作用域绑定的请求。返回结果仍对应当前输入时才更新状态。可以取消已过期的任务，也可以跟踪请求标识。规则执行期间不要阻塞，也要避免每次渲染都发起请求。
+
+由应用状态决定何时显示错误，例如输入时、编辑结束后或提交后。可根据是否已提交来选择 None 或 Validate。校验保留键盘输入、选区和原文。若要限制字符数或行数，使用编辑器提供的长度和行数策略。
+
+## 应用与平台适配器各自负责什么
+
+应用通常只需使用 TextField、TextEditingValue、输入提示和 ValidationResult。修改键盘类型或添加输入操作可直接配置组件。自行管理编辑器的扩展才需要实现 TextInputClient。平台后端实现 PlatformTextInput，负责接入输入法。
+
+延迟处理编辑操作时，保留发起时非零的会话 ID 和当前修订号。焦点切换后，旧会话的命令不能作用于新的输入框。按命令声明的 TextInputCoordinateSpace 和 TextInputUnit 解释位置，根据当前值校验整批操作，并区分 UTF-8 字节、UTF-16 偏移量、Unicode 标量和字素簇数量限制。应用层配置参见[TextField 组件](/zh-cn/docs/components/text-field/)。

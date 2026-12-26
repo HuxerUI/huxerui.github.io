@@ -1,0 +1,77 @@
+---
+title: ComboBox
+description: 在受控的单行编辑框中输入文字并从应用提供的建议中选择
+---
+
+`ComboBox` 组合了单行编辑框和建议列表。组件管理弹出层和高亮项，应用管理完整的 `TextEditingValue` 与建议列表。
+
+## 区分输入和选择
+
+```cpp compile="combo-box-controlled"
+#include <huxerui/huxerui.h>
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View CityField() {
+  auto value = UseState(TextEditingValue::FromText(""));
+  const std::vector<std::string> cities{"Berlin", "Kyoto", "Lisbon"};
+  return ComboBox(value, cities)
+      .Label("City")
+      .OnChanged([value](const TextEditingValue& next) { value = next; })
+      .OnSelected([value](std::size_t, const TextEditingValue& next) { value = next; });
+}
+```
+
+输入触发 `OnChanged`。接受建议只触发 `OnSelected(index, next_value)`，**不会同时触发** `OnChanged`。两条路径都要处理，并保留新值中的选区和输入法组合文本，避免只用字符串重建编辑值。
+
+按当前查询提供建议。示例使用固定短列表，实际筛选、远程搜索、取消和结果排序由应用负责。
+
+## 使用业务对象
+
+`ComboBox(value, suggestions, text_factory, content_factory)` 将选中后写入的文字与行内容分开。文字工厂返回可编辑的文本，内容工厂返回行 `View`。动态行应有稳定的键，行内不要放置争抢交互的控件。
+
+## API
+
+声明于 `<huxerui/view.h>`。编辑值接受 `TextEditingValue` 或 `State<TextEditingValue>`。建议列表是输入范围。如果集合存放在 State 中，请在组合时读取后传入，无需再让编辑框维护一份数据。
+
+- 编辑框配置包括 `Label`、`Placeholder`、`LeadingIcon`、`TrailingIcon`、`Variant`、`Align`、`MaxLength`、`Validation` 和 `InputConfiguration`
+- `EmptyContent(factory)` 提供没有建议时显示的内容
+- 提交时若未选用当前建议，由 `OnSubmitted(void())` 处理
+- `OnExpandedChanged(bool)` 只观察弹出层的展开变化，不能控制其可见性
+- `ComboBoxStyle` 定义建议弹出层的主题样式
+
+编辑框仅支持单行非密码输入。输入法组合优先于接受建议，请勿直接拦截 Enter 键。多行或密码输入用 [TextField](/zh-cn/docs/components/text-field/)，不可编辑的选择用 [Select](/zh-cn/docs/components/select/)。
+
+## 配置方法
+
+| 操作 | 参数与行为 |
+| --- | --- |
+| `Label`、`Placeholder` | `StringVariant`，可直接传入字符串资源 |
+| `LeadingIcon`、`TrailingIcon` | `ImageVariant`，尾部图标仅作装饰，不单独响应操作 |
+| `Variant` | `TextFieldVariant::Standard`、`Filled` 或 `Outlined` |
+| `Align` | `TextAlign`，控制编辑区域内的对齐 |
+| `MaxLength` | `std::size_t`，直接编辑时按字素簇计数 |
+| `Validation` | 完整的 `ValidationResult`，不参与筛选建议 |
+| `InputConfiguration` | 完整的 `TextInputConfiguration`，不接受多行、密码、只读和换行操作配置 |
+| `EmptyContent` | 非空的 `std::function<View()>`，返回不可交互的空状态视图 |
+
+字符串类范围和 `initializer_list<StringVariant>` 使用内置文字行。业务对象用 `(value, range, text_factory, content_factory)`，文字工厂的结果必须能转换成 StringVariant，内容工厂返回 View。两种形式都接受 TextEditingValue 或存于 State 的值。建议行内不能包含独立交互控件。
+
+## 事件、异步建议与空结果
+
+`OnChanged` 接收 `const TextEditingValue&`，`OnSelected` 接收 `std::size_t` 和 `const TextEditingValue&`，`OnSubmitted` 无参数，`OnExpandedChanged` 接收 `bool`。回调绑定到当前声明，在 UI 线程执行。组件管理弹出层和高亮项，收到展开变化后无需回写。
+
+远程搜索时，立即写回完整编辑值，通过 TaskScope 取消上一次搜索，只发布当前查询的结果。建议列表可以为空，可用 `EmptyContent` 显示“没有匹配项”。请求返回时不要用建议覆盖正在组合的输入法文本。
+
+## 软键盘的显示与隐藏
+
+`InputConfiguration({.keyboard_policy = SoftwareKeyboardPolicy::Manual})` 保留建议功能，同时关闭自动弹出软键盘的行为。先让 ComboBox 获得焦点，再通过操作调用 WindowHandle::ShowKeyboard 或 HideKeyboard。隐藏键盘会保留编辑焦点，也不会自动关闭建议列表。平台限制与 [TextField](/zh-cn/docs/components/text-field/#软键盘策略) 相同。
+
+## 编辑框与弹出层样式
+
+编辑框使用 `TextFieldStyle` 的变体、插入光标和校验样式。`ComboBoxStyle` 只控制弹出层，包括 `popup_surface`（`SurfaceStyle`）、`foreground`、`active_item_background`、`item_padding`、`popup_padding`、`minimum_item_height`、`maximum_popup_height`、`item_corner_radii` 和 `item_indication`。最大高度只限制滚动区域，不会截断建议集合。

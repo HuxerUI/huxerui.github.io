@@ -1,0 +1,64 @@
+---
+title: Breadcrumb
+description: 用面包屑展示层级路径，支持自定义分隔符和自动折叠
+---
+
+`Breadcrumb` 横向展示导航路径。选择上级节点时，`OnSelected` 返回从零开始的索引。末项表示当前位置。
+
+## 声明路径
+
+```cpp compile="breadcrumb-trail"
+#include <huxerui/huxerui.h>
+#include <cstddef>
+#include <string>
+#include <vector>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View FileBreadcrumb() {
+  auto segments = UseState(std::vector<std::string>{"Home", "Projects", "HuxerUI", "src", "main.cpp"});
+  const std::vector<std::string>& current = segments;
+  std::vector<StringVariant> labels;
+  labels.reserve(current.size());
+  for (const auto& segment : current) {
+    labels.emplace_back(segment);
+  }
+
+  return Breadcrumb(labels)
+      .MaxVisibleItems(4)
+      .Label("Current path")
+      .OnSelected([segments](std::size_t index) {
+        std::vector<std::string> next = segments;
+        if (index + 1 < next.size()) {
+          next.resize(index + 1);
+          segments = next;
+        }
+      });
+}
+```
+
+可直接传入初始化列表或 `std::vector<StringVariant>`。若需图标、纯图标项（`BreadcrumbItem::IconOnly(icon, semantic_label)`）或单独禁用某一项（`.Enabled(false)`），请传入 `std::vector<BreadcrumbItem>`。
+
+空列表的尺寸为零。末项不可交互，其余已启用的项可通过点击、键盘或无障碍操作激活。
+
+## 折叠与分隔符
+
+路径宽度超出可用空间或项数超过 `.MaxVisibleItems(maximum)`（最小值为 `2`）时，中间项会折叠成一个按钮。点击后会在按钮旁打开 [Menu](/zh-cn/docs/components/menu/)，选中项仍通过 `OnSelected` 返回原列表中从零开始的索引。
+
+- `.Separator(StringVariant text)` 用 `"/"` 等文字替换默认的箭头分隔符。
+- `.SeparatorIcon(ImageVariant icon)` 用位图或矢量图标替换分隔符。
+- `.Label(StringVariant label)` 设置导航组的无障碍名称。
+
+## 主题样式
+
+`BreadcrumbStyle` 控制上级与当前项的文字样式、悬停和按下时的颜色、分隔符颜色与尺寸、内边距、最小高度、图标尺寸、`maximum_item_width`（超出时省略，`0` 表示不限宽）、圆角和可选的 `indication`。
+
+## API
+
+- 头文件为 `<huxerui/view.h>`（`Breadcrumb`、`BreadcrumbItem`）、`<huxerui/event.h>`（`BreadcrumbEvents::Selected`）和 `<huxerui/theme.h>`（`BreadcrumbStyle`）
+- 构造函数为 `Breadcrumb(std::initializer_list<StringVariant>)`、`Breadcrumb(std::vector<StringVariant>)`、`Breadcrumb(std::vector<BreadcrumbItem>)`
+- `BreadcrumbItem`：`BreadcrumbItem(StringVariant)`、`BreadcrumbItem(ImageVariant, StringVariant)`、`BreadcrumbItem::IconOnly(ImageVariant, StringVariant)`、`.Enabled(bool)`
+- 链式方法为 `.MaxVisibleItems(std::size_t)`、`.Separator(StringVariant)`、`.SeparatorIcon(ImageVariant)`、`.Label(StringVariant)`
+- 事件为 `.OnSelected(function)`（`BreadcrumbEvents::Selected`，参数类型为 `std::size_t`）
+- 主题样式为 `BreadcrumbStyle`

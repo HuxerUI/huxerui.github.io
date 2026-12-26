@@ -1,6 +1,6 @@
 ---
 title: 手势与拖放
-description: 在不破坏共享输入路由的前提下构建拖拽、多击、缩放旋转与跨窗口拖放交互。
+description: 在不破坏共享输入路由的前提下构建拖拽、多击、缩放旋转与跨窗口拖放交互
 ---
 
 当交互语义是拖拽、长按、连续点击，或来自触控屏/触控板的缩放旋转变换时，使用手势识别器。原始指针事件适合观测输入，但不应用来另造一套滚动或捕获机制。
@@ -62,18 +62,18 @@ View ImagePreview(ImageResource image) {
 
 将当前缩放倍率乘以每次事件的增量比例（`1.0F` 表示不变）。顺时针旋转角需先从弧度换算为角度再传给 `Rotation`。上例围绕中心缩放；如需同时平移图片，可在表面局部坐标系中累加 `event.pan`。
 
-使用 `Started`、`Ended` 与 `Canceled` 跟踪手势活跃状态。触控板手势在有效会话期间可能上报零个物理触点。平台支持详情见[平台能力矩阵](/zh-cn/docs/platforms/#能力支持矩阵)，测试方法见[测试触控板捏合手势](/zh-cn/docs/reference/testing/#test-a-trackpad-pinch)。
+使用 `Started`、`Ended` 与 `Canceled` 跟踪手势活跃状态。触控板手势在有效会话期间可能上报零个物理触点。平台支持详情见[平台能力矩阵](/zh-cn/docs/platforms/#能力支持矩阵)，测试方法见[测试触控板捏合手势](/zh-cn/docs/reference/testing/#测试触控板捏合)。
 
 ## 拖放传递业务数据
 
 在源视图上附加 `DragSource(record_id)`，在目标视图上附加 `DropTarget::Accepts<RecordId>()`。通过 `DropEvents<RecordId>::Dropped` 提交应用状态变更——悬停阶段不代表传输完成。拖拽预览工厂为可选项，应返回展示用视图。
 
-如需在同一应用的多个桌面窗口之间执行强类型鼠标拖放，在源和目标上同时设置 `.Scope(DragDropScope::Application)`（Windows、macOS 与 Linux 支持该传输）。载荷范围保持在应用内部，投放定位使用接收节点的局部坐标。常规拖放默认限定在单窗口内。受控跨窗口停靠示例见 [DockLayout](/zh-cn/docs/components/dock-layout/#dock-across-windows)。
+如需在同一应用的多个桌面窗口之间执行强类型鼠标拖放，在源和目标上同时设置 `.Scope(DragDropScope::Application)`（Windows、macOS 与 Linux 支持该传输）。载荷范围保持在应用内部，投放定位使用接收节点的局部坐标。常规拖放默认限定在单窗口内。受控跨窗口停靠示例见 [DockLayout](/zh-cn/docs/components/dock-layout/#跨窗口停靠)。
 
 若要在**不同应用之间**拖放内容或文件：
 
 - 使用 `DragSource::FromContent(TransferItem)` 或 `.OfferContent(TransferItem)` 将文本、HTML、链接、图片或自定义 MIME 字节拖出到其他应用，并使用 `<huxerui/external_drop.h>` 中的 `ContentDropTarget::Accepts(ContentDropOptions)` 通过 `ContentDropEvents::Dropped` 接收。
-- 使用 `DragSource::FromFiles(vector<File | FileReference | FilePromise>)` 或 `.OfferFiles(...)` 将已有文件/文件夹或按需导出的 `FilePromise` 以系统副本形式拖出，并使用 [`FileDropTarget`](/zh-cn/docs/reference/file/#external-file-drops) 接收文件、目录或混合批次（以只读 `FileReference` 交付）。
+- 使用 `DragSource::FromFiles(vector<File | FileReference | FilePromise>)` 或 `.OfferFiles(...)` 将已有文件/文件夹或按需导出的 `FilePromise` 以系统副本形式拖出，并使用 [`FileDropTarget`](/zh-cn/docs/reference/file/#接收外部拖放) 接收文件、目录或混合批次（以只读 `FileReference` 交付）。
 - `FileDropTarget` 与 `ContentDropTarget` 共享同一条命中路由（最深的可接收节点优先；同一节点上后声明的可接收修饰符优先）。通过 `DragDropResult::dropped_externally` 区分被外部宿主接收与应用内强类型投放，并始终提供等价的粘贴、选择器或导出按钮。
 
 完整演示见 [gestures 示例源码](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/gestures)，阈值、坐标与取消语义见 [Gesture API](/zh-cn/docs/reference/gesture/)。

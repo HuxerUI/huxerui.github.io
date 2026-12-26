@@ -1,0 +1,61 @@
+---
+title: NavigationBar
+description: 用紧凑的底部导航栏切换主要页面
+---
+
+`NavigationBar` 显示一组主要导航目标。应用传入选中索引并处理变更请求。
+
+## 声明导航目标
+
+```cpp fragment
+NavigationBar(
+    {
+      NavigationItem(images::home, "Home"),
+      NavigationItem(images::library, "Library"),
+      NavigationItem(images::settings, "Settings"),
+    },
+    selected
+).OnChanged([selected](std::size_t index) {
+  selected = index;
+})
+```
+
+`NavigationItem` 可只传标签，也可传入 `ImageResource`、`ImageAsset` 或 `VectorAsset` 及标签。`.SelectedIcon(...)` 设置选中时的图标，`.Enabled(false)` 禁用该目标。
+
+## 控制选中项
+
+传入 `std::size_t` 或 `State<std::size_t>`，收到 `NavigationEvents::Changed` 后写回新值。`NavigationBarStyle` 控制高度、图标、标签、选中指示器、交互反馈与动画。
+
+## 主题与语义
+
+组件提供集合和选中项语义。即使主题隐藏未选中的标签，仍需提供有意义的名称。
+
+## API
+
+- `NavigationBar(items, selected_index)` 支持初始化列表或向量，索引可传值或状态
+- `OnChanged(handler)` 接收请求选中的索引
+- `NavigationItem(label)` 及图标加标签的构造形式
+- `NavigationItem::SelectedIcon(...)` 和 `Enabled(bool)`
+- `NavigationBarStyle` 配置主题外观
+
+另见 [NavigationPane](../navigation-pane/) 和 [Tabs](../tabs/)
+
+## 区分页面切换与导航历史
+
+声明于 `<huxerui/navigation.h>`。`NavigationBar` 不会创建 NavigationStack 或调用它的控制器。常驻的顶层页面可以共用一个选中状态并搭配 [IndexedPages](/zh-cn/docs/components/indexed-pages/)，每页各自管理 NavigationStack。切换栏目时可以保留各自的详情页历史。
+
+组件持有各项声明。`NavigationItem(StringVariant)` 只提供标签，`NavigationItem(ImageVariant, StringVariant)` 增加图标。`SelectedIcon(ImageVariant)` 仅替换选中图标。`Enabled(bool)` 默认为 true。图标明确时也要提供有意义的标签。选中项按索引确定，列表重排后请同步调整索引。
+
+## `NavigationBarStyle` 字段
+
+| 字段 | 用途 |
+| --- | --- |
+| `surface`、`label_style` | 导航栏 `SurfaceStyle`（含可选的背景滤镜）和基础标签排版 |
+| `selected_content`、`disabled_content` | 图标与标签在各状态下的颜色 |
+| `height`、`minimum_item_width`、`outer_margin`、`bar_padding`、`item_padding` | 栏高、悬浮外边距和项目尺寸 |
+| `icon_size`、`icon_spacing` | 图标大小和标签间距 |
+| `indicator`、`indicator_size`、`indicator_corner_radius`、`indicator_border`、`indicator_shadow`、`sliding_indicator` | 选中项胶囊形背景的样式与连续滑动动画 |
+| `show_unselected_labels` | 是否显示未选中项的标签 |
+| `indication`、`selection_animation` | 交互反馈与选中转场 |
+
+样式高度只包含导航栏内容。请在合适的外层统一应用一次[安全区域策略](/zh-cn/docs/reference/window/)，避免给每个页面写死底部系统导航栏间距。

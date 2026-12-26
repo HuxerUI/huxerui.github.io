@@ -1,0 +1,131 @@
+---
+title: 流 API
+description: 分块读写和复制字节流，处理操作完成与所有权
+---
+
+接口声明于 `<huxerui/stream.h>` 的 `huxerui` 命名空间。文件、提供方引用、原始资源与 HTTP 正文共用字节流操作，打开方式和保留的访问权限各有不同。
+
+## 结果与错误
+
+`IoResult<T>` 即 `Result<T, IoError>`。先检查 `Succeeded()` 再调用 `Value()` 或 `Error()`，读错分支会抛出 `std::logic_error`。`IoResult<void>` 表示无返回数据的完成结果。成功读取零字节表示流结束（EOF）。取消任务会停止投递结果，不会返回 EOF 或错误。
+
+`IoError` 包含稳定的 `code` 和诊断信息 `message`。`IoErrorCode` 包括 `NotFound`、`PermissionDenied`、`NotDirectory`、`IsDirectory`、`TooLarge`、`InvalidEncoding`、`Unsupported`、`Io`、`AlreadyExists`、`Timeout` 和 `NoSpace`。不同数据源只报告适用的类别。请根据错误码判断，失败前写入的部分可能仍然存在。
+
+## 选择并打开流
+
+| 来源 | 同步打开 | 异步打开 |
+| --- | --- | --- |
+| File | `OpenRead()` 和 `OpenWrite(mode)` 返回 IoResult | `OpenReadAsync()` 和 `OpenWriteAsync(mode)` 返回结果为 IoResult 的任务 |
+| FileReference | 提供方支持时，`OpenRead()` 和 `OpenWrite()` 返回 IoResult | `OpenReadAsync()` 和 `OpenWriteAsync()` 返回结果为 IoResult 的任务 |
+| RawAsset | `OpenRead()` 返回 InputStream | `OpenReadAsync()` 返回结果为 AsyncInputStream 的任务 |
+| HTTP 响应 | 不提供 | `HttpResponse::Body()` 借出已经打开的 `AsyncInputStream` |
+
+RawAsset 打开时通过资源异常报错，后续操作使用 IoResult。文件打开成功后，读取仍可能失败。提供方的流会保留引用的访问权限。流从相应的数据源获取，只能移动。
+
+## InputStream 与 OutputStream
+
+`InputStream::Read(std::span<std::byte>)` 接受非空缓冲区，返回从起始位置算起的有效字节数。少于缓冲区大小时仍可继续读取，只有零表示 EOF。到达末尾后继续读取仍返回零。`CopyTo(OutputStream&, scratch)` 从当前位置复制到 EOF，返回总字节数，不关闭任一端。
+
+`OutputStream::Write(std::span<const std::byte>)` 成功时写入整个范围，也允许写入空数据。`Close()` 完成输出，成功后可重复调用。写入或关闭失败后流不可再用。析构会释放或中止操作，请显式关闭以确认写入成功。调用在当前线程执行，可能阻塞。
+
+## 随机访问流
+
+对 `File` 或支持定位的 `FileReference` 调用 `OpenRandomAccess()`，可按偏移读写。`RandomAccessStream` 只能移动，会保留已打开的资源及其授权。同步操作须串行执行，包括关闭和移交其他线程。平台支持工作线程时，阻塞操作请移出 UI 线程。
+
+| 操作 | 用法 |
+| --- | --- |
+| `ReadAt(offset, buffer)` | 从绝对字节偏移读入非空缓冲区。允许短读，成功读到零字节表示该偏移处已到末尾。读取失败后流仍可用 |
+| `WriteAt(offset, bytes)` | 成功时写入整个范围。在文件末尾之后写入非空数据会扩展文件，间隙读作零。后端失败可能只写入前面一部分，流不可再用 |
+| `Size()` | 返回 `IoResult<std::optional<std::uint64_t>>`。可选值为空表示大小未知，零表示已知文件为空 |
+| `Close()` | 成功后释放资源并可再次调用。关闭失败时不能重试。关闭不会回滚写入，也不保证断电后数据仍然存在 |
+
+偏移超出后端上限时返回 `TooLarge`。访问模式错误、使用已移出值的句柄、继续使用已失效或关闭的流均属于逻辑错误。Android 提供方引用需要可定位的兼容描述符。浏览器选择的文件使用异步流。Web 本地持久化路径禁止以可写模式打开随机访问流，请走异步持久化路径。
+
+```cpp compile="random-access-header"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+IoResult<std::size_t> ReadHeader(const FileReference& reference, std::uint64_t offset,
+                                 std::span<std::byte> buffer) {
+  auto opened = reference.OpenRandomAccess();
+  if (!opened.Succeeded()) {
+    return IoResult<std::size_t>::Failure(opened.Error());
+  }
+  auto& stream = opened.Value();
+  auto read = stream.ReadAt(offset, buffer);
+  auto closed = stream.Close();
+  if (read.Succeeded() && !closed.Succeeded()) {
+    return IoResult<std::size_t>::Failure(closed.Error());
+  }
+  return read;
+}
+```
+
+提供非空缓冲区，按返回的字节数解析有效部分。顺序传输或使用 Web 选择器引用时请用下面的异步流。
+
+## AsyncInputStream 与 AsyncOutputStream
+
+`ReadAsync(maximum_bytes)` 返回产生自有 Bytes 的任务，上限须为正。`WriteAsync(Bytes)` 保留参数到操作结束。`CopyToAsync(destination, maximum_read_size)` 分块传输并返回复制字节数，不会关闭两端。复制成功后请等待写入端的 `CloseAsync()`。
+
+每个流一次只允许一项未完成的操作。方法返回任务时即占用该流，即使尚未等待也一样。未启动的任务必须先销毁。复制会同时占用两端。操作期间保持句柄有效。尺寸无效抛出 `std::invalid_argument`，操作重叠、使用移出后的值或复用失效流会抛出 `std::logic_error`。
+
+取消会请求底层停止，并停止投递完成结果。平台操作可能执行完才释放资源，所有操作均不保证回滚。异步任务按执行上下文恢复，不一定另开工作线程。
+
+## 接入自定义读写器
+
+用 `InputStream::FromReader` 或 `AsyncInputStream::FromReader` 接入应用数据源。同步读取器填充借用的 span 并返回字节数。异步读取器接收停止令牌和最大字节数，返回自有字节数据。两种方式都允许短读，零字节表示 EOF。
+
+`OutputStream::FromWriter` 和 `AsyncOutputStream::FromWriter` 要求回调成功时写入完整数据块。可选的关闭回调完成输出。未关闭就丢弃的流会调用可选的中止回调，该回调不能抛出异常。异步写入器接收停止令牌并取得数据块所有权。操作完成前须保留流，避免对同一流发起重叠操作。
+
+```cpp compile="callback-stream"
+#include <huxerui/huxerui.h>
+
+#include <memory>
+#include <vector>
+
+using namespace huxerui;
+
+OutputStream CollectBytes(std::shared_ptr<std::vector<std::byte>> buffer) {
+  return OutputStream::FromWriter([buffer](std::span<const std::byte> chunk) {
+    buffer->insert(buffer->end(), chunk.begin(), chunk.end());
+    return IoResult<void>::Success();
+  });
+}
+```
+
+## 限制复制文件时的内存用量
+
+```cpp compile="stream-file-copy"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+Task<void> CopyDocument(File source, File destination, State<std::string> status) {
+  auto input = co_await source.OpenReadAsync();
+  if (!input.Succeeded()) {
+    status = input.Error().message;
+    co_return;
+  }
+  auto output = co_await destination.OpenWriteAsync();
+  if (!output.Succeeded()) {
+    status = output.Error().message;
+    co_return;
+  }
+  auto copied = co_await input.Value().CopyToAsync(output.Value(), 64 * 1024);
+  if (!copied.Succeeded()) {
+    status = copied.Error().message;
+    co_return;
+  }
+  auto closed = co_await output.Value().CloseAsync();
+  status = closed.Succeeded() ? "Copy complete" : closed.Error().message;
+}
+```
+
+在所属 TaskScope 中启动。源和目标必须指向不同文件，注意别名。打开目标会截断原文件，且父目录必须存在。要保护用户文档，请先写入应用自己的临时文件。成功关闭只表示目标端已完成约定操作，不提供事务或断电保护。
+
+## 读取后解码
+
+字节块可能在 UTF-8 字符、JSON 标记或记录中间断开。请增量解码，或限制总量后再合并解码。原始资源保留字节，File 的完整 `ReadString` 还会校验 UTF-8。字节数和字符数要分开计算。
+
+各数据源的规则参见[文件](/zh-cn/docs/guides/files/)、[HTTP](/zh-cn/docs/guides/http/) 和 [RawAsset](/zh-cn/docs/reference/resource/#rawasset)。

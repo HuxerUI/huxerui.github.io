@@ -1,0 +1,59 @@
+---
+title: TimePicker
+description: 按分钟选择一天中的时间，显示格式跟随区域设置
+---
+
+`TimePicker` 声明于 `<huxerui/view.h>`，以 `std::chrono::minutes` 表示自午夜起经过的分钟数。有效范围为 00:00 至 23:59，不包含日期和时区。
+
+## 受控示例
+
+```cpp compile="time-picker-controlled"
+#include <huxerui/huxerui.h>
+
+#include <chrono>
+
+using namespace huxerui;
+using namespace std::chrono_literals;
+
+[[huxerui::composable]]
+View MeetingTime() {
+  auto time = UseState(std::chrono::minutes{9h});
+  return TimePicker(time)
+      .Label("Meeting time")
+      .Step(15min)
+      .OnChanged([time](std::chrono::minutes next) { time = next; });
+}
+```
+
+## API 与取值范围
+
+- 构造时传入 `std::chrono::minutes` 或 `State<std::chrono::minutes>`
+- `.Step(minutes)` 必须是能整除 60 的正数，最大为 60。受控分钟值必须与步长对齐。
+- `.DisabledTimes(predicate)` 禁止用户选择不可用时间，已保存的状态不会自动改变
+- `.Label(StringVariant)` 和 `.Validation(ValidationResult)` 分别提供标签与校验反馈
+- `.OnChanged(handler)` 请求更新分钟值
+- `TimePickerStyle` 由主题提供
+
+区域设置决定小时制和文字方向。排程规则、日期与时区转换由应用处理。
+
+选择日期参见 [DatePicker](/zh-cn/docs/components/date-picker/)。
+
+## 选择本地时间
+
+TimePicker 是内嵌式钟面。需要用户确认时，可在 Dialog 或 BottomSheet 中用 `State<std::chrono::minutes>` 保存草稿，提供“应用”和“取消”按钮。`9h + 30min` 始终表示本地时间 09:30，切换为 12 小时制只改变显示方式。
+
+`DisabledTimes` 接收 `std::chrono::minutes`，返回 true 表示不可选。`OnChanged` 按值接收同一类型。步长为零、超过一小时或不能整除一小时时配置无效。越界或未对齐的值不会自动修正。业务反馈通过 `Validation` 提供，与禁选规则独立。
+
+## `TimePickerStyle` 字段
+
+| 字段 | 作用 |
+| --- | --- |
+| `background`、`dial_background`、`border`、`corner_radii`、`padding` | 外层容器与钟面背景 |
+| `foreground`、`disabled_foreground`、`selected_background`、`selected_foreground`、`hand` | 钟面文字、选中项与指针颜色 |
+| `field_background`、`selected_field_background`、`selected_field_foreground`、`field_corner_radii` | 小时与分钟输入区的状态 |
+| `selected_period_background`、`selected_period_foreground`、`period_border`、`period_corner_radii` | 上下午选择区外观 |
+| `header_style`、`period_style`、`dial_style`、`label_style` | 各部分文字排版 |
+| `dial_size`、`header_height`、`field_width`、`separator_width`、`content_spacing` | 主体布局尺寸 |
+| `period_width`、`period_spacing` | 上下午选择区尺寸，24 小时制下省略此区域 |
+| `selection_radius`、`hand_width` | 钟面刻度和指针尺寸 |
+| `label_spacing`、`validation_error`、`validation_text_style`、`validation_spacing` | 标签与校验反馈 |

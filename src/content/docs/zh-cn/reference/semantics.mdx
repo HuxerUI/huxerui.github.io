@@ -1,0 +1,44 @@
+---
+title: 无障碍语义 API
+description: 声明无障碍信息与操作，构建语义树和自定义节点
+sidebar:
+  order: 20
+---
+
+声明于 `<huxerui/semantics.h>`
+
+## 声明无障碍语义
+
+`SemanticNodeId` 的类型为 `std::uint64_t`。
+`SemanticRole` 可取 `Generic`、`Text`、`Heading`、`Image`、`Button`、`Link`、`Checkbox`、`RadioButton`、`Switch`、`Slider`、`ProgressIndicator`、`TextField`、`SearchField`、`Tab`、`TabList`、`Menu`、`MenuItem`、`Dialog`、`Navigation`、`List`、`ListItem`、`Grid`、`GridCell` 和 `ScrollView`。
+
+- `SemanticCheckedState`：`Unchecked`、`Checked` 或 `Mixed`
+- `SemanticLiveRegion`：`None`、`Polite` 或 `Assertive`
+- `SemanticDescendantPolicy`：`Preserve` 或 `Exclude`
+- 相关数据结构有 `SemanticRange`、`SemanticCollection` 和 `SemanticCollectionItem`
+
+`Semantics` 修饰符可设置角色、标签、值、占位文字、提示、状态说明、错误、标识、勾选、选中、展开、忙碌、只读、必填、无效状态、标题级别、范围、文本选区、滚动数据、集合与项目元数据、实时区域、后代处理规则和隐藏标记。
+
+## 操作
+
+`SemanticActionKind` 可取 `Activate`、`Focus`、`SetText`、`SetSelection`、`SetValue`、`Increment`、`Decrement`、`Scroll`、`ShowOnScreen`、`Expand`、`Collapse`、`Dismiss` 和 `Custom`。
+`SemanticActionMask` 将操作类型映射到对应的位。`SemanticAction` 携带操作类型和强类型参数。
+
+## 平台语义帧
+
+`SemanticNode` 提供解析后的节点信息，包括标识、父子关系、可选的平台视图标识、字符串、状态、范围、编辑、滚动、集合信息、启用、聚焦、多行、安全输入、离屏标记、操作掩码、自定义操作和全局边界。`SemanticFrame` 包含版本、根节点 ID 和节点集合。
+
+## `SemanticBuilder`
+
+扩展可通过 `SetOwner`、`AddChild(local_id, local_bounds, semantics)`、`AddAction` 和 `AddCustomAction` 构建语义。运行时将局部扩展节点转换到最终语义帧中。
+
+## 应用与平台适配层的分工
+
+可见内容无法完整表达名称、角色、状态或关系时，通过 `.With(...)` 添加 `Semantics{...}`。
+内置控件已提供常用角色、值、状态和操作。
+只有需要不同无障碍名称时才覆盖可见标签，避免重复播报。
+
+`SemanticBuilder` 供自定义 `NodeExtension` 使用。`SemanticNode` 和 `SemanticFrame` 供平台适配层读取。
+双轴滚动容器用 `SemanticNode::scroll` 描述垂直轴，用 `additional_scroll` 描述水平轴。单轴容器只使用 `scroll`。
+无障碍操作通过 `PerformSemanticAction` 在 UI 线程交回运行时。
+各平台能向辅助技术提供哪些能力取决于后端。共享语义树仍需平台桥接才能生效。

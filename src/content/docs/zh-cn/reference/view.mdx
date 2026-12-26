@@ -1,0 +1,58 @@
+---
+title: View 与组件 API
+description: View 声明、子视图集合、布局和内置组件
+sidebar:
+  order: 8
+---
+
+声明于 `<huxerui/view.h>`
+
+## `View`
+
+View 是采用写时复制的声明值。`OnClick(handler)`、`On<Key>(handler)`、`LayoutValue<Key>(value)`、`With(modifiers...)` 和 `Key(...)` 只能在右值上调用。Key 的重载接受有符号和无符号整数、其他整型、枚举、字符串、字符串视图和 C 字符串。显式转换为布尔值可判断视图是否包含声明。
+
+## 子视图与工厂函数
+
+`Views` 是动态子视图集合，提供 `Reserve`、`Add`、`Size`、`Items` 和只能在右值上调用的 `Take`。
+`ForEach(range, factory)` 及其接收 `State<Range>` 的重载都能构建该集合。
+容器可接收 `View` 和 `Views` 作为子内容。若接口会推迟调用组件工厂，工厂会保留可复制的参数。
+
+## 自定义布局
+
+`Layout<Derived>` 用子视图和静态方法 `Measure` 构建自定义布局节点。`VirtualLayout<Derived>` 可通过 `(range, factory)` 或 `(item_count, factory)` 创建按需加载的布局。框架持有经过类型擦除的数据源和布局描述。
+
+## 内容与操作
+
+- [`Text`](../../components/text/)、`TextRole`
+- [`Image`](../../components/image/)、[`Canvas`](../../components/canvas/)
+- [`Button`](../../components/button/)、[`IconButton`](../../components/icon-button/)、[`Chip`](../../components/chip/)
+- [`Divider`](../../components/divider/)、[`Spacer`](../../components/spacer/)
+
+内置的[SplitLayout](/zh-cn/docs/components/split-layout/)和[DockLayout](/zh-cn/docs/components/dock-layout/)都是在 view.h 中声明的受控容器。SplitChange 描述建议采用的 Frame 或 Grow 值，DockTree、DockItem 和 DockPlacement 共同描述工作区结构。
+
+## 输入与选择
+
+- [`TextField`](../../components/text-field/)、`TextFieldVariant`、`TextFieldLineLimits`
+- [`Checkbox`](../../components/checkbox/)、[`RadioButton`](../../components/radio-button/)、[`Switch`](../../components/switch/)
+- [`Slider`](../../components/slider/)、[`RangeSlider`](../../components/range-slider/)、[`SpinBox`](../../components/spin-box/) (`SpinBoxButtonPlacement`), [`SegmentedButton`](../../components/segmented-button/)、`SegmentedButtonItem`
+- [`Tabs`](../../components/tabs/)、`TabItem`、[`Breadcrumb`](../../components/breadcrumb/)、`BreadcrumbItem`
+- [`SelectionArea`](../../components/selection-area/)
+
+## 进度与布局
+
+- [`ProgressCircle`](../../components/progress-circle/) 和 [`ProgressBar`](../../components/progress-bar/)
+- [`Column`](../../components/column/)、[`Row`](../../components/row/)、[`Flow`](../../components/flow/)、[`Stack`](../../components/stack/)
+- [`ScrollView`](../../components/scroll-view/)、[`VirtualList`](../../components/virtual-list/)、[`VirtualGrid`](../../components/virtual-grid/)
+- [`Scope`](../../components/scope/)
+
+各组件页面介绍了构造方式、受控值、事件、链式方法、主题样式和无障碍语义，并附有示例。
+
+## 值与所有权
+
+`View` 是采用写时复制的临时声明。
+运行时管理挂载节点的身份、扩展实例、焦点、滚动、文本会话和动画。需要保留的可变界面状态应单独存储，避免保留 `View` 来修改界面。
+限定右值的方法会返回配置后的值，既方便链式声明组件，也能避免意外修改共享的左值。
+
+在构造函数中传入组件的必需参数。
+文本、选区、勾选状态、选中索引、进度和声明式可见性都由应用控制。将当前值传给组件，再根据强类型事件中的建议值更新状态。
+同级有状态子项会动态增删或重排时，为每项指定稳定的 `.Key(...)`。

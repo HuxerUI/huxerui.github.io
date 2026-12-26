@@ -1,0 +1,53 @@
+---
+title: IconButton
+description: 用位图或矢量图标触发操作，并提供必填的无障碍标签
+sidebar:
+  order: 21
+---
+
+`IconButton` 只显示操作图标。
+请提供语义标签，让屏幕阅读器能读出按钮的用途。
+
+## 指定图标与操作名称
+
+```cpp fragment
+IconButton(app::images::search, "Search")
+    .OnClick(OpenSearch)
+    .With(Tooltip("Search"))
+```
+
+图标可使用 `ImageResource`、`ImageAsset` 或 `VectorAsset`。
+资源和矢量图标可以跟随资源配置和主题变化，无需编写平台代码。
+
+## 交互与主题
+
+指针、Enter 键和空格键都能激活按钮。
+`Enabled(false)` 禁止激活并应用禁用图标样式。
+
+`IconButtonStyle` 通过 `normal` 和 `disabled` 两个 `SurfaceStyle` 值控制图标着色、圆角等外观，还可设置图标尺寸、最小交互区域、状态层尺寸和交互反馈。
+必填的 `StringVariant` 标签用作按钮的无障碍名称。需要在指针悬停时显示文字说明，可加上 `Tooltip`。
+
+## API
+
+- 构造函数为 `IconButton(ImageResource|ImageAsset|VectorAsset, StringVariant semantic_label)`
+- 事件为 `.OnClick(function)`
+- 常用修饰符为 `Enabled`、`Tooltip`、`Frame`、`Semantics`
+- 主题样式为 `IconButtonStyle`
+
+需要同时显示文字时请用 [`Button`](/zh-cn/docs/components/button/)。
+
+## 尺寸、状态层与图标所有权
+
+构造函数 `IconButton(ImageVariant icon, StringVariant semantic_label)` 声明于 `<huxerui/view.h>` 的 `huxerui` 命名空间。组件声明保留图像值，直接传入资源即可跟随当前配置解析。语义标签也可使用字符串资源。`OnClick` 接收 `void()`。
+
+| `IconButtonStyle` 字段 | 作用 |
+| --- | --- |
+| `normal`、`disabled` | 常态和禁用时的 `SurfaceStyle`，包括图标着色 `foreground`、填充、边框和 `corner_radii` |
+| `icon_size` | 图标显示尺寸 |
+| `minimum_interactive_size` | 最小命中区域，可独立于图标尺寸设置 |
+| `state_layer_size` | 悬停和按下时显示反馈的区域 |
+| `indication` | 可选的交互反馈样式 |
+
+Material 的交互区域为 48 DIP，图标和状态层略小。过小的 `Frame` 会压缩命中区域。若只想缩小图标，请在[主题](/zh-cn/docs/reference/theme/#单独修改某种组件的样式)中修改 `icon_size`。
+
+切换类操作可由应用保存选中状态，据此选择图标和语义标签，也可使用可选的 Chip。即使有工具提示，构造时也要提供无障碍标签。

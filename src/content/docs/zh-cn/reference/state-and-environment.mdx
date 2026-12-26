@@ -1,0 +1,104 @@
+---
+title: 状态与环境 API
+description: 可观察的组件状态与按类型继承的环境值
+sidebar:
+  order: 3
+---
+
+声明于 `<huxerui/state.h>` 和 `<huxerui/environment.h>`
+
+## `State<T>`
+
+可复制的状态句柄，各副本观察同一个值。
+隐式转换为 `const T&`、使用 `operator->` 或调用 `Get()` 均会读取当前值，并让当前作用域订阅变化。
+应用代码优先用隐式转换和成员访问。需要显式引用或消除重载歧义时可以使用带类型的局部变量或 `Get()`。
+
+直接赋值即可发布新值。
+底层类型支持时可用复合运算符 `+=`、`-=`、`*=`、`/=`、`%=`、`&=`、`|=`、`^=`、`<<=` 和 `>>=`。
+也支持前置与后置自增、自减。
+`Update(function)` 就地修改值。`IsValid()` 判断句柄是否持有状态单元。若类型可比较相等性，用相等的值替换时可跳过通知。
+
+## `StateList<T>`
+
+用于动态集合的可观察状态，操作类似向量。通过 `Size`、`Empty`、`At`、`operator[]` 和常量迭代器读取。`PushBack`、`Insert`、`Set`、`Erase`、`Move`、`PopBack` 和 `Clear` 修改集合并保留状态单元的身份。没有独立的 Snapshot 或逐项 Update 方法。
+
+## 应用级状态
+
+需要跨窗口共享时，在 application_hooks 或后续应用逻辑中为模型构造 `State<T>(initial)`。副本共享同一状态单元。直接构造会创建新单元，UseState 则根据组合身份复用已有单元。
+
+读写必须在原应用存活期间由其应用线程执行。保留模型不会延长运行时寿命，已停止的单元也不会绑定到新应用。把普通输入快照交给 RunWorker，等待结束后在应用线程更新状态。见[共享模型](/zh-cn/docs/guides/application-and-windows/)。
+
+## 创建状态
+
+- `UseState(initial, source_location)` 在当前作用域创建 `State<decay_t<T>>`。
+- `UseStateList<T>()` 及接受范围或初始化列表的重载创建 `StateList<T>`。
+- 状态身份由作用域、源码位置和在该位置出现的次序共同确定。
+
+## `Environment`
+
+环境按类型逐层继承。`Set(value)` 根据 C++ 类型安装 `EnvironmentValue`，并返回环境以便链式调用。环境值须可复制、可比较相等性并提供 `static Default()`。`ProvideEnvironment` 建立父级查找关系。
+
+## `UseEnvironment<T>` 和 `ProvideEnvironment`
+
+`UseEnvironment<T>()` 在组合期间读取最近的匹配值。`ProvideEnvironment(environment, content)` 或 `ProvideEnvironment(value, content)` 为子树提供独立的环境。
+
+## 系统外观
+
+ThemeBrightness 可为 Light 或 Dark。UseSystemThemeBrightness 在组合时读取并观察当前窗口的系统明暗偏好，不占用顺序分配的状态槽。局部主题不会改写系统偏好，ThemeSpec::brightness 单独描述所选主题。
+
+## 视口环境
+
+- `ViewportClass`：`Compact`、`Medium`、`Expanded`
+- `ViewportBreakpoints` 指定中等和宽视口的宽度阈值。
+- 视口宽度等级由运行时管理。应用用 `UseViewportClass()` 读取等级，需要精确尺寸时用 `WindowMetrics`。
+- `UseViewportClass()` 读取运行时提供的当前宽度等级。
+
+窗口宽度跨越配置的断点时，运行时更新已订阅的响应式作用域。
+
+## 受控状态示例
+
+```cpp compile="controlled-state"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View CounterSettings() {
+  auto count = UseState(0);
+  auto enabled = UseState(true);
+
+  return Column {
+    Text::Format("Count: {}", count),
+    Button("Increment").OnClick([count] {
+      count += 1;
+    }).With(Enabled(enabled)),
+    Checkbox("Enable counter", enabled).OnChanged([enabled](bool next) {
+      enabled = next;
+    }),
+  }.With(Spacing(12.0F));
+}
+```
+
+将 `State` 按值传给控件和事件处理函数，在事件中写回接受的新值。
+
+## 读取值与复制句柄
+
+`auto copy = state` 复制句柄，`const T value = state` 复制当前值。`const T& value = state` 借用当前值，更新后不能继续保留。`operator->` 返回常量指针，不能用 `state->push_back(...)` 修改向量，请用 `state.Update([](T& value) { ...; })`。
+
+赋一个 T 值会发布新值，赋另一个 State 句柄则可能让局部句柄改为指向另一个状态单元。比较类或枚举时可先写 `const T current = state`，让编译器按实际类型选择重载。State 只提供部分运算符。
+
+每次执行函数时，C++ 都会计算传给 UseState 的初值表达式，只有首次创建状态槽时才会存入该值。避免在初值表达式中执行 I/O 或高开销构造。变量名不影响状态身份。
+
+## 集合修改与键
+
+`Insert(index, value)` 允许在末尾插入。索引读取、Set、Erase 和 Move 均要求索引已存在。`Move(from, to)` 将元素移动到最终目标索引，不会同步重映射选中项。空列表调用 PopBack 会抛出 `std::out_of_range`。修改向量可能使借用的迭代器和引用失效。
+
+动态列表请用稳定的业务键。框架用键匹配同级视图。若只按位置匹配，在开头插入一行时，原有局部状态可能落到错误的项目上。复杂的单项修改可先复制元素，修改后再调用 Set。整批变换更适合用保存向量的 State 配合 Update。
+
+State 用于界面订阅。工作线程处理自有输入，返回后在 UI 线程发布结果，外部回调通过 TaskScope::Post 进入。`IsValid()` 只表示句柄非空，组件是否可见、异步结果是否最新需要另行判断。
+
+## 查找环境值与获取服务
+
+ProvideEnvironment 为子树提供按类型查找的环境。同一类型优先取最近的值，其他类型继续向上查找。`static Default()` 提供环境值的默认值，Theme 统一设置一组相关的视觉属性。组件必需的输入仍应通过构造函数传入。
+
+UseService 获取根级显式安装的服务，缺失时会报错。UseEnvironment 读取可继承、可复制的配置。修改普通共享对象的内部数据不会自动产生状态通知。

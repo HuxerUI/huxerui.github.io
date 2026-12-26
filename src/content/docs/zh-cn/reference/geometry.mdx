@@ -1,0 +1,49 @@
+---
+title: 颜色与几何 API
+description: 颜色、点、尺寸、矩形、变换、边距、圆角和约束
+sidebar:
+  order: 2
+---
+
+声明于 `<huxerui/color.h>` 和 `<huxerui/geometry.h>`
+
+## `Color`
+
+`red`、`green`、`blue` 和 `alpha` 是公开的浮点分量。`Rgb(int, int, int, float alpha = 1)` 转换 8 位 RGB，`Transparent()`、`Black()` 和 `White()` 提供常用颜色。相等比较逐分量进行。
+
+## `Axis`
+
+`Horizontal` 或 `Vertical`
+
+## `Point` 和 `Size`
+
+`Point{x, y}` 和 `Size{width, height}` 使用逻辑坐标，支持相等比较。
+
+## `Rect`
+
+公开字段为 `x`、`y`、`width` 和 `height`。用 `Contains`、`IsEmpty`、`Intersects` 和 `Intersection` 查询包含关系、空矩形、相交与交集。相等比较逐字段进行。
+
+## `CornerRadii`
+
+公开字段为 `top_left`、`top_right`、`bottom_right` 和 `bottom_left`。可统一设置或分别指定四角。`Top(value)` 只设置顶部圆角，`IsUniform()` 判断四个值是否相同。
+
+## `Transform2D`
+
+仿射矩阵的字段为 `m11`、`m12`、`m21`、`m22`、`translate_x` 和 `translate_y`。`IsIdentity` 判断是否为单位变换，`Apply` 变换点，`Inverse` 尝试求逆。
+
+## `EdgeInsets`
+
+公开字段为 `top`、`right`、`bottom` 和 `left`。用 `All` 或 `Symmetric(horizontal, vertical)` 构造常用边距，`Horizontal()` 和 `Vertical()` 分别求水平与垂直方向的边距总和。
+
+## `Constraints`
+
+公开宽高的最小值与最大值。相关方法包括 `Constrain`、`ConstrainWidth`、`ConstrainHeight`、`HasBoundedWidth`、`HasBoundedHeight`、`Loose`、`LooseWidth`、`LooseHeight`、`TightWidth`、`TightHeight` 和 `Deflate`。
+
+## 单位与有效性
+
+共享几何数据使用逻辑单位。平台适配层负责转换设备像素、屏幕坐标和 DPI。
+负值或上下界颠倒时不会自动修正。会限制数值或返回空交集的操作在各自的构造函数和方法中说明。
+矩阵不可逆时，`Transform2D::Inverse()` 返回空的可选值。
+
+`EdgeInsets` 表示解析后的几何边距，`Padding` 用于声明视图内边距。
+四角半径可能不同时用 `CornerRadii`。统一设置圆角时可用简写修饰符 `CornerRadius(float)`。

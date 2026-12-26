@@ -1,0 +1,41 @@
+---
+title: WindowTitleBar
+description: 在桌面窗口的标准控制按钮旁放置自定义标题栏内容
+---
+
+`WindowTitleBar` 用于以 `WindowChromeMode::Custom` 创建的窗口，自动提供拖动区域并让子视图垂直居中。
+
+## 自定义标题栏
+
+```cpp fragment
+WindowTitleBar {
+  Text("Studio"),
+  Spacer(),
+  Button("Run"),
+  Button("Account"),
+}.With(Spacing(8.0F), Padding(EdgeInsets::Symmetric(12.0F, 0.0F)))
+```
+
+可交互的后代仍按普通客户区控件处理，不会拖动窗口。布局根据 `WindowTitleBarMetrics` 为平台或框架提供的窗口按钮预留空间。自定义按钮可通过 `UseWindow()` 最小化、最大化、还原、切换最大化或关闭窗口。
+
+Windows 和 Linux 可在 `WindowTitleBar` 内放置 [MenuBar](../menu-bar/)。macOS 的 `MenuBar` 将菜单交给系统菜单栏并返回空 `View`。跨平台代码请把 `Theme` 和布局修饰符应用到 `WindowTitleBar` 上。
+
+## 保留桌面窗口行为
+
+窗口默认使用系统标题栏。请先在 `WindowOptions` 中启用自定义模式。为窗口操作提供无障碍标签，并留出方便拖动的区域。
+
+## API
+
+- `WindowTitleBar(std::vector<View>)` 和接受可变数量子视图的构造函数
+- 支持通用布局修饰符
+- `UseWindow() -> WindowHandle` 提供 `Minimize`、`Maximize`、`Restore`、`ToggleMaximize` 和 `Close`
+
+参见[窗口与系统界面](../../guides/window-and-system-ui/)
+
+## 同时配置窗口和标题栏
+
+创建 Application 时设置 `AppOptions::window.chrome_mode = WindowChromeMode::Custom`。`WindowOptions::title_bar_height` 指定窗口按钮的逻辑高度，须为有限正数。仅增加布局高度不会更新平台按钮的尺寸。
+
+`WindowTitleBarMetrics` 提供当前帧的 `height`、物理左侧的 `left_inset`、物理右侧的 `right_inset` 和 `maximized`。交给 WindowTitleBar 预留两侧空间即可，避免额外在右侧留出三个按钮的宽度。不同平台保留各自的窗口控件，例如 Apple 平台后端提供的红黄绿按钮。
+
+窗口命令发出请求后，几何信息可能稍后才更新，是否获得焦点由操作系统决定。`Close()` 经过正常关闭流程，`Hide()` 隐藏窗口，`Minimize()` 最小化窗口。定制时请保留拖动区域和无障碍名称。未提供自定义标题栏信息的移动端不会因此获得桌面窗口行为。

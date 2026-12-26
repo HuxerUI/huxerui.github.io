@@ -1,19 +1,19 @@
 ---
 title: 测试与交付
-description: 验证 HuxerUI 应用逻辑与界面、诊断平台环境、采集性能跟踪并打包可分发产物。
+description: 验证 HuxerUI 应用逻辑与界面、诊断平台环境、采集性能跟踪并打包可分发产物
 ---
 
 HuxerUI 将应用单测、平台诊断、编译检查与打包分发分开处理，各层只验证各自负责的契约。
 
 ## 测试应用逻辑
 
-尽量让状态归约器、解析器、路由编解码、表单校验与业务服务独立于原生窗口，直接用项目常用的 C++ 测试框架测试即可。对于 UI 行为，应验证受控输出而非内部实现细节：
+状态更新、解析、路由编解码、表单校验和业务服务都可以脱离窗口，用项目已有的 C++ 测试框架验证。测试界面时，重点检查组件发出的事件和应用写回的值。
 
-- 传入权威状态值，验证组件发出的期望变更事件。
-- 同时覆盖禁用态与取消路径，不只测成功路径。
-- 在动态增删或重排有状态兄弟项的测试中使用稳定 Key。
-- 动画测试通过虚拟时钟推进，不要 `sleep`。
-- 对无障碍关键控件校验语义角色、标签、值与动作。
+- 传入权威状态值，验证组件发出的期望变更事件
+- 同时覆盖禁用态与取消路径，不只测成功路径
+- 在动态增删或重排有状态兄弟项的测试中使用稳定 Key
+- 动画测试通过虚拟时钟推进，不要 `sleep`
+- 对无障碍关键控件校验语义角色、标签、值与动作
 
 原生文本输入、无障碍桥接、剪贴板、窗口与图形后端仍需在真实宿主平台上执行集成测试。
 
@@ -69,7 +69,7 @@ add_test(NAME editor_test COMMAND editor_test)
 
 ## 测试动画、语义与响应式状态
 
-高层输入与编辑辅助方法会自动推进帧；原始输入或直接配置变更后需要显式 `Pump`。动画测试请推进虚拟时间而非睡眠：
+输入和编辑辅助方法会自动推进帧。发送原始事件或修改配置后，需显式调用 `Pump`。测试动画时可以直接推进虚拟时间，无需等待真实时间流逝。
 
 ```cpp fragment
 const auto before = ui.CaptureSnapshot();
@@ -78,7 +78,7 @@ const auto during = ui.CaptureSnapshot();
 ui.PumpUntil([&] { return ui.Find(UiSelector::Text("Done")).Exists(); });
 ```
 
-通过 `FindSemantics` 与 `UiSemanticSelector` 独立校验无障碍标签、角色、状态与动作。快照比对的是共享结构与绘制意图，而非原生像素。详见 [UI 测试 API](/zh-cn/docs/reference/testing/)。
+通过 `FindSemantics` 与 `UiSemanticSelector` 独立校验无障碍标签、角色、状态与动作。快照可用来比较界面结构和绘制指令。要检查实际渲染的像素，还需要在目标平台上验证。详见 [UI 测试 API](/zh-cn/docs/reference/testing/)。
 
 ## 验证生命周期与结构变化
 
@@ -122,14 +122,26 @@ row.Tap();
 ui.PumpAndSettle({.timeout = std::chrono::seconds(1)});
 ```
 
-## 构建前诊断与构建配置
+## 构建前诊断
 
-在 CI 或新开发机上先运行无副作用的 `huxerui doctor windows,web`；仅在允许安装工具的初始化任务中运行 `huxerui setup`。调试使用 `--config debug`，性能验证与分发打包使用 `--config release`：
+在 CI 或新开发机上，先检查所需工具是否齐全。以下命令只做检查，不会更改环境。
+
+```bash
+huxerui doctor windows,web
+```
+
+只有在允许安装工具的环境初始化任务中才运行 `huxerui setup <platforms>`。在 CI 中固定 HuxerUI SDK 和各平台 SDK 的版本，以便复现构建结果。
+
+## 选择构建配置
+
+调试时使用 Debug 配置，性能测试和打包时使用 Release 配置。
 
 ```bash
 huxerui build windows --config debug
 huxerui build windows --config release
 ```
+
+Release 构建完成后，从打包输出目录启动应用，检查运行库和资源包是否齐全。安装包、商店归档和签名也需要各自验证。
 
 ## 运行期性能分析
 
@@ -141,37 +153,79 @@ huxerui build windows --config release
 huxerui run windows --config release --sdk ../HuxerUI --profile
 ```
 
-如 Release 构建隐藏了 DEBUG 面板，请开启 `AppOptions::show_debug_overlay`。在面板中点击 **Start recording**、复现交互，随后点击 **Stop recording** 与 **Export trace** 并在 Perfetto 中打开。源码 CMake 构建可直接开启 `HUXERUI_ENABLE_PROFILING=ON`。
+如 Release 构建隐藏了 DEBUG 面板，请开启 `AppOptions::show_debug_overlay`。在面板中点击 **Start recording**、复现交互，随后点击 **Stop recording** 与 **Export trace** 并在 Perfetto 中打开。通过 CMake 从源码构建时可设置 `HUXERUI_ENABLE_PROFILING=ON`。已有 Android 或 iOS 工程需要参照当前模板传递这个选项。
 
 ## 各平台打包与交付
 
-先检查目标平台的[签名要求](/zh-cn/docs/tooling/cli/#打包分发产物)，再使用 `huxerui package <platform-list>` 在 `dist/<platform>` 生成分发产物。验证产物后再单独发布。
+先检查目标平台的[签名要求](/zh-cn/docs/tooling/cli/#打包分发产物)，再使用 `huxerui package <platform-list>` 在 `dist/<platform>` 生成分发产物。例如 `huxerui package windows,web` 会分别打包 Windows 和 Web 应用。每次成功打包都会替换对应的输出目录，请验证产物后再发布。
 
 | 平台 | 分发检查事项 |
 | --- | --- |
-| Windows | Burn 安装包（默认）、便携 ZIP（`-f zip`）或独立 `/MT` EXE（`-f exe`），配合代码签名与纯净机器启动验证。 |
-| macOS | 无头定制样式 DMG（默认）、独立 `.app`（`-f app`）或公证用 ZIP（`-f zip`），配合 Developer ID 签名与公证（Notarization）。 |
-| iOS | 打包前用 `huxerui signing ios` 检查签名凭据。发布到 App Store 时，使用 `huxerui package ios -f app-store` 导出已签名的 IPA，再单独上传。 |
-| Android | 正式发布签名与 Google Play 兼容的 AAB / APK 流程。 |
-| Linux | AppImage、DEB 或 RPM，并在目标发行版验证安装与启动。 |
-| Web | 配合正确的 MIME 类型、缓存与跨域策略部署静态站点。 |
+| Windows | Burn 安装包（默认）、便携 ZIP（`-f zip`）或独立 `/MT` EXE（`-f exe`），配合代码签名与纯净机器启动验证 |
+| macOS | 无头定制样式 DMG（默认）、独立 `.app`（`-f app`）或公证用 ZIP（`-f zip`），配合 Developer ID 签名与公证（Notarization） |
+| iOS | 打包前用 `huxerui signing ios` 检查签名凭据。发布到 App Store 时，使用 `huxerui package ios -f app-store` 导出已签名的 IPA，再单独上传 |
+| Android | 正式发布签名与 Google Play 兼容的 AAB / APK 流程 |
+| Linux | AppImage、DEB 或 RPM，并在目标发行版验证安装与启动 |
+| Web | 配合正确的 MIME 类型、缓存与跨域策略部署静态站点 |
 
 ## 发布检查清单
 
-- 运行专项测试与项目共享测试套件。
-- 在所有可用受支持主机上构建受影响的平台目标。
-- 校验资源编译结果与多语言回退字符串。
-- 覆盖冷启动激活、热激活、前后台切换与路由恢复。
-- 在真实设备上验证键盘、指针、触摸、文本输入法、选区与无障碍功能。
-- 在 `PATH` 中移除开发 SDK 的环境下运行打包产物，排查隐式运行时依赖。
-- 记录发布所用 HuxerUI SDK 及外部工具链版本；未在本地或 CI 执行验证的平台应明确标注为未验证。
+- 运行专项测试与项目共享测试套件
+- 在所有可用受支持主机上构建受影响的平台目标
+- 校验资源编译结果与多语言回退字符串
+- 覆盖冷启动激活、热激活、前后台切换与路由恢复
+- 在真实设备上验证键盘、指针、触摸、文本输入法、选区与无障碍功能
+- 在 `PATH` 中移除开发 SDK 的环境下运行打包产物，排查隐式运行时依赖
+- 记录发布所用 HuxerUI SDK 及外部工具链版本；未在本地或 CI 执行验证的平台应明确标注为未验证
+
+## 更新官网文档对应的框架版本
+
+官网通过 `huxerui-source.json` 指定框架的提交和在线示例清单。API 校验、源码链接、文档示例和 WebAssembly 构建都使用这次提交。
+
+先把框架仓库切到待审核的版本，在官网仓库中运行以下命令。此时无需修改官网配置。
+
+```bash
+npm run audit:revision -- /path/to/HuxerUI
+```
+
+报告会列出新增或删除的公开头文件、成员与签名的变化、缺失或改动过的示例，以及需复核的参考页。`scripts/api-review.json` 记录每个已审核头文件的内容哈希。即使文件名没变，新增成员也会触发复核。是否影响现有调用方式，还要检查具体声明和示例。
+
+核对公开接口并更新文档和 `scripts/api-coverage.mjs` 后，将官网配置指向新提交。同步中英文页面后，再记录审核结果并运行检查。
+
+```bash
+npm run audit:revision -- /path/to/HuxerUI --record-header-review
+npm run check:i18n -- --record
+npm run check
+npm run build
+npm run check:links
+```
+
+记录审核结果时，框架仓库的提交必须与官网配置一致，接口签名和示例清单也必须有效。该操作只记录审核结果。仍需编译示例，确认重载、枚举和调用方式都可用。
+
+模块示例的代码围栏同时标有编译 ID 和 `module`。CI 提取这些模块单元和入口文件后，用 MSVC 验证当前版本的框架模块与 `import std;`。这项检查通过后才能部署。C++20 头文件示例和 Web 示例分别验证。
+
+官网只维护当前版本。升级时直接更新现有文档及对应的校验规则。
 
 ## 常见问题
 
-- **找不到 `HUXERUI_HOME`**：设置 `HUXERUI_HOME` 指向解压后的 SDK 根目录或将 `bin/` 加入 `PATH`，重新运行 `huxerui doctor`。
-- **作用域未经过代码变换**：确保 `[[huxerui::composable]]` 定义在 `.cpp`/`.cc`/`.cxx` 文件中，且 `huxerui_enable_codegen` 在目标添加完源码后调用。
-- **资源编译通过但运行期加载不到**：使用 `huxerui_add_app`、`huxerui_add_library` 或 `huxerui_add_resources` 统一管理生成头文件与二进制包，切勿只复制头文件。
-- **设备命令存在歧义**：运行 `huxerui devices <platform>` 后通过 `--device <id>` 明确指定。
+### 找不到 HUXERUI_HOME
+
+设置 `HUXERUI_HOME` 指向解压后的 SDK 根目录或将 `bin/` 加入 `PATH`，重新运行 `huxerui doctor`。
+### 作用域代码没有生成
+
+确保 `[[huxerui::composable]]` 定义在 `.cpp`/`.cc`/`.cxx` 文件中，且 `huxerui_enable_codegen` 在目标添加完源码后调用。
+通过 HuxerUI 的 CMake 辅助函数创建的应用和库已自动启用代码生成。
+
+### 资源编译成功，运行时却无法加载
+
+使用 `huxerui_add_app`、`huxerui_add_library` 或 `huxerui_add_resources` 统一管理生成头文件与二进制包，切勿只复制头文件。
+### 远程依赖的内容发生意外变化
+
+使用 `huxerui_use_library` 接入远程 URL 时，需要填写完整的提交 SHA。升级依赖前，请像审核应用源码一样检查对应的改动。
+
+### 命令无法确定目标设备
+
+只有一台设备就绪时，CLI 会自动选中它。若多台设备同时就绪，运行 `huxerui devices <platform>` 后通过 `--device <id>` 明确指定。
 
 ## 相关文档
 

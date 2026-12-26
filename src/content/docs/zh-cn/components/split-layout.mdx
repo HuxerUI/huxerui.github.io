@@ -1,0 +1,66 @@
+---
+title: SplitLayout
+description: 拖动分隔线调整面板大小，各面板的约束与尺寸由应用管理
+---
+
+SplitLayout 沿同一轴排列至少两个面板，并插入可交互的分隔线。面板尺寸来自子视图的 Frame 和 Grow。调整时组件给出新的尺寸建议，应用决定是否采用。
+
+## 控制面板尺寸
+
+```cpp compile="controlled-split-layout"
+#include <huxerui/huxerui.h>
+#include <vector>
+
+using namespace huxerui;
+
+struct PaneSizing {
+  Frame frame;
+  Grow grow{0.0F};
+  bool operator==(const PaneSizing&) const = default;
+};
+
+[[huxerui::composable]]
+View ResizableInspector() {
+  auto sizes = UseState(std::vector<PaneSizing>{
+      {Frame{.width = 180.0F, .min_width = 120.0F}, Grow{0.0F}},
+      {Frame{.min_width = 160.0F}, Grow{1.0F}},
+  });
+  const std::vector<PaneSizing>& panes = sizes;
+  return SplitLayout {
+    Text("Inspector").With(panes[0].frame, panes[0].grow).Key("inspector"),
+    Text("Document").With(panes[1].frame, panes[1].grow).Key("document"),
+  }.Orientation(Axis::Horizontal)
+      .OnChanged([sizes](const std::vector<SplitChange>& changes) {
+        sizes.Update([&](std::vector<PaneSizing>& next) {
+          for (const auto& change : changes) {
+            next.at(change.index) = {change.frame, change.grow};
+          }
+        });
+      })
+      .With(Frame{.height = 320.0F});
+}
+```
+
+请同时写回 Frame 和 Grow。一次调整可能协调多个面板，或把弹性尺寸改为固定的期望尺寸。忽略事件时仍使用原有声明，单独保存像素差值无法反映这些变化。
+
+## 构造与事件
+
+声明于 `<huxerui/view.h>`。可传入向量、初始化列表或花括号内的子视图。`Orientation` 默认为 `Axis::Horizontal`，设为 `Axis::Vertical` 后沿垂直方向排列和调整。分隔线继承当前主题的 `DividerStyle`。调用 `.ShowSeparators(false)` 可隐藏线条并释放其占用的空间，仍支持指针、键盘和无障碍调节。
+
+OnChanged 通过 SplitEvents::Changed 接收 `const std::vector<SplitChange>&`。每个 SplitChange 包含 index、frame 和 grow。索引按回调时展开后的非空子视图顺序计算，不含分隔线。动态面板请用稳定的视图键标识，不要持久保存索引。
+
+用代码设置尺寸或调整窗口大小不会触发用户变更事件。空视图会被忽略，少于两个面板时不显示分隔线。
+
+## 约束与交互
+
+父级应在排列轴上分配足够的空间。Frame 的最小和最大值限制可调范围，Grow 分配可用空间。变更建议也保留交叉轴的 Frame 字段。
+
+内置分隔线支持指针、键盘和无障碍操作。若用仅支持拖动的 Canvas 替换，会丢失其他操作方式。请同时测试窄窗口、键盘调节和指针拖动。
+
+应用可根据 UseViewportClass 选择 Orientation。SplitLayout 不会自动把文档旁的检查器改成抽屉。
+
+## 选择布局
+
+固定排列用 Row 或 Column，自适应侧栏用 DrawerLayout，需要跨标签组移动面板时用 [DockLayout](/zh-cn/docs/components/dock-layout/)。
+
+参见[布局约束](/zh-cn/docs/layout/)和[UI Gallery 中可调整大小的资料库面板](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/ui_gallery/library.cpp)

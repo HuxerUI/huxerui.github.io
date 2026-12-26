@@ -1,0 +1,49 @@
+---
+title: Row
+description: 水平排列子视图，按比例分配宽度并沿交叉轴对齐
+sidebar:
+  order: 41
+---
+
+`Row` 用花括号声明子视图，主轴为水平方向。
+
+## 水平排列
+
+```cpp fragment
+Row {
+  Image(app::images::avatar).With(Frame{.width = 40.0F, .height = 40.0F}),
+  Column {
+    Text(user_name, TextRole::Title),
+    Text(status, TextRole::Label),
+  }.With(Grow(), Spacing(2.0F)),
+  IconButton(app::images::more, "More actions"),
+}.With(
+    Spacing(12.0F),
+    CrossAlign(CrossAxisAlignment::Center)
+)
+```
+
+`Spacing` 设置水平间距。
+`MainAlign` 分配剩余宽度，`CrossAlign` 控制垂直方向的定位或拉伸。
+`Grow(factor)` 让子视图按比例分配剩余宽度。
+
+## 弹性布局与换行
+
+仅需弹性留白时使用 `Spacer()`。
+内容放不下且希望换行时用 `Flow`。
+
+## API
+
+- 构造方式为 `Row { children... }`，也可显式传入子视图向量
+- 布局修饰符为 `Spacing`、`MainAlign`、`CrossAlign`、`Padding`、`Frame`
+- 子视图元数据为 `Grow`
+
+约束、对齐、弹性子视图以及 `Row`、`Flow` 与滚动布局的选用参见[布局基础](/zh-cn/docs/layout/)。
+
+## 宽度分配
+
+Row 位于 `huxerui` 命名空间，声明于 `<huxerui/view.h>`，接受子视图向量或花括号中的 View、Views。它没有主题样式或变更事件。`MainAxisAlignment` 支持 Start、Center、End、SpaceBetween、SpaceAround 和 SpaceEvenly，`CrossAxisAlignment` 支持 Start、Center、End 和 Stretch。
+
+Grow 应用在 Row 的直接子视图上。示例把它设在包含文字的整个 Column 上，让头像和操作按钮保留固有尺寸。多个弹性子视图按正权重分配有限的剩余宽度。只给内层标签设置 Grow 不会改变外层容器分到的宽度。
+
+内容无法断行且超出视口时，可显式裁剪、使用水平 ScrollView，或让 Flow 将各项排成多行。Row 始终只排一行。重排有状态的子视图时请提供稳定的键。

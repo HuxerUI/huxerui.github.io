@@ -1,0 +1,50 @@
+---
+title: 手势 API
+description: 跨平台手势识别与强类型进程内拖放
+---
+
+声明于 `<huxerui/gesture.h>`。用 `.With(...)` 添加识别器，用 `.On<Key>(...)` 接收强类型事件。框架协调滚动与指针归属，无需应用逐个处理底层指针状态。
+
+## 识别条件
+
+| 修饰符 | 配置 | 输出 |
+| --- | --- | --- |
+| `MultiTapGesture` | `count >= 2`，可选 `maximum_interval` 和 `maximum_movement` | `MultiTapEvents::Recognized(const MultiTapEvent&)` |
+| `LongPressGesture` | 可选 `minimum_duration` 和 `maximum_movement` | `LongPressEvents::Started/Ended/Canceled` |
+| `DragGesture` | 可选 `axis`、`minimum_distance` 和 `minimum_press_duration` | `DragEvents::Started/Changed/Ended/Canceled` |
+| `TransformGesture` | 至少两个兼容的指针，或平台识别出的触控板手势 | `TransformEvents::Started/Changed/Ended/Canceled` |
+
+未指定的阈值取自平台的 `GestureSettings`，无效阈值会被拒绝。多击识别不会推迟第一次 Click，请避免将有破坏性的单击与双击操作绑定到同一目标。
+
+`DragEvent` 包含局部起点、当前位置、窗口坐标、单次增量 `delta`、总位移 `translation` 和速度（逻辑像素每秒）。延时拖动以满足按压时长的时刻为起点。
+
+## 变换事件
+
+`TransformGesture{}` 通过 `TransformEvents` 中的事件键发送 `TransformEvent`。请只应用 `Changed` 中的增量。`Started`、`Ended` 和 `Canceled` 携带的增量不会改变变换。
+
+- `centroid` 和 `pan` 使用识别开始时固定的目标局部坐标系，`window_centroid` 使用窗口坐标。
+- `scale` 为缩放倍数，初值为 1。`rotation` 为顺时针旋转增量，以弧度计，初值为 0。
+- 直接触摸时，第二个兼容指针加入后开始识别。指针集合变化时可能发出一次没有实际变化的 `Changed`，用于重置基准。
+- 系统识别的触控板手势中，`device_kind` 为 `PointerDeviceKind::Trackpad`，`pointer_count` 为零。起点下最深的已启用目标接管此次会话。目标被禁用或移除时请处理取消事件。
+
+应用代码见[预览示例](/zh-cn/docs/guides/gestures/#缩放与旋转预览)。宿主用窗口坐标传递 [`TransformInputEvent`](/zh-cn/docs/reference/event/#交互状态与输入数据)。
+
+## 强类型拖放与跨应用拖放
+
+`DragSource(payload[, preview_factory], gesture = {})` 持有强类型数据，可选配预览。`DropTarget::Accepts<T>([predicate])` 按精确类型接收。谓词应快速返回，避免执行 I/O。桌面端跨窗口传递强类型数据时，来源和目标都需设置 `.Scope(DragDropScope::Application)`。
+
+需要同时允许其他应用复制时，可用以下接口：
+
+- `DragSource::FromContent(TransferItem, gesture = {})` 向系统提供多种格式的内容，并将相同的 `TransferItem` 交给本地 `DropTarget::Accepts<TransferItem>()`。
+- `DragSource::FromFiles(vector<File | FileReference | FilePromise>, gesture = {})` 可提供已有文件、目录或延迟生成的 `FilePromise`（包含 `name`、可选的 `mime_type` 和异步 `write` 回调，仅在外部接收方请求内容时执行）
+- `.OfferContent(TransferItem)` 和 `.OfferFiles(...)` 为现有的 `DragSource` 添加或替换系统可接收的内容，保留原有的类型数据、预览和作用域。
+
+`DropEvents<T>` 包括 `Entered`、`Moved`、`Exited` 和 `Dropped`，参数为数据及相对目标的 `DropEvent`。`DragSourceEvents::Ended` 携带 `DragDropResult`，其中 `dropped` 表示本地或外部已接收，`released_outside_application` 表示是否在应用外松开，`dropped_externally` 表示宿主确认外部已接收，后续延迟读取或导出仍可能失败。
+
+接收其他应用拖入的内容时，使用 `<huxerui/external_drop.h>` 中的 `FileDropTarget` 或 `ContentDropTarget`（参见[文件 API](/zh-cn/docs/reference/file/#接收外部拖放)）。同时提供可通过无障碍操作的按钮、粘贴入口或选择器。
+
+## 生命周期与选型
+
+回调在运行时的 UI 线程执行。其他识别器接管或节点不可用时可能取消，请同时处理 Canceled 和 Ended。不要保留借用的事件引用。
+
+语义激活使用 `OnClick`，普通输入优先使用内置控件。`ViewEvents::Pointer` 只观察原始输入，不会取得手势所有权。示例见[手势指南](/zh-cn/docs/guides/gestures/)。

@@ -1,0 +1,162 @@
+---
+title: 应用与服务 API
+description: 应用初始化、共享服务、激活、生命周期与窗口创建
+sidebar:
+  order: 7
+---
+
+应用接口声明于 `<huxerui/app.h>`，窗口初始化与 WindowHandle 声明于 `<huxerui/window.h>`。共享模型的完整示例见[应用与窗口](/zh-cn/docs/guides/application-and-windows/)。
+
+## 应用声明
+
+`RootFactory` 的类型为 `View (*)()`。`Application(root_factory, AppOptions = {})` 保存供 RunApplication 使用的不可变声明，其生命周期必须覆盖应用运行时。窗口根函数已有组合所需的作用域，无需加注解。
+
+| AppOptions 字段 | 用法 |
+| --- | --- |
+| `window` | 首个窗口的 WindowOptions |
+| `system_tasks` | 启动时安装的应用级声明，参见[系统任务](/zh-cn/docs/reference/system-task/) |
+| `system_task_stop_timeout` | 系统任务协作停止的时间上限，须为有限正数。默认五秒，平台截止时间更早时以平台为准 |
+| `viewport_breakpoints` | 响应式组合的宽度阈值 |
+| `show_debug_overlay` | 调试构建默认开启，发布构建默认关闭，对每个界面窗口生效 |
+| `show_composition_error_details` | 在内置窗口错误页显示操作名称和异常消息。调试构建默认开启，定义 `NDEBUG` 时默认关闭。两种模式都会记录诊断日志 |
+| `quit_on_last_window_closed` | 框架管理的桌面窗口默认启用。隐藏的窗口仍计入总数。启动时没有窗口不会立即退出 |
+| `single_instance` | 默认关闭。桌面上按用户会话和可执行文件标识限制单实例。后续进程将规范化的 `ApplicationActivation`（含 `LaunchActivation`）转交已有实例的 `OnActivation`，再以退出码 `0` 结束。Android、iOS 和 Web 忽略此项 |
+| `application_hooks` | 按声明顺序执行一次的 ApplicationHook 回调，早于创建窗口或处理队列中的应用任务 |
+| `window_hooks` | 每个 UiWindow 首次组合前执行的 WindowHook 回调 |
+| `menu_bar` | 仅限 macOS。没有活动窗口菜单时显示顶层 `std::vector<MenuItem>` 系统菜单，`MenuRole::Application` 子菜单始终与各窗口菜单一起显示 |
+
+调用 RunApplication 后才进入平台运行环境。单独构造 Application 不会创建窗口或启动事件循环。
+
+## ApplicationContext 与 ApplicationHook
+
+ApplicationHook 在应用线程接收借用的 ApplicationContext，回调结束后不要保留。`Provide<Service>(shared_ptr<Service>)` 按精确的 C++ 类型注册非空服务。重复注册类型或在注册表冻结后安装服务会抛出 logic_error。
+
+`RegisterPlatformModule<Module>(name, factory)` 和带选项的重载注册接收 Runtime& 或 UiWindow& 的惰性工厂。`RegisterPlatformView<Properties[, Controller]>` 注册按实际挂载窗口创建视图的工厂。应用初始化结束后注册表冻结。注册时不会创建模块或平台视图。
+
+`OnActivation(function<void(ApplicationActivation)>)` 设置唯一的应用级激活处理函数。`OnLifecycleChanged(function<void(ApplicationLifecycleState)>)` 注册与应用同寿命的观察者。两者在没有已组合窗口时也能工作。启动处理与排队投递参见[生命周期与激活](/zh-cn/docs/guides/lifecycle-and-activation/)。
+
+## WindowContext 与 WindowHook
+
+WindowHook 接收当前 UiWindow 借出的 WindowContext。`Provide<Service>` 安装窗口级服务，`Layers()` 借用该窗口的 LayerController。同一服务类型不能同时注册在应用和窗口两级。工厂统一通过 ApplicationContext 注册。
+
+浮层协调和单窗口的编辑策略适合用窗口服务。共享文档模型、网络客户端或无窗口期间仍需使用的能力适合用应用服务。
+
+## UseService 与 UseApplication
+
+`UseService<Service>()` 按精确类型查找已注册的 shared_ptr，先查应用，再查当前窗口环境。找不到时抛出 logic_error，不会构造缺失服务或查找派生类型。
+
+注册表冻结后，可在组合外获取应用服务，包括没有窗口执行上下文的其他线程。服务方法和状态仍需遵守各自的线程约束。窗口服务需要原窗口的有效上下文。
+
+`UseApplication() -> ApplicationHandle` 可用于应用钩子、应用线程上的普通回调、事件、任务和组合。句柄始终关联原应用，关闭后不会转向新的运行时。缺少有效应用上下文或调用线程错误时抛出 logic_error。
+
+## 激活与生命周期
+
+`ApplicationActivation` 可为 LaunchActivation、UrlActivation、FileActivation 或 NotificationActivation。`StartupActivation()` 返回 `const optional<ApplicationActivation>&`。仅后台启动时可能为空，后续激活不会替换该值。
+
+`LifecycleState()` 观察应用整体的 Active、Inactive 或 Background 状态。`OnLifecycleChanged(handler, dependencies...)` 在当前组合的 Lifecycle 挂载期间监听状态变化，不重放初始值。需要跨窗口持续生效时用 ApplicationContext 观察者。WindowHandle 单独提供 WindowLifecycleState 和观察者。
+
+## 创建与控制窗口
+
+`SupportsMultipleWindows()` 查询桌面端是否支持同步创建窗口。`WindowSupport()` 报告透明、置顶、非激活窗口和指针穿透等可选能力。`Displays()` 返回已知的 `std::vector<DisplayInfo>`，在组合期间还会订阅显示器热插拔和缩放变化。`OpenWindow(ViewFactory, WindowOptions = {})` 创建并显示独立组合的新窗口，共享应用服务和状态。请在原应用线程上、组合与初始化阶段之外调用。
+
+工厂稍后在全新的根环境中执行，不继承调用方的窗口选项、局部主题和区域设置。请复制所需的值，捕获引用不会延长对象寿命。丢弃 WindowHandle 不会关闭窗口。创建成功时首帧可能尚未绘制。
+
+配置无效抛出 invalid_argument，线程或生命周期错误抛出 logic_error，不支持或平台创建失败抛出 runtime_error。`Quit()` 请求退出整个应用，`WindowHandle::Close()` 只请求关闭对应窗口。
+
+## 离屏渲染会话
+
+`CreateOffscreenSession(ViewFactory content, Size viewport, std::optional<ResourceConfiguration> resources = {})` 在独立逻辑视口中挂载组件树，无需创建系统窗口。请在应用线程、组合之外调用。省略资源配置时继承应用设置。离屏会话不计入 `quit_on_last_window_closed`，在 `Runtime` 关闭时结束。
+
+`OffscreenSession` 只能移动，所有操作都在应用线程执行：
+
+- `Resize(Size)` 更新下一帧使用的逻辑视口。
+- `SetFrameCallback(std::function<void()>)` 在需要新帧时接收合并后的唤醒通知。
+- `SendPointerEvent`、`SendScrollInput` 和 `SendKeyEvent` 以视口逻辑坐标驱动交互。
+- `SendTransformInput(const TransformInputEvent&)` 转发以视口 DIP 表示的触控板手势阶段，返回活动的 `TransformGesture` 是否已消费输入。请发送完整的[变换手势会话](/zh-cn/docs/reference/event/#交互状态与输入数据)。
+- `SetPlatformTextInput`、`SendTextInputCommands` 和 `QueryTextInputContext` 连接外部或远程文本输入端。
+- `WithFrame(visitor)` 构建到期帧，回调期间可借用 `const RenderFrame&`。
+- `RenderBitmap(scale = 1.0F)` 将当前帧绘制到透明背景，返回 `Result<Bitmap, SnapshotError>`。缩放只影响像素尺寸。
+
+## 权限请求
+
+`CheckPermissionAsync(permission)` 和 `RequestPermissionAsync(permission)` 返回 `Task<PermissionStatus>`。检查只读取当前授权，申请可能显示提示，也可能直接返回现状，需用户前往设置修改。参见[权限状态与平台能力](/zh-cn/docs/reference/system/#授权与能力)。
+
+```cpp compile="application-permission"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View LocationAccess() {
+  auto application = UseApplication();
+  auto tasks = UseTaskScope();
+  auto status = UseState(PermissionStatus::NotDetermined);
+  auto settings = UseState(std::string{});
+  const PermissionStatus authorization = status;
+  return Column {
+    Text(authorization == PermissionStatus::Granted ? "Location allowed" : "Location not enabled"),
+    Button("Check access").OnClick([application, tasks, status] {
+      tasks.Launch([application, status]() -> Task<void> {
+        status = co_await application.CheckPermissionAsync(Permission::Location);
+      });
+    }),
+    Button("Request location").OnClick([application, tasks, status] {
+      tasks.Launch([application, status]() -> Task<void> {
+        status = co_await application.RequestPermissionAsync(Permission::Location);
+      });
+    }),
+    Button("Location settings").OnClick([application, tasks, settings, authorization] {
+      const auto target = authorization == PermissionStatus::SystemDisabled
+                              ? PermissionSettingsTarget::System
+                              : PermissionSettingsTarget::Application;
+      tasks.Launch([application, settings, target]() -> Task<void> {
+        const bool opened = co_await application.OpenPermissionSettingsAsync(Permission::Location, target);
+        settings = opened ? "Check access after returning" : "These settings are unavailable";
+      });
+    }),
+    Text(settings),
+  }.With(Spacing(8.0F));
+}
+```
+
+调用时会记录用于显示请求或设置的原平台对象。部分平台允许在没有 UiWindow 时显示。对象失效或操作不受支持时，请求返回 `Unavailable`，打开设置返回 false。请在应用包中提供 Android 清单声明、Apple 用途说明和其他必要配置。
+
+`OpenPermissionSettingsAsync(permission, target = PermissionSettingsTarget::Application)` 返回 `Task<bool>`，表示平台是否接受打开设置的请求。应用重新激活后应再次检查权限。权限或目标无效时，在返回任务前抛出 `std::invalid_argument`。[应用示例](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/application)展示了应用专属设置不可用时如何打开系统设置。
+
+## 请求 UIKit 场景
+
+iOS 和 iPadOS 上，`CanOpenWindow()` 查询当前应用能否请求新场景。`OpenWindowAsync(ViewFactory, WindowOptions = {})` 返回 `Task<WindowHandle>`，可在用户操作后、组合与初始化阶段之外等待。即使查询成功，UIKit 仍可拒绝单次请求。初始化前取消任务可阻止延迟到达的窗口打开。使用前请完成[场景配置](/zh-cn/docs/platforms/ios/#scene-配置)。
+
+## 剪贴板与目录
+
+`Clipboard()` 每次返回同一个非空 `shared_ptr<Clipboard>`。从应用线程启动操作并检查结果。应用关闭后，保留的对象会报告不可用。支持的格式、同步与异步操作及 Web 示例参见[剪贴板](/zh-cn/docs/reference/text-and-input/#剪贴板)。
+
+Directories 借出初始化时记录的 AppDirectories。需要单独持有路径时复制 File 值。目录不可用时抛出 logic_error。CurrentDirectory 查询进程工作目录，失败时抛出 runtime_error。运行时关闭后，保存的目录值依然能作为路径使用，访问权限须另行取得。
+
+## 打开外部 URI 与文件
+
+`ExternalOpenSupport()` 返回 [`ExternalOpenCapabilities`](/zh-cn/docs/reference/system/#打开外部内容) 快照，包含 `can_open_uri`、`can_open_file` 和 `can_reveal_in_file_manager`。
+
+- `OpenUriAsync(Uri)` 请求系统或浏览器打开外部 URI（如 `https://` 或 `mailto:`），结果为 `bool`。内部或不安全的协议（`file`、`content`、`javascript`、`data`、`vbscript`、`blob`、`about`）返回 `false`。
+- `OpenFileAsync(File)` 和 `OpenFileAsync(FileReference)` 请求平台用默认应用打开本地文件或通过保留的授权访问文件。
+- `RevealInFileManagerAsync(File)` 和 `RevealInFileManagerAsync(FileReference)` 在桌面文件管理器中选中已有文件或目录。引用没有本地路径时，以及在移动端和 Web 上，结果为 `false`。
+
+用法和平台差异参见[打开外部 URI、文件和文件夹](/zh-cn/docs/guides/files/#打开外部-uri文件与文件夹)。
+
+## 通知、托盘与全局快捷键
+
+LocalNotifications 返回应用服务句柄，不捕获组合环境。每次提交时按当时的资源上下文解析文字。参见[系统能力](/zh-cn/docs/reference/system/)和[本地通知](/zh-cn/docs/guides/local-notifications/)。
+
+SystemTray 可在组合外获取共享托盘句柄。Show 替换当前托盘项，Hide 移除它。OnActivate 注册一个应用级处理函数，通常在 ApplicationHook 中完成，不提供依赖列表重载。回调应由应用持有，纯托盘应用需提供明确的退出操作。
+
+`GlobalShortcuts()` 在组合外也可获取桌面全局快捷键的共享 `GlobalShortcutHandle`。通常在 `ApplicationHook` 中注册一次 `OnActivated` 回调，再通过 `SetShortcutsAsync()` 声明快捷键集合。快捷键的注册独立于 `UiWindow` 的生命周期，运行时关闭时自动注销。参见[桌面全局快捷键](/zh-cn/docs/reference/system/#桌面全局快捷键)。
+
+## 平台实现边界
+
+Runtime 管理应用服务、普通计时器、事件分发和冻结的工厂表。UiWindow 负责组合、常驻节点、布局、输入、语义、动画、图层及 RenderScene 的生成。各平台通过派生类实现 `Runtime::CreateGlobalShortcutTransport()`、`Runtime::CreateExternalOpenTransport()` 和 `Runtime::QueryDisplays()`、`UpdateDisplays()` 等平台操作。普通组件无需构造或继承这些宿主类型。
+
+宿主识别触控板手势后调用 `UiWindow::HandleTransformInput(const TransformInputEvent&)`，返回 false 时可自行处理。单独的触摸点只通过指针路径传递。应用视图使用 [`TransformGesture`](/zh-cn/docs/reference/gesture/#变换事件)。
+
+内置宿主用 `BuildFrameOrErrorPage()` 隔离组合错误。直接调用 `UiWindow::BuildFrame()` 时异常会向外传播，参见[组合失败](/zh-cn/docs/guides/application-and-windows/#处理组合阶段异常)。平台子类还可覆盖 `UsesSystemMenuBar()` 和 `SystemMenuBarChanged()` 接入系统菜单栏，或覆盖 `CaptureClientFrame()` 捕获客户区快照。
+
+ProcessMetrics 包含累计 CPU 时间、内存占用和处理器数量。应用与界面逻辑共享同一应用线程。选择底层接入方式前请参见[扩展点](/zh-cn/docs/guides/extensions/)。

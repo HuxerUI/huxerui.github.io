@@ -1,0 +1,92 @@
+---
+title: Button
+description: 用带文字标签的按钮触发操作，交互反馈由主题提供
+sidebar:
+  order: 20
+---
+
+`Button` 是带文字标签的标准操作按钮。
+
+```cpp fragment
+Button("Save changes").OnClick([] {
+  SaveChanges();
+})
+```
+
+可以用 `StringResource`、`std::string`、`std::string_view` 或字符串字面量构造按钮。
+必须提供标签，不能用任意子视图替代。
+
+## 交互
+
+指针点击、Enter 键和空格键都可触发 `.OnClick(...)`。
+当前主题决定悬停、按下、可见焦点、禁用状态的外观，以及 Huxer Design 或 Material 的交互反馈。
+
+```cpp fragment
+Button("Delete")
+    .OnClick(DeleteSelection)
+    .With(Enabled(has_selection))
+```
+
+`Enabled(false)` 禁止激活按钮，并应用禁用语义和样式。
+
+## 主题与无障碍
+
+`ButtonStyle` 通过 `normal` 和 `disabled` 两个 `SurfaceStyle` 值设置按钮外观，还控制标签样式、内边距、最小尺寸和可选的交互反馈。
+按钮自动提供按钮角色、无障碍名称、焦点状态和激活操作。
+
+只有标签不足以说明操作结果时，才需要添加 `Semantics{.hint = ...}`。
+
+## API
+
+- 构造函数为 `Button(StringResource|string|string_view|const char*)`
+- 事件为 `.OnClick(function)` 或 `.On<ViewEvents::Click>(function)`
+- 常用修饰符为 `Enabled`、`Frame`、`Padding`、`Semantics`
+- 主题样式为 `ButtonStyle`
+
+纯图标操作可用 [`IconButton`](/zh-cn/docs/components/icon-button/)，紧凑的操作或选择项可用 [`Chip`](/zh-cn/docs/components/chip/)。
+
+## 尺寸与外观
+
+按钮声明于 `<huxerui/view.h>`，位于 `huxerui` 命名空间。实际构造函数是 `explicit Button(StringVariant label)`，上述字符串和资源都会转换为该参数。按钮声明持有标签。`OnClick` 接收签名为 `void()` 的可调用对象，不会自动显示加载状态或跟踪异步操作。
+
+| `ButtonStyle` 字段 | 作用 |
+| --- | --- |
+| `normal`、`disabled` | 常态和禁用时的 `SurfaceStyle`（`background`、`foreground`、`border`、`corner_radii`、`shadow`、`backdrop`） |
+| `label_style` | 标签排版和默认前景色，设置 `normal.foreground` 或 `disabled.foreground` 后优先使用相应颜色 |
+| `padding` | 标签与按钮边缘之间的间距 |
+| `minimum_width`、`minimum_height` | 期望的最小尺寸，仍受父级约束 |
+| `indication` | 可选的交互反馈样式 |
+
+默认主题为 Huxer Design。Material 使用圆角填充按钮，最小高度为 40 DIP。要调整整个子树的按钮样式，请在主题中覆盖 `ButtonStyle`，参见[覆盖组件样式](/zh-cn/docs/reference/theme/#单独修改某种组件的样式)。单个按钮的布局尺寸可通过 `Frame` 指定。
+
+## 防止重复提交
+
+下面的完整示例将模拟任务限制在当前组合的生命周期内。发起真实请求时，也可以用同样的忙碌状态防止重复提交：
+
+```cpp compile="button-busy"
+#include <huxerui/huxerui.h>
+
+#include <chrono>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View SaveAction() {
+  auto busy = UseState(false);
+  auto tasks = UseTaskScope();
+  return Button(busy ? "Saving..." : "Save")
+      .OnClick([busy, tasks] {
+        if (busy) {
+          return;
+        }
+        busy = true;
+        tasks.Launch([busy]() -> Task<void> {
+          co_await Delay(std::chrono::milliseconds{300});
+          busy = false;
+        });
+      })
+      .With(Enabled(!busy));
+}
+```
+
+无论请求成功还是捕获到错误，都应清除忙碌状态，并在操作附近显示错误。未绑定事件的按钮仍有按钮外观和语义，操作不可用时请显式设置 `Enabled(false)`。

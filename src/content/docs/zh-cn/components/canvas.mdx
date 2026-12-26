@@ -1,0 +1,72 @@
+---
+title: Canvas
+description: 在已测量的组件内录制跨平台绘制命令
+sidebar:
+  order: 12
+---
+
+`Canvas` 调用绘制回调时传入 `PaintContext&` 和测量得到的 `Size`。
+局部绘制区域为 `{0, 0, size.width, size.height}`。
+
+```cpp fragment
+Canvas([](PaintContext& paint, Size size) {
+  const Point center{size.width * 0.5F, size.height * 0.5F};
+  paint.DrawCircle(center, 48.0F, Color::Rgb(92, 72, 180));
+  paint.DrawCircle(center, 24.0F, Color::White());
+}).With(Frame{.width = 160.0F, .height = 160.0F})
+```
+
+## 录制与回放
+
+`PaintContext` 将矩形、渐变、文字、图片、外部纹理、圆、圆弧、边框、阴影、路径、裁剪和变换录制成不可变的跨平台命令。
+平台渲染器负责回放生成的 [`Drawing`](/zh-cn/docs/reference/paint/#录制与回放绘制命令)。框架在绘制回调返回后调用 `Finish()`。
+
+每次压入的裁剪或变换都要在所有执行路径上配对弹出。
+根据传入的 `Size` 计算局部坐标，父级定位由渲染场景稍后应用。
+
+## 更新画布
+
+在组合时读取状态，让绘制回调捕获读出的值。
+订阅的值变化后，重组会提供新的绘制回调，并使上次的绘制结果失效。
+连续动画可使用 `Rotation(AnimateTo(...))` 等由节点保留的动画修饰符，避免每帧写入状态。
+
+## 无障碍与输入
+
+框架无法从绘制命令推断画布的语义。
+为图表、控件等有实际含义的内容添加 `Semantics`。只在需要交互时绑定指针事件。
+
+```cpp fragment
+Canvas(DrawChart)
+    .With(Semantics{
+        .role = SemanticRole::Image,
+        .label = "Revenue by quarter",
+    })
+```
+
+## API
+
+- 构造函数为 `Canvas(CanvasPainter)`，其中 `CanvasPainter` 的类型为 `std::function<void(PaintContext&, Size)>`
+- 常用修饰符有 `Frame`、`Grow`、`ClipChildren`、变换修饰符和 `Semantics`
+
+`CanvasPainter` 声明于 `<huxerui/bitmap.h>`，也可配合 `Bitmap::Render` 复用同一回调，[预览并导出同一幅图](/zh-cn/docs/guides/graphics/#用同一套绘制逻辑预览并导出)。
+
+## 确保绘制结果可重复
+
+尺寸或声明变化后，框架可能重新录制，也可能直接回放命令而不执行回调。不要在回调中启动任务、写入状态、推进模拟时钟或获取平台对象。仅捕获 State 句柄并在绘制时读取，不会建立组合期订阅。
+
+```cpp compile="canvas-controlled-value"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View Meter(State<float> progress) {
+  const float value = progress;
+  return Canvas([value](PaintContext& paint, Size size) {
+    paint.DrawRect({0.0F, 0.0F, size.width, size.height}, Color::Rgb(225, 228, 235));
+    paint.DrawRect({0.0F, 0.0F, size.width * value, size.height}, Color::Rgb(92, 72, 180));
+  }).With(Frame{.width = 200.0F, .height = 12.0F});
+}
+```
+
+示例假定进度在 [0, 1] 内，实际应用应校验或限制输入。需要内置语义和主题支持时优先使用 [ProgressBar](/zh-cn/docs/components/progress-bar/)。画布无法从内容推导固有尺寸，请给出合适的布局约束，并根据录制时传入的 Size 绘制。

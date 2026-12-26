@@ -1,0 +1,127 @@
+---
+title: 主题 API
+description: 主题参数、组件样式、主题定义和内置主题
+sidebar:
+  order: 13
+---
+
+声明于 `<huxerui/theme.h>`
+
+## 主题参数
+
+- `ColorScheme` 定义主色、辅助色、容器色、背景色、各级表面色及相应的前景色，还有轮廓色、反色、遮罩色和错误色。
+- `TypographyScheme` 提供大、中、小三档正文以及大标签、大标题和小号主标题的字号。`title_weight` 和 `label_weight` 分别设置标题与标签的字重，`family` 指定共用的 `FontFamily`。
+- `ShapeScheme` 提供从特小到特大的圆角半径和全圆角。
+- `SpacingScheme` 提供从特小到特大的间距。
+- `ElevationScheme` 提供低、中、高三档阴影高度。
+- `MotionScheme` 包括 `fast`、`normal`、`slow` 三档时长，`standard`、`enter`、`exit` 三条 `TimingCurve` 曲线，`gentle` 和 `responsive` 两种 `SpringSpec` 预设，以及减少动态效果的 `reduced_motion`。
+- `InteractionScheme` 指定默认 `Indication`、`FocusRing` 和禁用时的不透明度。
+- `ThemeSpec` 汇集以上配置，通过 `brightness` 中的 `ThemeBrightness` 标明主题明暗，并提供 `Default()`。单独更改明暗标志不会重算配色。
+
+## 跟随系统外观
+
+`UseSystemThemeBrightness` 在组合时读取当前窗口实际采用的系统外观偏好（Light 或 Dark）。它会跟踪系统变化，无需分配 State 槽位。局部 `Theme` 不会覆盖这项偏好。
+
+应用可选择主题系列，并允许用户手动指定外观。请为 Huxer Design 或 Material 配对使用相应的浅色和深色配置或定义。`ThemeSpec::brightness` 标明所选主题的明暗，系统栏前景色的对比度需单独设置。已打开的浮层会跟随创建时所在的主题更新，保留内容状态和原有的显示时长。
+
+参见[主题与样式](/zh-cn/docs/guides/theme-and-styling/)和[字体与排版](/zh-cn/docs/guides/fonts-and-typography/)
+
+## 组件样式
+
+组件样式支持相等比较，并提供 `Default()` 获取 Huxer Design 的浅色默认值。`TextFieldVariantStyle` 嵌在 `TextFieldStyle` 中，随输入框样式一起配置：
+
+- `ButtonStyle` 用 `normal` 和 `disabled` 两组 `SurfaceStyle` 区分常态和禁用态，还可设置 `label_style`、内边距、最小尺寸和交互反馈。
+- `IconButtonStyle` 用 `normal` 和 `disabled` 两组 `SurfaceStyle` 区分常态和禁用态，还可设置图标、交互区域、状态层尺寸和交互反馈。
+- `ChipStyle` 分别用 `normal`、`selected`、`disabled` 和 `disabled_selected` 设置四种状态的 `SurfaceStyle`，另有 `label_style`、内边距、图标尺寸和交互反馈。
+- `DividerStyle` 设置颜色和粗细，由 `Divider`、`SplitLayout` 和 `DockLayout` 的面板分隔线共用。
+- `SegmentedButtonStyle` 可设置轨道的表面样式、内边距和背景滤镜，各分段的表面、标签、边框、`segment_corner_radii`、`selected_shadow`、内边距、尺寸、交互反馈及可选的 `selection_animation`。
+- `TabsStyle` 可设置容器表面和内边距、标签、指示器样式 `indicator_style`（`TabIndicatorStyle::Underline` 或 `Pill`）、`Brush` 类型的 `indicator`、尺寸策略 `TabIndicatorSizing`（`Item` 或 `Content`）、指示器的尺寸、边框和阴影、分隔线与标签项的尺寸、是否展开、交互反馈，以及 `indicator_motion`（`AnimationSpec`）
+- `BreadcrumbStyle` 控制上级和当前项的文字样式、悬停、按下和禁用时的颜色、分隔符颜色和尺寸、内边距、间距、文字截断宽度上限 `maximum_item_width`、圆角和可选的 `indication`。
+- `TextFieldVariantStyle` 和 `TextFieldStyle` 配置 `variant`、标签位置 `label_placement`（`TextFieldLabelPlacement::Floating`、`Above` 或 `Hidden`）、标准、填充和描边样式的背景与边框、可选的 `focused_shadow`、排版、图标、选区、插入光标、输入法组合文本、尺寸、动画时长和校验提示。
+- `SpinBoxStyle` 指定输入框默认样式 `variant`、按钮位置 `button_placement`（`Compact`、`Split` 或 `Hidden`）、步进按钮与前后缀的尺寸和颜色，以及连续步进的 `repeat_delay` 和 `repeat_interval`。外层输入框沿用 `TextFieldStyle`。
+- `CheckboxStyle`、`RadioButtonStyle` 和 `SwitchStyle` 配置各状态的颜色、画刷及控件尺寸。`SwitchStyle::checked_track` 的类型为 `Brush`，还可设置 `thumb_border`、`thumb_shadow`、`pressed_thumb_extension` 和 `AnimationSpec` 类型的 `motion`。
+- `ProgressCircleStyle` 中的 `ProgressCircleIndeterminateMotion` 可选 `Sweep` 或 `PulsingArc`。
+- `ProgressBarStyle`：`track_color`、`Brush` `indicator`、`corner_radius`、`track_gap`、`stop_indicator_size`、`ProgressBarIndeterminateMotion` (`Sweep` 或 `Segmented`)
+- `SelectStyle`、`ComboBoxStyle`、`DatePickerStyle` 和 `TimePickerStyle` 控制输入框与弹出层的外观，包括 `popup_surface`（`SurfaceStyle`）、`item_corner_radii` 及可选的 `focused_border`、`trigger_shadow`、`focus_ring` 和 `shadow`。这些样式不影响受控值的更新方式。
+- `TreeViewStyle` 设置固定行高、展开控件和选区的尺寸，以及 `show_focus_indicator`、`indent_guide`、`show_indent_guides`、`item_spacing`、`item_inset`、`show_disclosure` 和 `item_corner_radii`。`RefreshBoxStyle` 控制下拉刷新的外观、触发阈值和 `move_content_on_pull`。
+- `SliderStyle` 控制轨道（`active_track` 的类型为 `Brush`）、滑块（可选 `thumb_border` 和 `thumb_shadow`）、刻度、禁用态、焦点和动画。`Slider` 和 `RangeSlider` 共用该样式。
+
+导航样式（`TopAppBarStyle`、`NavigationBarStyle`、`NavigationPaneStyle` 和 `DrawerStyle`）声明于 `navigation.h`，浮层样式声明于 `presentation.h`。
+
+## 定义与应用主题
+
+- 用 `ThemeDefinition(ThemeSpec)` 和 `Set(EnvironmentValue)` 按类型覆盖样式。
+- `UseTheme()` 返回离调用处最近的 `ThemeSpec`。
+- `Theme(definition, content)` 为子树提供主题定义。
+- `HuxerThemeOptions{.glass = true}` 决定 Huxer Design 的菜单、对话框、弹出层和悬浮栏是否使用半透明玻璃材质。关闭时使用不透明背景，跳过背景滤镜。
+- `HuxerLightThemeSpec`、`HuxerDarkThemeSpec`、`MaterialLightThemeSpec` 和 `MaterialDarkThemeSpec` 分别创建四套主题参数。
+- `HuxerThemeDefinition(spec, options = {})`、`HuxerThemeDefinition()`、`HuxerDarkThemeDefinition`、`MaterialThemeDefinition` 和 `MaterialDarkThemeDefinition` 创建配套的完整组件样式。
+- `HuxerTheme`、`HuxerDarkTheme`、`MaterialTheme` 和 `MaterialDarkTheme` 直接接收声明式子内容。浅色主题的重载也可传入自定义 `ThemeSpec`。应用未指定主题时默认使用 Huxer Design。
+
+在已启用代码生成的源文件中使用 `HuxerTheme {Content()}`、`MaterialTheme {Content()}` 或 `Theme(definition, Content())`。主题和普通 View 一样声明，子内容无需包在工厂函数中。
+
+## 主题与交互反馈完整示例
+
+```cpp compile="theme-indication"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+View DestructiveAction() {
+  Indication feedback {
+    .hover = IndicationLayer {
+      .fill = VisualFill(Color::Rgb(255, 255, 255, 0.10F)),
+      .placement = IndicationPlacement::AboveContent,
+    },
+    .press = IndicationLayer {
+      .fill = VisualFill(Color::Rgb(255, 255, 255, 0.18F)),
+      .placement = IndicationPlacement::AboveContent,
+    },
+    .ripple = RippleEffect {.color = Color::Rgb(255, 255, 255, 0.24F)},
+  };
+  return Button("Delete").OnClick([] {}).With(feedback);
+}
+
+View ThemedPanel() {
+  return MaterialTheme {DestructiveAction()};
+}
+```
+
+组件常态样式取自主题，显式传入的 `Indication` 只替换当前节点的交互反馈。
+
+## 复用表面样式
+
+`SurfaceStyle` 声明于 `<huxerui/modifier.h>`，可按需设置 `background`（`VisualFill`）、`foreground`、`border`、`corner_radii`、`shadow` 和 `backdrop`（`BackdropFilter`）。用 `.With(...)` 直接应用，也可通过组件样式指定，例如按钮和标签的 `normal` 与 `disabled`、悬浮容器的 `surface`，以及 `SelectStyle` 和 `ComboBoxStyle` 的 `popup_surface`。省略字段会保留先前设置。清除已有的边框、阴影或模糊效果，可分别将边框宽度设为零、阴影设为透明或模糊半径设为零。Huxer Design 和 Material 均提供 `SnackBarStyle` 和其他浮层样式。
+
+## 单独修改某种组件的样式
+
+先复制当前位置的样式，保留主题已有的设置。修改需要调整的字段后，将样式应用到子树：
+
+```cpp compile="component-style-override"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View CompactActions() {
+  ButtonStyle button = UseEnvironment<ButtonStyle>();
+  button.padding = EdgeInsets::Symmetric(12.0F, 6.0F);
+  button.minimum_height = 32.0F;
+  ThemeDefinition overrides;
+  overrides.Set(button);
+  return Theme(overrides, Row {
+    Button("Preview").OnClick([] {}),
+    Button("Export").OnClick([] {}),
+  }.With(Spacing(8.0F)));
+}
+```
+
+`ThemeDefinition()` 初始为空。`Set(value)` 替换该类型的整个值，返回 `ThemeDefinition&` 以便链式调用。未指定的类型从外层环境继承。`ThemeDefinition(spec)` 提供 `ThemeSpec`。若希望根据修改后的颜色重新生成整套组件样式，请使用 `HuxerThemeDefinition(spec, options)` 或 `MaterialThemeDefinition(spec)`。
+
+各组件页面列出了对应 Style 的字段。除比例和时长等有明确标注的数值外，尺寸均以逻辑像素计。结构体中的默认值用于回退，实际取值取决于主题定义。`UseEnvironment<Style>()` 读取调用位置的有效样式，当前函数返回的主题仅作用于其子树。
+
+## 确定样式的作用范围
+
+在应用的主题入口创建完整定义。局部样式可放在相关控件的共同上层，控件仍会订阅环境变化。延迟回调中如需保留当时的配置，复制所需的值，避免保存 `UseTheme` 或 `UseEnvironment` 返回的引用。
+
+组件的值和配置方法决定行为，主题控制共用外观。例如，`Slider::Step` 改变可选的步长，`SliderStyle::tick_size` 只调整刻度大小。要启用多行编辑，请设置 `TextField::LineLimits`。单独增大主题中的最小高度只会让输入框变高。
