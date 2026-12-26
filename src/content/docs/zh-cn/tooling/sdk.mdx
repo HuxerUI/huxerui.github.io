@@ -30,7 +30,7 @@ HuxerUI/
 
 `hcg` 在开发主机上变换 `[[huxerui::composable]]` 源码，`hrc` 在开发主机上编译资源包，因此目录按**开发主机的操作系统和架构**划分。Android 与 Web 目标产物随主机 SDK 一同分发，使用同一套主机工具即可交叉构建这两个平台的应用。
 
-`share/huxerui/platform/web/emscripten-<version>/` 的目录名记录了编译 `libhuxerui.a` 所用的 Emscripten 版本。以 HuxerUI 0.9.6 官方 SDK 为例，目录名为 `emscripten-6.0.13/`，CLI 会将该版本作为[构建 Web 应用](/zh-cn/docs/platforms/web/)的最低要求。
+`share/huxerui/platform/web/emscripten-<version>/` 的目录名记录了编译 `libhuxerui.a` 所用的 Emscripten 版本。以 HuxerUI 0.9.7 官方 SDK 为例，目录名为 `emscripten-6.0.13/`，CLI 会将该版本作为[构建 Web 应用](/zh-cn/docs/platforms/web/)的最低要求。
 
 ## 动态库与静态库
 
@@ -84,7 +84,7 @@ scripts\package_sdk.ps1 -Configuration Release
 ./scripts/package_sdk.sh
 ```
 
-运行打包脚本前请先安装各平台工具链。从源码构建 HuxerUI 需要 Emscripten **4.0.19 或更高版本**。脚本会在生成的 SDK 中记录当前 `emcc` 的版本。如需与 0.9.6 官方发行包一致，请使用 **6.0.13**。
+运行打包脚本前请先安装各平台工具链。从源码构建 HuxerUI 需要 Emscripten **4.0.19 或更高版本**。脚本会在生成的 SDK 中记录当前 `emcc` 的版本。如需与 0.9.7 官方发行包一致，请使用 **6.0.13**。
 
 ## 相关文档
 

@@ -16,7 +16,13 @@ The application Runtime owns shared services; each host view attaches a UiWindow
 
 Android defaults to safe-area content. Choose `WindowContentMode::EdgeToEdge` to draw behind system bars, then use `SafeAreaPadding` and `SystemBarsAppearance`. Software-keyboard viewport adjustment is distinct from physical safe-area insets: `WindowOptions::keyboard_avoidance` selects `KeyboardAvoidance::Resize` (default) or `KeyboardAvoidance::Overlay` paired with `AvoidKeyboard` and `WindowHandle::KeyboardBounds()`.
 
+On Android 11 (API 30) and later, `Resize` follows the current overlap as a bottom-docked keyboard slides in or out. Android 6–10 use `adjustResize`. For a fixed page with a moving input bar, choose `Overlay` and apply `AvoidKeyboard` to the bar. Keep it outside clipped scroll containers.
+
+For a consistent background during resizing, give the Android root view an opaque solid color. The host uses that color for the window, backdrop, and client snapshots. Otherwise it tries the theme's `windowBackground`, then `colorBackground`, then a light or dark fallback.
+
 PlatformView factories are declared by `<huxerui/android/platform_registry.h>`. External texture sources use `<huxerui/android/external_texture.h>`. JNI work must run on the UI thread and respect Java reference lifetime.
+
+The HuxerUI library supplies R8 keep rules for its JNI bridge and Java factories implementing `HuxerUIPlatformModule.Factory`, `HuxerUIPlatformModule.WindowFactory`, or `HuxerUIPlatformView.Factory`. If your own JNI code looks up additional classes or methods by name, keep those names in your app and test a minified release build.
 
 Android behavior must still be validated on devices or emulators for API level, density, system-bar mode, IME resize policy, accessibility service, document provider, and network security configuration.
 

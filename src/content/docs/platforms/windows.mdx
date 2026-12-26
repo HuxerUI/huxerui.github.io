@@ -31,4 +31,31 @@ See [Local notifications](/docs/guides/local-notifications/) for shared usage an
 
 The application Runtime shares services, ordinary tasks and observable State across its UI attachments. Each UiWindow owns composition, focus, layers and presentation. This desktop backend implements OpenWindow; each created window has independent UI state and a fresh root Environment. See [Application and windows](/docs/guides/application-and-windows/).
 
+A hidden or minimized window reports `WindowLifecycleState::Background`. A visible, non-minimized window reports `Active` while active and `Inactive` otherwise. For example, when you hide a tool window while the main window stays active, only the tool window moves to the background. Use `WindowHandle::LifecycleState()` to pause work for that window and `ApplicationHandle::LifecycleState()` for application-wide decisions.
+
 System-theme preference is window-local and observed through UseSystemThemeBrightness. Custom font families retain application-supplied static data; test fallback and platform text scaling with localized content. Native runtime/device validation remains separate from website contract checks.
+
+## Running applications during setup
+
+The setup executable from `huxerui package windows` checks for running copies of the installed application before an upgrade, repair, or removal. Save your work and exit, or choose **Close apps** to request a normal exit. If a process is still running after five seconds, **Force close** requires separate confirmation and can discard unsaved work. Canceling either prompt leaves the installation unchanged.
+
+If your app starts a helper, edit the existing variables in `platform/windows/package/Bundle.wxs.in`. Keep the main executable first and append only executables your app owns, using paths relative to the installation directory.
+
+```xml
+<Variable Name="HuxerUIApplications" Type="string" Value="@TARGET_NAME@.exe;tools\indexer.exe" />
+<Variable Name="HuxerUIAppClosePolicy" Type="string" Value="close" />
+```
+
+Keep `HuxerUIMsiUpgradeCode` equal to the MSI UpgradeCode. Setup checks the listed paths under registered installation directories. Running the MSI directly bypasses this check and uses Windows Installer's Restart Manager policy.
+
+For `/quiet` and `/passive` runs, set `HuxerUIAppClosePolicy` in the bundle before packaging.
+
+| Policy | When a listed process is running |
+| --- | --- |
+| `fail` | Stop without asking the process to exit. |
+| `close` (default) | Request a normal exit and wait up to five seconds. |
+| `force` | Request a normal exit, then allow termination after the same wait. |
+
+If a process still blocks setup, the unattended run returns Windows error 32. Close the process before retrying. Error 1618 means another Windows Installer transaction is in progress. Wait for it to finish.
+
+For a custom prompt UI, see [Windows installer UI](/docs/reference/platform-specific/#windows-installer-ui).

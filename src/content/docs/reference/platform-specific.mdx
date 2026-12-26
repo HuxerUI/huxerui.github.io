@@ -69,11 +69,21 @@ The concrete acquisition interfaces include `android::GlFrame`, `windows::D3D11F
 
 ## Windows installer UI
 
-`<huxerui/windows/installer.h>` exposes a specialized WiX Burn application boundary, not a normal desktop application service.
+`<huxerui/windows/installer.h>` belongs to the WiX Burn installer target. Add `windows::InstallInstallerSession` once to its `window_hooks` and call `windows::RunInstallerApplication()` from the bootstrapper entry. In the installer UI, `windows::UseInstaller()` returns an `InstallerHandle`. Read `Status()` during composition to observe detection, progress, failures, and prompts.
 
-Install `windows::InstallInstallerSession` once in the installer's window_hooks and enter through `RunInstallerApplication()` from the generated bootstrapper entry. `UseInstaller()` returns `InstallerHandle`; its status supplies product state, phase, progress, failure, and any outstanding prompt.
+Check `status.product` before offering actions. `Absent` means a fresh installation, `Present` means an older version can be upgraded, `SameVersion` identifies this build, and `NewerVersion` warns of a downgrade.
 
-`Install(InstallerInstallOptions)`, `Repair()`, `Uninstall()`, and `Cancel()` request engine operations. Installation options can override absolute destination and desktop shortcut choice. `ChooseDestinationAsync(initial)` returns an optional directory; cancellation is empty. `Respond(prompt_id, choice)` answers the identified prompt; stale IDs are ignored. Use this service inside the generated installer. The product states distinguish a fresh install, upgrade, downgrade and the exact same registered version. For an `InstallerPromptKind::Restart` prompt, Yes requests a restart and No defers it. Both choices close the installer.
+Use `InstallerStatus::default_destination` to initialize the destination field. If setup finds exactly one registered installation directory, it uses that path. Otherwise it expands the bundle default. Pass an absolute path in `InstallerInstallOptions::destination` to override it. Await `ChooseDestinationAsync(initial)` to let the user browse and keep the current path if the result is empty.
+
+`Install(options)` accepts a desktop shortcut preference in `options.create_desktop_shortcut`. Use `Repair()` or `Uninstall()` for an existing installation. `Cancel()` requests cancellation. When `status.prompt` has a value, offer only the answers in `prompt.choices` and call `Respond(prompt.id, choice)`. The installer ignores stale IDs.
+
+- `InstallerPromptKind::CloseApplications` lists the running processes in `prompt.message`. Offer `Yes` for a normal exit and `Retry` to check again after a manual exit.
+- `InstallerPromptKind::ForceCloseApplications` asks for separate consent after five seconds. Warn about unsaved work before accepting `Yes` to terminate the listed processes.
+- `InstallerPromptKind::FilesInUse` identifies files or applications that need attention. Offer retry when available.
+- `InstallerPromptKind::Error` carries an engine error. Display the message with the available choices.
+- `InstallerPromptKind::Restart` offers `Yes` to request a restart and `No` to defer it. Both close the installer.
+
+Let users cancel either close prompt. For unattended setup, configure the [bundle's close policy](/docs/platforms/windows/#running-applications-during-setup).
 
 ## Borrow a platform window
 

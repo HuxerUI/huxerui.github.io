@@ -25,17 +25,18 @@ jobs:
     outputs:
       current: ${{ steps.compare.outputs.current }}
     steps:
-      - name: Check whether the published SDK is already listed
+      - uses: actions/checkout@v5
+        if: github.event_name == 'schedule'
+      - uses: actions/setup-node@v5
+        if: github.event_name == 'schedule'
+        with:
+          node-version: 24
+      - name: Check for new SDK releases and newly available CNB mirrors
         if: github.event_name == 'schedule'
         id: compare
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          release=$(gh api repos/HuxerUI/HuxerUI/releases/latest --jq .html_url)
-          downloads=$(curl --fail --silent --show-error --location --retry 3 https://huxerui.org/downloads/)
-          if grep -Fq "href=\"$release\"" <<< "$downloads"; then
-            echo "current=true" >> "$GITHUB_OUTPUT"
-          fi
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/collect-release-data.mjs --check-published >> "$GITHUB_OUTPUT"
 
   modules:
     needs: release

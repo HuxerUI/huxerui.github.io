@@ -69,11 +69,21 @@ Web 注册头文件提供 `JavaScriptPlatformModuleFactory` 和 `JavaScriptPlatf
 
 ## Windows 安装界面
 
-`<huxerui/windows/installer.h>` 专供 WiX Burn 安装程序接入，普通桌面应用无需使用。
+`<huxerui/windows/installer.h>` 供 WiX Burn 安装程序使用。在安装程序的 `window_hooks` 中注册一次 `windows::InstallInstallerSession`，从引导程序入口调用 `windows::RunInstallerApplication()`。在安装界面中通过 `windows::UseInstaller()` 获取 `InstallerHandle`，组合时读取 `Status()` 即可观察检测结果、进度、错误和待处理的提示。
 
-在安装程序的 window_hooks 中安装一次 `windows::InstallInstallerSession`，从生成的引导程序入口调用 `RunInstallerApplication()`。`UseInstaller()` 返回 `InstallerHandle`，可通过其状态查询产品状态、阶段、进度、错误和待处理提示。
+根据 `status.product` 决定显示哪些操作。`Absent` 表示首次安装，`Present` 表示可从旧版升级，`SameVersion` 表示已安装相同版本，`NewerVersion` 表示继续安装会降级。
 
-`Install(InstallerInstallOptions)`、`Repair()`、`Uninstall()` 和 `Cancel()` 向安装引擎发出请求。安装选项可指定绝对目标路径和是否创建桌面快捷方式。`ChooseDestinationAsync(initial)` 返回可选目录，取消时为空。`Respond(prompt_id, choice)` 按 ID 回应提示，过期 ID 会被忽略。这些接口在生成的安装程序中使用。产品状态区分首次安装、升级、降级和已注册的相同版本。对 `InstallerPromptKind::Restart` 选择 Yes 会请求重启，No 表示稍后重启，两者都会关闭安装程序。
+用 `InstallerStatus::default_destination` 初始化安装目录。如果只查到一个已注册的安装目录，安装程序会沿用该路径，否则使用展开变量后的默认目录。要指定其他目录，请将绝对路径传给 `InstallerInstallOptions::destination`。让用户选择目录时可等待 `ChooseDestinationAsync(initial)` 返回，结果为空时保留原路径。
+
+调用 `Install(options)` 时可用 `options.create_desktop_shortcut` 指定是否创建桌面快捷方式。用 `Repair()` 或 `Uninstall()` 修复或卸载已安装的应用，用 `Cancel()` 请求取消。当 `status.prompt` 有值时，只展示 `prompt.choices` 中的选项，通过 `Respond(prompt.id, choice)` 回应。安装程序会忽略过期的提示 ID。
+
+- `InstallerPromptKind::CloseApplications` 在 `prompt.message` 中列出运行中的进程。选择 `Yes` 请求正常退出，手动关闭后可选 `Retry` 重新检查。
+- `InstallerPromptKind::ForceCloseApplications` 在等待 5 秒后再次请求确认。选择 `Yes` 会终止列出的进程，确认前应提醒用户可能丢失未保存的内容。
+- `InstallerPromptKind::FilesInUse` 列出需要处理的文件或应用。如果允许重试，用户可在处理完后重试。
+- `InstallerPromptKind::Error` 表示安装引擎报错，请显示错误消息及可选操作。
+- `InstallerPromptKind::Restart` 提示用户重启。选择 `Yes` 请求重启，选择 `No` 推迟重启，两者都会关闭安装程序。
+
+两次关闭应用的提示都要允许用户取消。无人值守安装请配置[运行中应用的关闭策略](/zh-cn/docs/platforms/windows/#安装时处理运行中的应用)。
 
 ## 借用平台窗口
 

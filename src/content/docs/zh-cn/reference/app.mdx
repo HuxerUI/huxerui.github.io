@@ -121,7 +121,7 @@ View LocationAccess() {
 
 调用时会记录用于显示请求或设置的原平台对象。部分平台允许在没有 UiWindow 时显示。对象失效或操作不受支持时，请求返回 `Unavailable`，打开设置返回 false。请在应用包中提供 Android 清单声明、Apple 用途说明和其他必要配置。
 
-`OpenPermissionSettingsAsync(permission, target = PermissionSettingsTarget::Application)` 返回 `Task<bool>`，表示平台是否接受打开设置的请求。应用重新激活后应再次检查权限。权限或目标无效时，在返回任务前抛出 `std::invalid_argument`。[应用示例](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/application)展示了应用专属设置不可用时如何打开系统设置。
+`OpenPermissionSettingsAsync(permission, target = PermissionSettingsTarget::Application)` 返回 `Task<bool>`，表示平台是否接受打开设置的请求。应用重新激活后应再次检查权限。权限或目标无效时，在返回任务前抛出 `std::invalid_argument`。[应用示例](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/examples/application)展示了应用专属设置不可用时如何打开系统设置。
 
 ## 请求 UIKit 场景
 

@@ -101,4 +101,4 @@ const Application application{App, {.system_tasks = {export_notes}}};
 
 Android 需在宿主工程声明作业服务或前台服务、任务 ID、服务类型及权限。iOS 后台处理需启用 processing 模式并列出允许的调度标识。持续处理任务的 ID 应以应用包标识开头，在 `BGTaskSchedulerPermittedIdentifiers` 中配置对应的通配符。示例 `dev.example.notes.export` 对应的包标识为 `dev.example.notes`，允许项为 `dev.example.notes.export.*`。桌面应用在关闭最后一个窗口后若仍需执行任务，请保持进程运行。
 
-[系统任务示例](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/system_tasks)包含 Android 和 iOS 的宿主配置，以及文件导出、维护和流式 HTTP 会话的用法。
+[系统任务示例](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/examples/system_tasks)包含 Android 和 iOS 的宿主配置，以及文件导出、维护和流式 HTTP 会话的用法。

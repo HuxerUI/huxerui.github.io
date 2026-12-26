@@ -178,6 +178,8 @@ Signing depends on the target and the export format. Packaging never submits the
 
 When Windows is the only selected platform, `--format` (`-f`) selects `setup` (default WiX Burn installer with the Huxer Design installer UI), `zip` (portable archive containing the executable, resources, and runtime DLLs), or `exe` (single-file Release `/MT` executable with embedded HuxerUI resources; rejects signed inputs, private DLL imports, and extra application files—sign the final EXE after packaging).
 
+For Windows setup bundles, [configure how setup handles running applications](/docs/platforms/windows/#running-applications-during-setup) before packaging, especially if your app starts helper processes or supports unattended upgrades.
+
 When macOS is the only selected platform, `--format` (`-f`) selects `dmg` (default `<target>-<version>.dmg` built headlessly without Finder, with Retina HiDPI drag-to-install background artwork, a branded volume icon from `AppIcon.icns`, and Finder layout metadata—override via `platform/macos/dmg-background.{tiff,png}` or `VolumeIcon.icns`), `app` (standalone `<Bundle>.app` preserving symlinks and code-signature attributes), or `zip` (notarization-ready `ditto` archive of `<Bundle>.app` without an `/Applications` link).
 
 When Linux is the only selected platform, `--format` (`-f`) selects `appimage` (default), `deb`, or `rpm`. All three require `patchelf` 0.19.0 or later and binutils. AppImage requires `appimagetool`, DEB requires CPack and `dpkg-shlibdeps`, and RPM requires CPack and `rpmbuild`. Build DEBs and RPMs in the intended distribution family.
@@ -205,7 +207,7 @@ Use Xcode for signing, capabilities, device provisioning, and archive distributi
 
 ```bash
 huxerui sdk list
-huxerui sdk use 0.9.6
+huxerui sdk use 0.9.7
 huxerui sdk update --check
 huxerui sdk update
 huxerui sdk update --mirror https://cnb.cool/HuxerUI/HuxerUI/-/releases
@@ -216,7 +218,7 @@ huxerui sdk update --mirror default
 
 On Windows, the CLI hands installation to a separate process so the active executable can exit. Wait for completion and run `huxerui --version` again to confirm the selected SDK.
 
-The [module examples](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/buildtools/mcpp/examples) demonstrate module imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. See [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/) for mcpp workflows.
+The [module examples](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/buildtools/mcpp/examples) demonstrate module imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. See [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/) for mcpp workflows.
 
 ## Exit behavior
 

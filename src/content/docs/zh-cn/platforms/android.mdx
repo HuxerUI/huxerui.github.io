@@ -14,7 +14,13 @@ huxerui run android
 
 应用 `Runtime` 持有共享服务，每个宿主视图挂载一个 `UiWindow` 负责组合与输入。Java/Kotlin 生命周期、输入法、无障碍节点提供方、文件选择器、HTTP 传输与系统栏均跨越 JNI 边界接入共享 C++ 逻辑。请保持应用 UI 代码平台无关，通过强类型 `ApplicationContext` 注册 Android 专用工厂。
 
-Android 默认采用安全区内容模式。选择 `WindowContentMode::EdgeToEdge` 可绘制到系统栏下方，并配合 `SafeAreaPadding` 与 `SystemBarsAppearance` 控制留白与外观。软键盘视口避让与物理安全区内边距彼此独立：`WindowOptions::keyboard_avoidance` 可选 `KeyboardAvoidance::Resize`（默认）或 `KeyboardAvoidance::Overlay`（配合 `AvoidKeyboard` 与 `WindowHandle::KeyboardBounds()`）。
+Android 默认采用安全区内容模式。选择 `WindowContentMode::EdgeToEdge` 可绘制到系统栏下方，配合 `SafeAreaPadding` 与 `SystemBarsAppearance` 控制留白与外观。
+
+软键盘避让由 `WindowOptions::keyboard_avoidance` 单独控制。默认的 `KeyboardAvoidance::Resize` 会为底部停靠的键盘缩小视口。从 Android 11（API 30）起，视口高度随键盘弹出和收起的动画变化。Android 6 至 10 使用 `adjustResize`。如果页面需要固定，只让输入栏上移，请选择 `KeyboardAvoidance::Overlay`，将输入栏放在裁剪区域之外并加上 `AvoidKeyboard`。可通过 `WindowHandle::KeyboardBounds()` 查询键盘范围。
+
+要让窗口缩放时的底色保持一致，可给 Android 根视图设置不透明的纯色背景。窗口、背景合成和客户区快照都使用这个底色。未设置时，宿主依次尝试主题的 `windowBackground` 和 `colorBackground`，最后根据明暗模式选择默认色。
+
+HuxerUI 库已为 JNI 桥接代码及实现 `HuxerUIPlatformModule.Factory`、`HuxerUIPlatformModule.WindowFactory` 或 `HuxerUIPlatformView.Factory` 的 Java 工厂提供 R8 保留规则。应用自己的 JNI 代码如果还按名称查找其他类或方法，请在应用中保留这些名称，并用开启混淆的发布版本验证。
 
 `PlatformView` 工厂声明在 `<huxerui/android/platform_registry.h>`，外部纹理源使用 `<huxerui/android/external_texture.h>`。JNI 操作必须在 UI 线程执行，并遵守 Java 引用生命周期。
 

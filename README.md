@@ -53,7 +53,7 @@ The home page loads one app at a time, starting with ClearOffice when available.
 | [Draftspan](https://huxerui.org/examples/draftspan/) | Lib-RichEditor |
 | [UI Gallery](https://huxerui.org/examples/ui_gallery/) | HuxerUI framework sources |
 
-Use CMake, Ninja, and the Emscripten version pinned in [huxerui-source.json](huxerui-source.json) to reproduce CI. The official HuxerUI 0.9.6 SDK and all four demos use Emscripten **6.0.13**. If you build only UI Gallery from framework sources, the [minimum version](src/content/docs/platforms/web.mdx) is **4.0.19**.
+Use CMake, Ninja, and the Emscripten version pinned in [huxerui-source.json](huxerui-source.json) to reproduce CI. The official HuxerUI 0.9.7 SDK and all four demos use Emscripten **6.0.13**. If you build only UI Gallery from framework sources, the [minimum version](src/content/docs/platforms/web.mdx) is **4.0.19**.
 
 ### Build UI Gallery
 
@@ -107,4 +107,4 @@ npm run preview
 
 `npm run check` validates API contracts, translations, C++ fences, and Astro types. The production build repeats those checks and writes `dist/`. Both link checks read the generated HTML. Inspect the affected pages in light and dark themes at desktop and mobile widths.
 
-[Validation](.github/workflows/validate.yml) runs on pull requests and pushes to `main`. [GitHub Pages](.github/workflows/deploy.yml) builds and publishes the site on pushes to `main` and manual runs. Twice a day it checks for a new SDK release and skips the scheduled build if the downloads page already lists it.
+[Validation](.github/workflows/validate.yml) runs on pull requests and pushes to `main`. [GitHub Pages](.github/workflows/deploy.yml) builds and publishes the site on pushes to `main` and manual runs. Twice a day it compares the published English and Chinese download links with the latest GitHub release and the available CNB mirrors. If CNB finishes syncing later, the next check picks up the missing Chinese download links. Run `node scripts/collect-release-data.mjs --check-published` to check the live site without writing release metadata.

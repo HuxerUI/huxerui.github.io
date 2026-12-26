@@ -58,7 +58,7 @@ Android / Linux 的 `GlTexture::PublishCurrent` 在生产者当前上下文中�
 | iOS / macOS `MetalTexture` | 在 Objective-C++ 中 `AcquireFrame(origin)` 一并返回持有的纹理与原点方向，在所属 Metal 设备上采样。ARC 自动管理引用，非 ARC 环境需配对 `release` |
 | Web `VideoFrameTexture` | 在浏览器主线程返回独立的 `VideoFrame` 克隆。首次发布前返回 `undefined`，克隆失败返回 `null`。GPU 使用完毕后在同一线程关闭有效克隆 |
 
-首次发布前各平台均返回空结果。上下文、像素格式与同步要求以对应平台头文件为准。若希望在没有 `Image` 挂载显示该纹理时也能获知新帧发布，可调用 `SubscribeFrameAvailable(handler)` 并保持返回的仅移动 `ExternalTexture::FrameSubscription` 存活（请先订阅再检查 `Revision()`，避免漏掉已发布的帧；回调在发布线程同步执行，且不会改变 `IsActive()`）。发布到 `Image` 的完整演示见 [external_texture 示例源码](https://github.com/HuxerUI/HuxerUI/tree/50511359014384bd59fe26853a232b75d86c5c87/examples/external_texture)。
+首次发布前各平台均返回空结果。上下文、像素格式与同步要求以对应平台头文件为准。若希望在没有 `Image` 挂载显示该纹理时也能获知新帧发布，可调用 `SubscribeFrameAvailable(handler)` 并保持返回的仅移动 `ExternalTexture::FrameSubscription` 存活（请先订阅再检查 `Revision()`，避免漏掉已发布的帧；回调在发布线程同步执行，且不会改变 `IsActive()`）。发布到 `Image` 的完整演示见 [external_texture 示例源码](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/examples/external_texture)。
 
 需要直接编辑像素时，请使用 [`SnapshotAsync()` 与 `Bitmap`](/zh-cn/docs/reference/external-texture/#读取像素)。
 

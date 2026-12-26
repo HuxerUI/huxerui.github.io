@@ -37,7 +37,7 @@ Their directory therefore follows the host OS and architecture, not the applicat
 Android and Web artifacts are target outputs carried by the host SDK so one installed tool can build those platforms.
 The Android package contains the HuxerUI AAR plus supported ABI libraries.
 
-The directory `share/huxerui/platform/web/emscripten-<version>/` identifies the compiler used to build `libhuxerui.a`. For the official HuxerUI 0.9.6 SDK, the directory is `emscripten-6.0.13/`. The CLI uses that version as the minimum for [Web builds](/docs/platforms/web/).
+The directory `share/huxerui/platform/web/emscripten-<version>/` identifies the compiler used to build `libhuxerui.a`. For the official HuxerUI 0.9.7 SDK, the directory is `emscripten-6.0.13/`. The CLI uses that version as the minimum for [Web builds](/docs/platforms/web/).
 
 ## Shared and static libraries
 
@@ -103,7 +103,7 @@ scripts\package_sdk.ps1 -Configuration Release
 ./scripts/package_sdk.sh
 ```
 
-Install the platform toolchains before running either script. Building HuxerUI from source requires Emscripten **4.0.19 or later**. The scripts record the active `emcc` version in the SDK they produce. To match the official 0.9.6 release, use **6.0.13**.
+Install the platform toolchains before running either script. Building HuxerUI from source requires Emscripten **4.0.19 or later**. The scripts record the active `emcc` version in the SDK they produce. To match the official 0.9.7 release, use **6.0.13**.
 
 ## Related documentation
 

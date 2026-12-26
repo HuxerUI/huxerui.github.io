@@ -95,15 +95,39 @@ if (response.status === 404) {
   };
 }
 
-const generatedRoot = path.join(websiteRoot, "src", "generated");
-await mkdir(generatedRoot, { recursive: true });
-await writeFile(path.join(generatedRoot, "release.json"), `${JSON.stringify(output, null, 2)}\n`, "utf8");
-if (output.available) {
-  const mirrorCount = output.assets.filter((asset) => asset.mirrorUrl).length;
-  console.log(
-    `Collected ${output.assets.length} SDK archives for ${output.tag}` +
-      (mirrorCount > 0 ? ` (${mirrorCount} CNB mirror links available).` : "."),
+async function publishedDownloads(pathname) {
+  const response = await fetch(`https://huxerui.org${pathname}`, { signal: AbortSignal.timeout(15_000) });
+  if (!response.ok) throw new Error(`Unable to check ${pathname}: ${response.status}`);
+  return response.text();
+}
+
+async function downloadsCurrent(release) {
+  const [english, chinese] = await Promise.all([
+    publishedDownloads("/downloads/"),
+    publishedDownloads("/zh-cn/downloads/"),
+  ]);
+  const listed = (page, url) => page.includes(`href="${url}"`);
+  if (!listed(english, release.releaseUrl) || !listed(chinese, release.releaseUrl)) return false;
+
+  // CNB can finish syncing after publication. A failed probe alone should never trigger a rebuild.
+  return release.assets.every(({ url, mirrorUrl }) =>
+    listed(english, url) && listed(chinese, url) && (!mirrorUrl || listed(chinese, mirrorUrl))
   );
+}
+
+if (process.argv.includes("--check-published")) {
+  console.log(`current=${!output.available || await downloadsCurrent(output)}`);
 } else {
-  console.log(output.message);
+  const generatedRoot = path.join(websiteRoot, "src", "generated");
+  await mkdir(generatedRoot, { recursive: true });
+  await writeFile(path.join(generatedRoot, "release.json"), `${JSON.stringify(output, null, 2)}\n`, "utf8");
+  if (output.available) {
+    const mirrorCount = output.assets.filter((asset) => asset.mirrorUrl).length;
+    console.log(
+      `Collected ${output.assets.length} SDK archives for ${output.tag}` +
+        (mirrorCount > 0 ? ` (${mirrorCount} CNB mirror links available).` : "."),
+    );
+  } else {
+    console.log(output.message);
+  }
 }
