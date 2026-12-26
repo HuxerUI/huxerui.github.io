@@ -5,12 +5,19 @@ sidebar:
   order: 7
 ---
 
-Web builds use Emscripten (at least the installed SDK archive's Emscripten version, or 4.0.19+ for source checkouts; `huxerui setup web` defaults to 6.0.13) and link the HuxerUI static SDK library into a WebAssembly application. The generated Web shell displays a delayed light/dark splash overlay with the app icon and loading indicator before the first animation frame mounts and surfaces load or mount failures.
+Emscripten compiles your C++ application to WebAssembly and links the HuxerUI static library. On a desktop host, run these commands from the application directory.
 
 ```bash
 huxerui setup web
 huxerui run web
 ```
+
+The Emscripten version depends on how you build HuxerUI.
+
+- **With an installed SDK**, the CLI requires at least the version shown in the [Web library directory](/docs/tooling/sdk/#host-tools-and-target-artifacts). For the official 0.9.6 SDK, use **6.0.13**. CMake may warn if you use a newer compiler.
+- **When building HuxerUI from source**, the minimum is **4.0.19**. If no compatible compiler is available, `huxerui setup web` installs **6.0.13** by default.
+
+The generated Web shell shows a light or dark splash screen with the app icon and a progress indicator if the first frame takes time to appear. It also reports loading and mounting errors.
 
 The browser UiWindow owns animation-frame scheduling, canvas presentation, DOM input and IME conversion, HTTP through browser networking, file capabilities, activation, and visibility lifecycle.
 The pinned revision does not yet project the shared semantic tree into an accessible DOM tree; the render canvas and hidden text-input element are marked `aria-hidden`.

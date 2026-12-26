@@ -41,12 +41,12 @@
       "platforms/ios.mdx": "a60dc16375dde8ebff13f7c0f0a6a614430405abc5d0332e23aa8292821affc0",
       "platforms/linux.mdx": "3abcdf53b1a27e73eb92c528947464d98957497921917e06c6c45812c9981773",
       "platforms/macos.mdx": "d1520b12bc579f9c3c40d4ffe97ee2439a5ce11947dc882324000c4085a6384e",
-      "platforms/web.mdx": "c5601195fe6d379cae3e8a11e579572c233e84c3355f8dd7bf4db2e145c5f4d2",
+      "platforms/web.mdx": "b9881caaf39e1d88d53b86ee1a480e123c5868b7f63cf7a1e8edb00d4a9a017f",
       "platforms/windows.mdx": "051d2a18d49fac09bc6dd60b42797e9999342d248442e6b285d79898669c6d87",
       "tooling/cli.mdx": "71080e913f75327cc28765310291c452f294b0231bf7c551dfe925f7372d63d3",
       "tooling/cmake.mdx": "0f6588fb53a8a72ebd405786d44ccef414f6c66e8852d39a2a87389ad3f4f5f6",
       "tooling/cpp-modules-and-mcpp.mdx": "1a1481f5f9caa5e32160f3603c33d323b844a133f934e3564f8a42fce879b2a6",
-      "tooling/sdk.mdx": "c08a4534de6af4dec9d0cd48abb9b494b674255c6a4ab37015f444f5d980e1e2",
+      "tooling/sdk.mdx": "2b89146f92f815d8f4374cff32d91a532d8ce2559a90f6061bc7f1964570c446",
       "tooling/testing-and-delivery.mdx": "ee049a72363ece32d3bbd20fbd3f074fbf5fa78b97a64695184001f949fec3eb"
     }
   }

@@ -1,73 +1,108 @@
 # HuxerUI website
 
-This repository builds the official HuxerUI website and user documentation at [huxerui.org](https://huxerui.org).
-Astro owns the public landing pages and Starlight renders documentation written and maintained in this repository.
+This repository builds [huxerui.org](https://huxerui.org/), the [documentation](https://huxerui.org/docs/), the [WebAssembly examples](https://huxerui.org/examples/), and the [SDK downloads page](https://huxerui.org/downloads/). Astro builds the site and Starlight renders the MDX documentation. The [HuxerUI framework](https://github.com/HuxerUI/HuxerUI) lives in a separate repository.
 
-## Requirements
+## Preview the site
 
-- Node.js 22.23.4 or later (Node.js 24 is used in CI)
-- Git
-- Emscripten 4.0.19, CMake, and Ninja only when building interactive Web examples locally
+Install Git and Node.js 22.23.4 or later with npm. From the repository root, run the following commands.
 
-## Local development
-
-Install exact dependencies:
-
-```bash
+```sh
 npm ci
-```
-
-Run the local development server:
-
-```bash
 npm run dev
 ```
 
-## Documentation
+Open the URL printed by Astro. You can edit pages and documentation without installing a C++ compiler or Emscripten. If no demos have been built locally, the home page shows a gallery screenshot and the example pages display a placeholder.
 
-User documentation lives under `src/content/docs` and is organized around the HuxerUI DSL, components, application services, platform integration, and complete public API coverage.
-Current public headers, executable tests, and examples in [HuxerUI/HuxerUI](https://github.com/HuxerUI/HuxerUI) are the evidence for documented behavior.
-Framework architecture and design notes are not copied into the website.
+Development and production builds fetch SDK release metadata from GitHub. If you hit the anonymous API rate limit, set `GITHUB_TOKEN` in the shell that runs npm. The build also checks which SDK archives have a CNB mirror for the Simplified Chinese downloads page.
 
-`huxerui-source.json` selects the framework repository, ref, and published Web example set.
+## Find the files to edit
 
-## Releases
+| Change | Start here |
+| --- | --- |
+| Home page, downloads, and other public pages | [Shared views](src/views/) and [page routes](src/pages/) |
+| Guides, component pages, and API reference | [English MDX](src/content/docs/) and [Simplified Chinese MDX](src/content/docs/zh-cn/) |
+| Documentation navigation and site labels | [Starlight configuration](astro.config.mjs) and [localized labels](src/data/i18n.ts) |
+| Live examples and source links | [Example catalog](src/data/examples.ts) and [build inputs](huxerui-source.json) |
 
-`scripts/collect-release-data.mjs` requests the latest GitHub Release during the build, reads its archive checksums, and writes ignored static data.
-The resulting page does not call GitHub at browser runtime.
-The Pages workflow checks twice a day for a new SDK release. Scheduled runs skip the build when Downloads already links to that release. Pushes to `main` and manual deployments always build the site. A release refresh does not advance the reviewed documentation or UI Gallery revision.
+Write for application developers. Check API behavior against the selected framework revision's public headers, tests, and examples. Keep component instructions on the component page and shared contracts in the API reference.
 
-## Interactive examples
+### Code examples and translations
 
-The Pages deployment builds UI Gallery from the `webExamples` list in `huxerui-source.json`. Other examples remain available as source links in the documentation.
+After the opening backticks of each C++ block, use one of these forms.
 
-`scripts/stage-web-examples.mjs` copies each HTML, ES module, Wasm binary, and optional resource payload into its own ignored `public/demos/<name>` directory.
-The Examples page loads UI Gallery. The home page shows a screenshot of the gallery and does not load the WebAssembly application.
-Deployment resolves the revision selected by `huxerui-source.json` into `.cache/huxerui` for API checks, C++ example compilation, and the Web build.
+| Fence metadata | Use for |
+| --- | --- |
+| `cpp fragment` | An excerpt that needs surrounding declarations or application state |
+| `cpp compile="counter"` | A self-contained translation unit with a public HuxerUI include |
+| `cpp compile="counter_module" module` | A complete module example using `import huxerui;` |
 
-To stage an existing local Web build:
+Give each complete English example a unique ID. Use the same ID and identical code in its translation. Run `npm run check:examples` to extract the examples into `.cache/docs-examples/`. CI compiles the header examples on Linux and the module examples with MSVC during deployment.
 
-```powershell
-$env:HUXERUI_WEB_BUILD_DIR = "D:\path\to\huxerui-web-build"
+When an English page has a Chinese translation, review both. Run `npm run check:i18n` to find stale translations. After updating them, run `npm run check:i18n -- --record` and review the changes to [the sync manifest](scripts/i18n-sync.json).
+
+## Run the WebAssembly examples locally
+
+The home page loads one app at a time, starting with ClearOffice when available. Each app also has a dedicated page with links to its source and a full-screen view.
+
+| Example | Built from |
+| --- | --- |
+| [ClearOffice](https://huxerui.org/examples/) | Lib-Office |
+| [Nib IDE](https://huxerui.org/examples/nib/) | Lib-IDE |
+| [Draftspan](https://huxerui.org/examples/draftspan/) | Lib-RichEditor |
+| [UI Gallery](https://huxerui.org/examples/ui_gallery/) | HuxerUI framework sources |
+
+Use CMake, Ninja, and the Emscripten version pinned in [huxerui-source.json](huxerui-source.json) to reproduce CI. The official HuxerUI 0.9.6 SDK and all four demos use Emscripten **6.0.13**. If you build only UI Gallery from framework sources, the [minimum version](src/content/docs/platforms/web.mdx) is **4.0.19**.
+
+### Build UI Gallery
+
+The following commands match the x86-64 Linux build in CI. Run them in Bash with Emscripten active. Leave `HUXERUI_SOURCE_DIR` unset so the documentation check prepares the pinned checkout in `.cache/huxerui`.
+
+```bash
+npm run check:docs
+chmod +x .cache/huxerui/tools/prebuilt/linux/x86_64/{hcg,hrc}
+export HUXERUI_WEB_BUILD_DIR="$PWD/.cache/huxerui-web-build"
+emcmake cmake -S .cache/huxerui -B "$HUXERUI_WEB_BUILD_DIR" -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DHUXERUI_BUILD_SHARED=OFF -DHUXERUI_BUILD_STATIC=ON \
+  -DHUXERUI_BUILD_CLI=OFF -DHUXERUI_BUILD_TESTS=OFF -DHUXERUI_BUILD_EXAMPLES=ON
+cmake --build "$HUXERUI_WEB_BUILD_DIR" --parallel --target example_ui_gallery
 npm run stage:examples
 ```
 
-## Validation and deployment
+If you already have a Web build, point `HUXERUI_WEB_BUILD_DIR` at its build directory and run just `npm run stage:examples`. For example, in PowerShell you can set `$env:HUXERUI_WEB_BUILD_DIR = "D:\build\huxerui-web"`.
+
+Staging replaces the generated `public/demos/` directory. Restart the development server or rebuild the site to pick up the staged apps.
+
+### Include the three library apps
+
+Keep `HUXERUI_WEB_BUILD_DIR` set. Set `HUXERUI_HOME` to the root of the installed SDK matching `sdkVersion` in [huxerui-source.json](huxerui-source.json). The [external build script](scripts/build-external-web-example.mjs) checks out each library at its own pinned revision.
 
 ```bash
+export HUXERUI_EXTERNAL_DEMOS_DIR="$PWD/.cache/external-demos"
+for app in clear_office nib draftspan; do
+  node scripts/build-external-web-example.mjs "$app"
+done
+HUXERUI_REQUIRE_EXTERNAL_DEMOS=1 npm run stage:examples
+npm run dev
+```
+
+## Update the documented framework version
+
+[Downloads](https://huxerui.org/downloads/) follows the latest published SDK. The documentation and demos stay on the versions in [huxerui-source.json](huxerui-source.json) until a maintainer updates them.
+
+1. Run `npm run audit:revision -- /path/to/HuxerUI` against a clean checkout of the proposed revision. Review header changes, affected pages, and changes to the framework examples.
+2. Update the [API contracts](scripts/api-coverage.mjs), documentation, translations, installation commands, and source links. Set `ref` to the reviewed commit and check `sdkVersion`, `emscriptenVersion`, and each external library revision.
+3. Run `npm run audit:revision -- /path/to/HuxerUI --record-header-review` to record the reviewed header hashes in [api-review.json](scripts/api-review.json). Review the diff and run the site checks below.
+
+## Validate and publish
+
+```sh
 npm run check
 npm run build
 npm run check:links
+npm run check:external-links
+npm run preview
 ```
 
-`validate.yml` checks every website change.
-`deploy.yml` builds the selected HuxerUI Web examples, validates the site, and deploys the `dist` artifact through GitHub Pages Actions.
-No `gh-pages` branch content is maintained manually.
+`npm run check` validates API contracts, translations, C++ fences, and Astro types. The production build repeats those checks and writes `dist/`. Both link checks read the generated HTML. Inspect the affected pages in light and dark themes at desktop and mobile widths.
 
-## Updating the framework revision
-
-Audit the candidate with npm run audit:revision -- /path/to/HuxerUI. Review changed header owners, public member contracts and selected examples before pinning huxerui-source.json. Update user-facing content and scripts/api-coverage.mjs, then record the reviewed headers with --record-header-review. The tracked scripts/api-review.json catches any later header change, including additions inside an existing header; its hashes are review signals, not an automatic API classification.
-
-Complete C++ fences use compile="id"; explanatory fences use fragment. Add module to a complete import-based unit. Module units are compiled with the pinned modules/huxerui.cppm and the selected MSVC std module, separately from C++20 header examples. Deployment requires both profiles.
-
-Update the version in the installation and CLI examples, the source checkout command, and pinned links in MDX alongside the reviewed revision. The documentation notice shows the source revision and latest released SDK separately. Verify the downloads, source links, and UI Gallery after deployment.
+[Validation](.github/workflows/validate.yml) runs on pull requests and pushes to `main`. [GitHub Pages](.github/workflows/deploy.yml) builds and publishes the site on pushes to `main` and manual runs. Twice a day it checks for a new SDK release and skips the scheduled build if the downloads page already lists it.
