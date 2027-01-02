@@ -13,7 +13,7 @@ Text("Ready")
     .With(
         Padding(12.0F),
         Background(Color::Rgb(235, 248, 240)),
-        Border(Color::Rgb(80, 160, 105), 1.0F),
+        Border(Color::Rgb(80, 160, 105)),
         CornerRadius(8.0F)
     )
 ```
@@ -68,7 +68,7 @@ Presentation transforms affect painting and pointer hit testing but not parent m
 ```cpp fragment
 custom_view.With(
     Enabled(can_activate),
-    Focusable(true),
+    Focusable(),
     Semantics{
         .role = SemanticRole::Button,
         .label = "Run",
@@ -110,9 +110,9 @@ Read [Accessibility](/docs/guides/accessibility/) before excluding descendants o
 Use component-specific fluent methods for semantics that only one component understands:
 
 ```cpp fragment
-Image(images::cover)
+Image(images::pixel_art)
     .Fit(ImageFit::Cover)
-    .Sampling(ImageSampling::Linear)
+    .Sampling(ImageSampling::Nearest)
     .With(Frame{.height = 220.0F})
 ```
 

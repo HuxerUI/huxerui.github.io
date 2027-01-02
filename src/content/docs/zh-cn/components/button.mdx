@@ -8,12 +8,10 @@ sidebar:
 `Button` 是带文字标签的标准操作按钮。
 
 ```cpp fragment
-Button("Save changes").OnClick([] {
-  SaveChanges();
-})
+Button("Save changes").OnClick(SaveChanges)
 ```
 
-按钮标签可以直接传入 `StringResource` 或字符串。需要前置图标时，把图片放在标签前。屏幕阅读器使用标签作为按钮名称，图标只作装饰。
+按钮标签可直接传入字符串或 `StringResource`。需要给本地化标签传参时，也可用 `StringVariant::Format(...)`。需要前置图标时，把图片放在标签前。屏幕阅读器使用标签作为按钮名称，图标只作装饰。
 
 ## 选择按钮样式
 

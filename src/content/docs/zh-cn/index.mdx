@@ -25,7 +25,11 @@ import DocumentationVersion from "../../../components/DocumentationVersion.astro
 
 HuxerUI 界面就是返回 `View` 值的普通 C++ 函数。花括号容器表达子视图层级，强类型修饰符配置可复用的外观与行为，强类型事件连接交互逻辑，不依赖字符串属性表。
 
-```cpp fragment
+```cpp compile="homepage-counter"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
 [[huxerui::composable]]
 View Counter() {
   auto count = UseState(0);
@@ -33,12 +37,9 @@ View Counter() {
   return Column {
     Text::Format("Count: {}", count),
     Button("Increment").OnClick([count] {
-      count += 1;
+      ++count;
     }),
-  }.With(
-      Padding(24.0F),
-      Spacing(12.0F)
-  );
+  }.With(Padding(24.0F), Spacing(12.0F));
 }
 ```
 

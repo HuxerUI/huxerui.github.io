@@ -17,7 +17,7 @@ using namespace huxerui;
 View PriceFilter() {
   auto min_price = UseState(20.0F);
   auto max_price = UseState(80.0F);
-  auto summary = UseState(std::string{"Drag handles to filter"});
+  auto summary = UseState<std::string>("Drag handles to filter");
 
   return Column {
     RangeSlider(min_price, max_price)

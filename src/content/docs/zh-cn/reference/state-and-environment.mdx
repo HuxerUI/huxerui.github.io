@@ -70,7 +70,7 @@ View CounterSettings() {
   return Column {
     Text::Format("Count: {}", count),
     Button("Increment").OnClick([count] {
-      count += 1;
+      ++count;
     }).With(Enabled(enabled)),
     Checkbox("Enable counter", enabled).OnChanged([enabled](bool next) {
       enabled = next;

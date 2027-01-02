@@ -22,10 +22,10 @@ View Counter() {
     Text::Format("Current value: {}", count),
     Row {
       Button("Decrease").OnClick([count] {
-        count -= 1;
+        --count;
       }),
       Button("Increase").OnClick([count] {
-        count += 1;
+        ++count;
       }),
     }.With(Spacing(8.0F)),
   }.With(

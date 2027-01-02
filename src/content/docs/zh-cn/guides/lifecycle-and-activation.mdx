@@ -29,7 +29,7 @@ Lifecycle([document_id] {
 using namespace huxerui;
 
 struct ActivationModel {
-  State<std::string> latest{std::string{"No startup payload"}};
+  State<std::string> latest{"No startup payload"};
 };
 
 std::string DescribeActivation(const ApplicationActivation& activation) {
@@ -105,7 +105,7 @@ void ApplyActivation(AppModel& model, const ApplicationActivation& activation) {
 using namespace huxerui;
 
 struct DocumentModel {
-  State<std::string> content{std::string{"Open a UTF-8 text file"}};
+  State<std::string> content{"Open a UTF-8 text file"};
   TaskHandle pending;
 };
 

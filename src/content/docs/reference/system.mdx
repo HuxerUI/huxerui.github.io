@@ -153,7 +153,7 @@ Task<void> BindQuickCapture(GlobalShortcutHandle shortcuts, State<std::string> s
 View GlobalShortcutPanel() {
   auto application = UseApplication();
   auto tasks = UseTaskScope();
-  auto status = UseState(std::string{"Not registered"});
+  auto status = UseState<std::string>("Not registered");
   auto shortcuts = application.GlobalShortcuts();
   const auto capabilities = shortcuts.Capabilities();
   const auto bindings = shortcuts.Bindings();

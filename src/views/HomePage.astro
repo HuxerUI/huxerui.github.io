@@ -20,7 +20,7 @@ const counter = `<span class="code-attribute">[[huxerui::composable]]</span>
   <span class="code-keyword">return</span> <span class="code-type">Column</span> {
     Text::Format(<span class="code-string">"Count: {}"</span>, count),
     <span class="code-type">Button</span>(<span class="code-string">"Increment"</span>).OnClick([count] {
-      count += <span class="code-number">1</span>;
+      ++count;
     }),
   }.With(Padding(<span class="code-number">24.0F</span>), Spacing(<span class="code-number">12.0F</span>));
 }`;

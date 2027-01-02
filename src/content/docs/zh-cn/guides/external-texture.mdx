@@ -30,7 +30,7 @@ texture->Publish({
     .format = windows::PixelFormat::Rgba8888,
     .pixels = pixels,
 });
-View preview = Image(texture).Fit(ImageFit::Contain);
+View preview = Image(texture);
 ```
 
 `PixelTexture::Publish` 会在返回前复制所需像素行，因此返回后生产者可以安全复用源缓冲区。输入数据为未预乘透明度的 sRGB，渲染器接收其自有副本。不要把这条 CPU 复制规则推广到所有平台纹理类型。

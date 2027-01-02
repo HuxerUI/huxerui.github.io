@@ -64,8 +64,7 @@ using namespace huxerui;
 
 [[huxerui::composable]]
 View EditName(DialogContext dialog, State<std::string> name, ViewHandle editor) {
-  const std::string initial = name;
-  auto draft = UseState(TextEditingValue::FromText(initial));
+  auto draft = UseState(TextEditingValue::FromText(name));
   return Column {
     Text("Rename", TextRole::Title),
     TextField(draft)

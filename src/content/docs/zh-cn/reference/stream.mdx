@@ -112,12 +112,12 @@ Task<void> CopyDocument(File source, File destination, State<std::string> status
     status = output.Error().message;
     co_return;
   }
-  auto copied = co_await input.Value().CopyToAsync(output.Value(), 64 * 1024);
+  auto copied = co_await input->CopyToAsync(output.Value(), 64 * 1024);
   if (!copied.Succeeded()) {
     status = copied.Error().message;
     co_return;
   }
-  auto closed = co_await output.Value().CloseAsync();
+  auto closed = co_await output->CloseAsync();
   status = closed.Succeeded() ? "Copy complete" : closed.Error().message;
 }
 ```

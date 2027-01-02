@@ -36,7 +36,7 @@ resources/
 Column {
   Text(app::strings::welcome),
   Image(app::images::logo),
-  Button(UseString(app::strings::greeting, user_name)),
+  Button(app::strings::save),
 }
 ```
 
@@ -49,6 +49,7 @@ Column {
 
 ```properties
 welcome = Welcome
+save = Save
 greeting = Hello, {0}
 files_selected = {0} of {1} files selected
 ```
@@ -62,7 +63,7 @@ Text::Format(app::strings::files_selected, selected_count, total_count)
 当其他 API 需要立即解析好的 `std::string` 时，使用 `UseString`：
 
 ```cpp fragment
-Button(UseString(app::strings::greeting, user_name))
+auto greeting = UseString(app::strings::greeting, user_name);
 ```
 
 `StringVariant` 用于会在调用返回之后再延迟组合的 API。
@@ -76,7 +77,7 @@ dialog.Show(
 );
 ```
 
-对于像 `Button` 这类期望现成文本标签的组件，不要使用 `StringVariant::Format`。
+`Button` 的标签也接受 `StringVariant`。无参数时直接传资源 ID，带参数时可用 `StringVariant::Format`。
 
 ## 位图密度与矢量解析
 
@@ -130,4 +131,4 @@ std::string ExportHeading(StringResource key) {
 
 显式传入 `ResourceConfiguration` 可固定某次语言/密度快照。不传时，窗口回调与窗口任务遵循其所在窗口/局部 `Locale`，纯应用级工作使用应用默认配置。已捕获的 `Resources` 对象在应用停止后或跨应用实例调用时会拒绝执行。
 
-响应式本地化界面继续使用 `UseString`，非本地化即时格式化使用 `Text::Format`，面向服务或浮层延迟解析的本地化参数使用 `StringVariant::Format`。普通资源 ID 依然可直接构造 `Text` 和 `Image`，获取 `Resources` 服务并不意味着需要提前手动解包资产。
+`ExportHeading` 返回当前语言下的文本。要让界面标题随语言切换，在组合时把资源 ID 传给 `Text` 或 `Text::Format`。

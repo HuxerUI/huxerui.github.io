@@ -10,8 +10,6 @@ sidebar:
 ```cpp fragment
 Image(app::images::cover)
     .Fit(ImageFit::Cover)
-    .Align(HorizontalAlignment::Center, VerticalAlignment::Center)
-    .Sampling(ImageSampling::Linear)
     .With(
         Frame{.width = 320.0F, .height = 180.0F},
         CornerRadius(16.0F),
@@ -28,11 +26,11 @@ Image(app::images::cover)
 只有应用需要已解析的 `ImageAsset` 时才调用 `UseImage`，例如检查资源或在 `Canvas` 中自行绘制。
 
 `ImageFit` 支持 `Fill`、`Contain`、`Cover`、`None` 和 `ScaleDown`。
-对齐方式决定留白的位置或裁剪时保留哪部分内容。
+`Image` 默认按 `Contain` 缩放并居中显示。使用 `Cover` 时，可通过 `.Align(...)` 指定裁剪后保留哪部分内容。
 
 ## 采样与着色
 
-`.Sampling(...)` 设置位图的采样方式。
+位图默认使用 `ImageSampling::Linear`。显示像素画时，使用 `.Sampling(ImageSampling::Nearest)` 保留清晰的像素边缘。
 `.Tint(Color)` 用于给矢量图着色，包括底层为矢量图的图像资源，常用于主题图标。它不适用于普通位图。
 
 ## 无障碍

@@ -36,7 +36,7 @@ Components that own resource presentation accept the generated ID directly:
 Column {
   Text(app::strings::welcome),
   Image(app::images::logo),
-  Button(UseString(app::strings::greeting, user_name)),
+  Button(app::strings::save),
 }
 ```
 
@@ -49,6 +49,7 @@ Split UTF-8 `.properties` string catalogs by feature in any subdirectory under `
 
 ```properties
 welcome = Welcome
+save = Save
 greeting = Hello, {0}
 files_selected = {0} of {1} files selected
 ```
@@ -62,7 +63,7 @@ Text::Format(app::strings::files_selected, selected_count, total_count)
 Use `UseString` when another API requires an immediately resolved `std::string`:
 
 ```cpp fragment
-Button(UseString(app::strings::greeting, user_name))
+auto greeting = UseString(app::strings::greeting, user_name);
 ```
 
 `StringVariant` is for APIs that intentionally retain text and compose it after the call returns.
@@ -76,7 +77,7 @@ dialog.Show(
 );
 ```
 
-Do not use `StringVariant::Format` for an API such as `Button` that expects an already resolved label.
+`Button` also accepts `StringVariant`. Pass the resource ID directly for a fixed label, or use `StringVariant::Format` when the label takes arguments.
 
 ## Resolve raster density and vectors
 
@@ -130,4 +131,4 @@ std::string ExportHeading(StringResource key) {
 
 An explicit ResourceConfiguration preserves a chosen locale/density snapshot. Without one, a window callback/task follows its original effective window/local Locale; application-only work uses application defaults. A captured Resources object rejects a stopped or different application.
 
-Keep UseString for reactive localized UI and Text::Format for immediate nonlocalized formatting. StringVariant::Format stores deferred localized arguments for services or APIs that resolve later. A plain resource ID can still construct Text/Image directly; acquiring Resources does not make early asset resolution necessary.
+`ExportHeading` returns a snapshot. To update a visible heading when the locale changes, pass its key to `Text` or `Text::Format` during composition.

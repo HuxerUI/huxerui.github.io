@@ -16,17 +16,16 @@ using namespace huxerui;
 [[huxerui::composable]]
 View FontSizePicker() {
   auto font_size = UseState(16.0);
-  auto committed = UseState(std::string{"16 px"});
+  auto committed = UseState<std::string>("16 px");
 
   return Column {
     SpinBox(font_size)
         .Label("Font size")
         .Range(8.0, 72.0)
-        .Step(1.0)
         .PageStep(4.0)
         .Decimals(0)
         .Suffix("px")
-        .WheelStep(true)
+        .WheelStep()
         .OnChanged([font_size](double next) {
           font_size = next;
         })
@@ -49,12 +48,12 @@ Pass application-owned domain feedback through `.Validation(ValidationResult)` w
 ## Layout and stepping options
 
 - `.Range(min, max)`, `.Minimum(min)`, `.Maximum(max)`: inclusive finite bounds.
-- `.Step(step)` and `.PageStep(step)`: increment sizes for buttons/arrow keys/wheel and `PageUp`/`PageDown` (defaults to `10 * Step`).
+- `.Step(step)` sets the increment for buttons, arrow keys, and the wheel (default `1.0`). `.PageStep(step)` sets the increment for `PageUp` and `PageDown` (default `10 * Step`).
 - `.Decimals(digits)`: fixes displayed fractional digits (`0` through `15`) and rounds committed/stepped values to that precision.
 - `.Prefix(text)` and `.Suffix(text)`: non-editable affixes rendered inside the field.
 - `.ButtonPlacement(SpinBoxButtonPlacement)`: `Compact` (stacked trailing buttons), `Split` (leading decrement, trailing increment), or `Hidden` (keyboard/wheel/semantic stepping only).
 - `.Variant(TextFieldVariant)` controls the field surface and `.Align(TextAlign)` aligns the number. `TextFieldVariant::Plain` hides the visible label and removes the field decoration. The step buttons and `SpinBoxStyle` sizing still apply.
-- `.Wrap(bool)` and `.WheelStep(bool)`: wrap across finite bounds and allow mouse-wheel stepping while focused.
+- `.Wrap()` enables wrapping across finite bounds. `.WheelStep()` enables mouse-wheel stepping while focused. Both are off by default.
 
 ## Theme behavior
 

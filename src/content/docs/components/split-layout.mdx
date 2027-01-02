@@ -23,21 +23,20 @@ struct PaneSizing {
 View ResizableInspector() {
   auto sizes = UseState(std::vector<PaneSizing>{
       {Frame{.width = 180.0F, .min_width = 120.0F}, Grow{0.0F}},
-      {Frame{.min_width = 160.0F}, Grow{1.0F}},
+      {Frame{.min_width = 160.0F}, Grow()},
   });
   const std::vector<PaneSizing>& panes = sizes;
   return SplitLayout {
     Text("Inspector").With(panes[0].frame, panes[0].grow).Key("inspector"),
     Text("Document").With(panes[1].frame, panes[1].grow).Key("document"),
-  }.Orientation(Axis::Horizontal)
-      .OnChanged([sizes](const std::vector<SplitChange>& changes) {
-        sizes.Update([&](std::vector<PaneSizing>& next) {
-          for (const auto& change : changes) {
-            next.at(change.index) = {change.frame, change.grow};
-          }
-        });
-      })
-      .With(Frame{.height = 320.0F});
+  }.OnChanged([sizes](const std::vector<SplitChange>& changes) {
+      sizes.Update([&](std::vector<PaneSizing>& next) {
+        for (const auto& change : changes) {
+          next.at(change.index) = {change.frame, change.grow};
+        }
+      });
+    })
+    .With(Frame{.height = 320.0F});
 }
 ```
 

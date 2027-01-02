@@ -49,9 +49,7 @@ View ImagePreview(ImageResource image) {
   auto degrees = UseState(0.0F);
 
   return Stack {
-    Image(image)
-        .Fit(ImageFit::Contain)
-        .With(Frame{.width = 240.0F, .height = 240.0F}, Scale(zoom), Rotation(degrees)),
+    Image(image).With(Frame{.width = 240.0F, .height = 240.0F}, Scale(zoom), Rotation(degrees)),
   }.With(Frame{.width = 240.0F, .height = 240.0F}, ClipChildren{}, TransformGesture{})
       .On<TransformEvents::Changed>([zoom, degrees](const TransformEvent& event) {
         zoom = std::clamp(zoom * event.scale, 0.5F, 4.0F);

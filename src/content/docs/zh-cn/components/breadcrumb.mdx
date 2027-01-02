@@ -10,30 +10,19 @@ description: 用面包屑展示层级路径，支持自定义分隔符和自动�
 ```cpp compile="breadcrumb-trail"
 #include <huxerui/huxerui.h>
 #include <cstddef>
-#include <string>
 #include <vector>
 
 using namespace huxerui;
 
 [[huxerui::composable]]
 View FileBreadcrumb() {
-  auto segments = UseState(std::vector<std::string>{"Home", "Projects", "HuxerUI", "src", "main.cpp"});
-  const std::vector<std::string>& current = segments;
-  std::vector<StringVariant> labels;
-  labels.reserve(current.size());
-  for (const auto& segment : current) {
-    labels.emplace_back(segment);
-  }
+  auto segments = UseState(std::vector<StringVariant>{"Home", "Projects", "HuxerUI", "src", "main.cpp"});
 
-  return Breadcrumb(labels)
+  return Breadcrumb(segments)
       .MaxVisibleItems(4)
       .Label("Current path")
       .OnSelected([segments](std::size_t index) {
-        std::vector<std::string> next = segments;
-        if (index + 1 < next.size()) {
-          next.resize(index + 1);
-          segments = next;
-        }
+        segments.Update([index](auto& items) { items.resize(index + 1); });
       });
 }
 ```

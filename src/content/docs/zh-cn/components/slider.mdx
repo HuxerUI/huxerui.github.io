@@ -86,7 +86,7 @@ using namespace huxerui;
 [[huxerui::composable]]
 View VolumeAdjustment() {
   auto volume = UseState(0.5F);
-  auto status = UseState(std::string{"Ready"});
+  auto status = UseState<std::string>("Ready");
   return Column {
     Slider(volume)
         .OnChanged([volume](float next) { volume = next; })

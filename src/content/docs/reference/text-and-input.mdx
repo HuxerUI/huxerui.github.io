@@ -111,7 +111,7 @@ Task<void> ReportClipboardWrite(Task<bool> write, State<std::string> status) {
 View CopyHeading() {
   auto clipboard = UseApplication().Clipboard();
   auto tasks = UseTaskScope();
-  auto status = UseState(std::string{"Ready to copy"});
+  auto status = UseState<std::string>("Ready to copy");
 
   return Column {
     Button("Copy heading").OnClick([clipboard, tasks, status] {
@@ -138,7 +138,7 @@ using namespace huxerui;
 
 [[huxerui::composable]]
 View AccountEmail() {
-  auto email = UseState(TextEditingValue::FromText(""));
+  auto email = UseState(TextEditingValue{});
 
   return TextField(email)
       .Label("Email")

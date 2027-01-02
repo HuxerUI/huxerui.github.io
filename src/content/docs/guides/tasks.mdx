@@ -104,7 +104,7 @@ UseApplicationTaskScope belongs to the original Runtime and runs without UI fram
 using namespace huxerui;
 
 struct SyncModel {
-  State<std::string> status{std::string{"Waiting"}};
+  State<std::string> status{"Waiting"};
 };
 
 void InstallSync(ApplicationContext& context) {

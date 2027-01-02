@@ -16,7 +16,7 @@ View CounterSnippet() {
 
 [[huxerui::composable]]
 View ControlledTextFieldSnippet() {
-  auto value = UseState(TextEditingValue::FromText(""));
+  auto value = UseState(TextEditingValue{});
 
   return TextField(value)
       .Label("Name")
@@ -24,10 +24,10 @@ View ControlledTextFieldSnippet() {
       .OnChanged([value](const TextEditingValue& next) { value = next; });
 }
 
-View ResourceSnippet(StringResource title, ImageResource cover, int unread_count) {
+View ResourceSnippet(StringResource title, StringResource action, ImageResource cover, int unread_count) {
   return Column {
     Text::Format(title, unread_count),
-    Button(UseString(title, unread_count)),
+    Button(action),
     Image(cover).Fit(ImageFit::Cover),
   };
 }
@@ -35,15 +35,13 @@ View ResourceSnippet(StringResource title, ImageResource cover, int unread_count
 View InteractionVisualSnippet() {
   Indication action_feedback {
     .hover = IndicationLayer {
-      .fill = VisualFill(Color::Rgb(255, 255, 255, 0.10F)),
-      .placement = IndicationPlacement::AboveContent,
+      .fill = VisualFill(Color::White().WithAlpha(0.10F)),
     },
     .press = IndicationLayer {
-      .fill = VisualFill(Color::Rgb(255, 255, 255, 0.18F)),
-      .placement = IndicationPlacement::AboveContent,
+      .fill = VisualFill(Color::White().WithAlpha(0.18F)),
     },
     .ripple = RippleEffect {
-      .color = Color::Rgb(255, 255, 255, 0.24F),
+      .color = Color::White().WithAlpha(0.24F),
     },
   };
 

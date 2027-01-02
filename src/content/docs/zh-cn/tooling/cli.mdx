@@ -60,7 +60,6 @@ huxerui platform add ios
 ```bash
 huxerui create app notes --build-system mcpp --template navigation
 cd notes
-huxerui build windows
 huxerui run windows
 ```
 
@@ -116,7 +115,7 @@ huxerui build
 huxerui build windows,web --config release
 ```
 
-`run` 每次仅接受单个平台：
+`run` 会构建并启动应用，每次指定一个平台：
 
 ```bash
 huxerui run windows

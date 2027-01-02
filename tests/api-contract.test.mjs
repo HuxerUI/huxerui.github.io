@@ -1,8 +1,38 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  collectPublicEnums, enumCoverageErrors, enumReferenceErrors, fieldTableErrors, headerReviewHash, normalizeDeclaration, typeBody,
+  collectPublicEnums, enumCoverageErrors, enumReferenceErrors, exampleStyleErrors, fieldTableErrors,
+  headerReviewHash, normalizeDeclaration, typeBody,
 } from "../scripts/api-contract.mjs";
+
+test("example checks flag redundant initialization, modifiers, duration constructors and explicit State reads", () => {
+  const errors = exampleStyleErrors(`
+    UseState(TextEditingValue::FromText( "" ));
+    Delay(std::chrono::milliseconds{300});
+    Spacer().With(Grow{1.0F});
+    state.Get();
+  `);
+  assert.equal(errors.length, 4);
+  assert.match(exampleStyleErrors("Image(UseImage(images::cover))")[0], /resource ID/);
+  assert.match(exampleStyleErrors("Spacer().With(Grow(1.0F))")[0], /Spacer/);
+  assert.match(exampleStyleErrors("Delay(std::chrono::seconds(2))")[0], /duration/);
+});
+
+test("example checks allow meaningful values, type conversions, comments and string contents", () => {
+  assert.deepEqual(exampleStyleErrors(`
+    // Delay(std::chrono::milliseconds{300});
+    Text("state.Get() or Spacer().With(Grow())");
+    Button(StringVariant::Format(strings::open, count));
+    Image(images::cover);
+    auto image = UseImage(images::cover);
+    UseState(TextEditingValue::FromText("Draft"));
+    UseState(std::chrono::minutes{9h});
+    Delay(std::chrono::milliseconds{delay});
+    Delay(300ms);
+    Spacer().With(Grow(2.0F));
+    Spacer().With(Grow(), Padding(8.0F));
+  `), []);
+});
 
 test("member contracts inspect the declared owner rather than another class in the header", () => {
   const source = "class Handle; class Installer { public: void OnActivation(int); }; class Handle { public: bool IsOpen() const; };";

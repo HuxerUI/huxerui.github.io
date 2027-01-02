@@ -16,7 +16,7 @@ using namespace huxerui;
 View NotesPanel() {
   auto draft = UseState(TextEditingValue::FromText("A retained draft"));
   return TextField(draft)
-      .OnChanged([draft](TextEditingValue next) { draft = next; })
+      .OnChanged([draft](const TextEditingValue& next) { draft = next; })
       .With(Padding(12.0F));
 }
 
@@ -24,7 +24,7 @@ View NotesPanel() {
 View Workspace() {
   auto tree = UseState(DockTree::Split(Axis::Horizontal, {
     DockTree::Tabs({"project"}).With(Frame{.width = 180.0F, .min_width = 120.0F}),
-    DockTree::Tabs({"notes", "output"}, "notes").With(Grow{1.0F}),
+    DockTree::Tabs({"notes", "output"}, "notes").With(Grow()),
   }));
   return DockLayout({
       DockItem("project", "Project", Text("Files and folders")).Closable(false),

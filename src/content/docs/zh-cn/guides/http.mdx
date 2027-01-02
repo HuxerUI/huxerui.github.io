@@ -12,7 +12,6 @@ description: 通过各平台原生网络传输发送异步 HTTP 请求
 Task<void> LoadFeed(std::shared_ptr<HttpClient> http, State<std::string> output) {
   auto opened = co_await http->SendAsync({
       .url = "https://example.com/feed.json",
-      .method = HttpMethod::Get,
       .max_response_bytes = 1024 * 1024,
   });
   if (!opened.Succeeded()) {

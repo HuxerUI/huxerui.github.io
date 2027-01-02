@@ -8,7 +8,7 @@ import {
   publicHeaders,
 } from "./api-coverage.mjs";
 import {
-  collectPublicEnums, contractErrors, cppFence, enumReferenceErrors, headerReviewHash,
+  collectPublicEnums, contractErrors, enumReferenceErrors, headerReviewHash,
 } from "./api-contract.mjs";
 import review from "./api-review.json" with { type: "json" };
 import { loadSourceConfig } from "./source-config.mjs";
@@ -145,24 +145,11 @@ for (const header of actualPublicHeaders) {
 
 const documents = await collectFiles(docsRoot, ".mdx");
 
-const discouraged = [
-  { pattern: /\.Get\(\)/g, message: "Prefer natural State reads or operator-> in user examples" },
-  { pattern: /Image\s*\(\s*UseImage\s*\(/g, message: "Construct Image directly from ImageResource" },
-  { pattern: /Button\s*\(\s*StringVariant::Format\s*\(/g, message: "Resolve immediate Button labels with UseString" },
-];
-
 for (const document of documents) {
   const content = await readFile(document, "utf8");
   const relative = path.relative(docsRoot, document).split(path.sep).join("/");
   for (const { line, reference } of enumReferenceErrors(content, enums)) {
     failures.push(`${relative}:${line}: Unknown public enum value ${reference}`);
-  }
-  const cppBlocks = [...content.matchAll(cppFence)].map((match) => match[1]).join("\n");
-  for (const rule of discouraged) {
-    rule.pattern.lastIndex = 0;
-    if (rule.pattern.test(cppBlocks)) {
-      failures.push(`${relative}: ${rule.message}`);
-    }
   }
 }
 

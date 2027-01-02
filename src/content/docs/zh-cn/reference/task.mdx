@@ -54,14 +54,13 @@ View RefreshButton(State<std::string> status) {
 ```cpp compile="worker-task"
 #include <huxerui/huxerui.h>
 
-#include <algorithm>
 #include <string>
 
 using namespace huxerui;
 
 Task<void> Normalize(std::string input, State<std::string> output) {
   output = co_await RunWorker([](std::string value) {
-    value.erase(std::remove(value.begin(), value.end(), '\r'), value.end());
+    std::erase(value, '\r');
     return value;
   }, input);
 }
@@ -101,7 +100,7 @@ using namespace huxerui;
 
 [[huxerui::composable]]
 View DelayedLookup() {
-  auto query = UseState(TextEditingValue::FromText(""));
+  auto query = UseState(TextEditingValue{});
   auto result = UseState<std::string>("Enter a query");
   auto tasks = UseTaskScope();
   const std::string text = query->text;

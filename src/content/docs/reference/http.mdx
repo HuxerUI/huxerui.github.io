@@ -35,7 +35,6 @@ using namespace huxerui;
 Task<void> LoadStatus(std::shared_ptr<HttpClient> http, State<std::string> output) {
   auto opened = co_await http->SendAsync({
       .url = "https://example.com/status",
-      .method = HttpMethod::Get,
       .max_response_bytes = 64 * 1024,
   });
   if (!opened.Succeeded()) {

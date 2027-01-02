@@ -115,7 +115,12 @@ static_assert(std::same_as<decltype(Validate(std::string_view{}, Required(), Ema
 
 static_assert(PubliclyConstructible<ResourceId, std::string, std::string>);
 static_assert(PubliclyConstructible<StringVariant, StringResource>);
-static_assert(std::same_as<decltype(UseString(StringResource("app", "text"))), std::string>);
+static_assert(requires(StringResource label, int count) {
+  { UseString(label) } -> std::same_as<std::string>;
+  { UseString(label, count) } -> std::same_as<std::string>;
+  { Button(label) } -> std::same_as<Button>;
+  { Button(StringVariant::Format(label, count)) } -> std::same_as<Button>;
+});
 static_assert(std::same_as<decltype(UseImage(ImageResource("app", "image"))), ImageAsset>);
 static_assert(std::same_as<decltype(UseRawResource(RawResource("app", "raw"))), RawAsset>);
 static_assert(requires(const RawAsset& asset) {

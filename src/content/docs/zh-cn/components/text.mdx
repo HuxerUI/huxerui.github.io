@@ -18,11 +18,11 @@ Column {
 ## 文本值与格式化
 
 `Text` 接受 `StringResource`、`std::string`、`std::string_view`、字符串字面量或可打印的 `State<T>`。
-`Text::Format` 按顺序替换 `{}` 占位符，格式串可以是字符串视图或本地化的 `StringResource`。
+格式串为字面量时，`Text::Format` 按顺序填入每个 `{}`。传入 `StringResource` 时，在资源文件里用 `{0}`、`{1}` 等编号占位符，方便翻译时调整参数顺序。
 
 ```cpp fragment
 Text::Format("{} of {} files", completed, total)
-Text::Format(app::strings::welcome, user_name)
+Text::Format(app::strings::greeting, user_name)
 ```
 
 用 `{{` 和 `}}` 转义花括号。

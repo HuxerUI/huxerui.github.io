@@ -17,7 +17,7 @@ View Counter() {
   return Column {
     Text::Format("Count: {}", count),
     Button("Increment").OnClick([count] {
-      count += 1;
+      ++count;
     }),
   }.With(Spacing(12.0F));
 }

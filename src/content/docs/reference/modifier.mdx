@@ -40,7 +40,7 @@ A copyable struct providing `void Configure(ModifierContext& context) const` can
 
 `RequestFocus(bool focus_visible = false)` is an application-thread operation. The default transfers focus without a focus ring. Pass `true` for actions such as a keyboard shortcut that intentionally moves visible focus. It succeeds when the eligible target owns focus after the call, including when it already had focus. A missing, disabled, input-excluded, or modal-ineligible target returns false without queuing a request. Calls during a focus-change notification also return false. Calls during composition, from another thread, or from another application's context throw `std::logic_error`.
 
-Binding a handle does not make its view focusable. Built-in controls retain their usual focus policy. A custom control may opt in through `Focusable(true)`. Logical focus and operating-system keyboard display are separate outcomes.
+Binding a handle does not make its view focusable. Built-in controls retain their usual focus policy. A custom control may opt in through `Focusable()`. Logical focus and operating-system keyboard display are separate outcomes.
 
 ## `NodeExtension`
 

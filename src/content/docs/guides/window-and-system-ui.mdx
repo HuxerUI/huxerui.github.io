@@ -12,7 +12,7 @@ It sets title, initial logical size, content mode, chrome mode, preferred custom
 
 ```cpp fragment
 return Content().With(
-    SafeAreaPadding{.top = true, .right = true, .bottom = true, .left = true},
+    SafeAreaPadding{},
     SystemBarsAppearance{
         .status_bar_background = theme.colors.primary,
         .status_bar_content = SystemBarContentBrightness::Light,
@@ -89,12 +89,12 @@ using namespace huxerui;
 
 [[huxerui::composable]]
 View KeyboardControls() {
-  auto value = UseState(TextEditingValue::FromText(""));
+  auto value = UseState(TextEditingValue{});
   auto window = UseWindow();
   return Column {
     TextField(value)
         .InputConfiguration({.keyboard_policy = SoftwareKeyboardPolicy::Manual})
-        .OnChanged([value](TextEditingValue next) { value = next; }),
+        .OnChanged([value](const TextEditingValue& next) { value = next; }),
     Button("Show keyboard").OnClick([window] { window.ShowKeyboard(); }),
     Button("Hide keyboard").OnClick([window] { window.HideKeyboard(); }),
   }.With(Spacing(12.0F), Padding(16.0F));

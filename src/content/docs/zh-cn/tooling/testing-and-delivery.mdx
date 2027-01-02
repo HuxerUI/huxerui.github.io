@@ -30,9 +30,9 @@ using namespace huxerui;
 using namespace huxerui::testing;
 
 View EditorApp() {
-  auto value = UseState(TextEditingValue::FromText(""));
+  auto value = UseState(TextEditingValue{});
   return Column {
-    TextField(value).OnChanged([value](TextEditingValue next) { value = next; }).Key("editor"),
+    TextField(value).OnChanged([value](const TextEditingValue& next) { value = next; }).Key("editor"),
     Text(value->text).Key("preview"),
   }.With(Padding(16.0F));
 }

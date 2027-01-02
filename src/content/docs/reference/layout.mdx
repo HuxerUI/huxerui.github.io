@@ -107,8 +107,7 @@ public:
     VirtualLayoutResult result;
     for (std::size_t index = first; index < last; ++index) {
       ViewNode& item = context.Item(index);
-      const Size measured = context.Measure(item, {size.width, size.width, row_height, row_height});
-      static_cast<void>(measured);
+      context.Measure(item, {size.width, size.width, row_height, row_height});
       result.Place(item, {0.0F, static_cast<float>(index) * row_height});
     }
     return result.SetSize(size)

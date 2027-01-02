@@ -16,17 +16,16 @@ using namespace huxerui;
 [[huxerui::composable]]
 View FontSizePicker() {
   auto font_size = UseState(16.0);
-  auto committed = UseState(std::string{"16 px"});
+  auto committed = UseState<std::string>("16 px");
 
   return Column {
     SpinBox(font_size)
         .Label("Font size")
         .Range(8.0, 72.0)
-        .Step(1.0)
         .PageStep(4.0)
         .Decimals(0)
         .Suffix("px")
-        .WheelStep(true)
+        .WheelStep()
         .OnChanged([font_size](double next) {
           font_size = next;
         })
@@ -49,12 +48,12 @@ View FontSizePicker() {
 ## 布局与步进选项
 
 - `.Range(min, max)`、`.Minimum(min)`、`.Maximum(max)` 设置包含端点的有限范围。
-- `.Step(step)` 设置按钮、方向键和滚轮的步长，`.PageStep(step)` 设置 `PageUp` 和 `PageDown` 的步长，后者默认为 `10 * Step`。
+- `.Step(step)` 设置按钮、方向键和滚轮的步长，默认为 `1.0`。`.PageStep(step)` 设置 `PageUp` 和 `PageDown` 的步长，默认为 `10 * Step`
 - `.Decimals(digits)` 指定显示的小数位数（`0` 至 `15`），提交和步进时按该精度四舍五入。
 - `.Prefix(text)` 和 `.Suffix(text)` 在输入框内显示不可编辑的前后缀。
 - `.ButtonPlacement(SpinBoxButtonPlacement)` 支持 `Compact`（末尾上下排列）、`Split`（两端分别减和加）或 `Hidden`（仅用键盘、滚轮或无障碍操作调节）
 - `.Variant(TextFieldVariant)` 设置输入框外观，`.Align(TextAlign)` 设置数字对齐方式。`TextFieldVariant::Plain` 隐藏可见标签，去掉输入框装饰，保留步进按钮和 `SpinBoxStyle` 的尺寸设置
-- `.Wrap(bool)` 允许越过有限边界后循环取值，`.WheelStep(bool)` 允许聚焦时用滚轮调节。
+- `.Wrap()` 允许越过有限边界后循环取值，`.WheelStep()` 允许聚焦时用滚轮调节。两项默认关闭
 
 ## 主题样式
 

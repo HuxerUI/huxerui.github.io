@@ -12,7 +12,7 @@ Text("Ready")
     .With(
         Padding(12.0F),
         Background(Color::Rgb(235, 248, 240)),
-        Border(Color::Rgb(80, 160, 105), 1.0F),
+        Border(Color::Rgb(80, 160, 105)),
         CornerRadius(8.0F)
     )
 ```
@@ -65,7 +65,7 @@ Row {
 ```cpp fragment
 custom_view.With(
     Enabled(can_activate),
-    Focusable(true),
+    Focusable(),
     Semantics{
         .role = SemanticRole::Button,
         .label = "Run",
@@ -103,9 +103,9 @@ card.With(
 仅某个组件自身理解的专属语义使用该组件的链式方法：
 
 ```cpp fragment
-Image(images::cover)
+Image(images::pixel_art)
     .Fit(ImageFit::Cover)
-    .Sampling(ImageSampling::Linear)
+    .Sampling(ImageSampling::Nearest)
     .With(Frame{.height = 220.0F})
 ```
 

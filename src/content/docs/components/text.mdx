@@ -18,11 +18,11 @@ Column {
 ## Values and formatting
 
 Construct `Text` from `StringResource`, `std::string`, `std::string_view`, a string literal, or a printable `State<T>`.
-`Text::Format` replaces ordered `{}` placeholders and accepts either a string view or localized `StringResource`.
+For a literal, `Text::Format` fills each `{}` in order. For a `StringResource`, use numbered placeholders such as `{0}` and `{1}` in the catalog so translators can reorder the arguments.
 
 ```cpp fragment
 Text::Format("{} of {} files", completed, total)
-Text::Format(app::strings::welcome, user_name)
+Text::Format(app::strings::greeting, user_name)
 ```
 
 Escape literal braces as `{{` and `}}`.

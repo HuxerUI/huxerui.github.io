@@ -30,7 +30,7 @@ texture->Publish({
     .format = windows::PixelFormat::Rgba8888,
     .pixels = pixels,
 });
-View preview = Image(texture).Fit(ImageFit::Contain);
+View preview = Image(texture);
 ```
 
 `PixelTexture::Publish` copies required rows before returning, so this producer may reuse the source bytes. The input is straight-alpha untagged sRGB; the renderer receives its owned representation. Do not generalize this CPU-copy rule to all platform objects.

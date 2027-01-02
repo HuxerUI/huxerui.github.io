@@ -11,9 +11,7 @@ Handlers are bound declaratively and replaced when the node recomposes.
 ## Convenience events
 
 ```cpp fragment
-Button("Save").OnClick([] {
-  SaveDocument();
-})
+Button("Save").OnClick(SaveDocument)
 ```
 
 Controls add type-safe conveniences for their primary output:

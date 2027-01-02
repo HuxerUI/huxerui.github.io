@@ -16,14 +16,18 @@ using namespace huxerui;
 View ArchiveAction() {
   auto archived = UseState(false);
   auto snack_bar = UseSnackBar();
-  return Button("Archive").OnClick([archived, snack_bar] {
-    archived = true;
-    snack_bar.Show("Item archived", "Undo", [archived] { archived = false; });
-  });
+  return Button(archived ? "Archived" : "Archive")
+      .OnClick([archived, snack_bar] {
+        archived = true;
+        snack_bar.Show("Item archived", "Undo", [archived] { archived = false; });
+      })
+      .With(Enabled(!archived));
 }
 ```
 
-The action dismisses its request before invoking the callback. Showing a newer message replaces the current one atomically; callbacks or timers belonging to an older request cannot dismiss the replacement.
+Archiving disables the button and changes its label to “Archived”. Choosing “Undo” dismisses the message, then resets `archived` and enables the button again.
+
+A new message replaces the current one. Callbacks and timers from the previous message cannot dismiss its replacement.
 
 ## API and timing
 

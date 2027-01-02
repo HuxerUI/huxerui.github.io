@@ -16,7 +16,7 @@ using namespace huxerui;
 View DocumentActions() {
   auto menu = UseMenu();
   auto target = UseViewHandle();
-  auto action = UseState(std::string{"Choose an action"});
+  auto action = UseState<std::string>("Choose an action");
 
   return Column {
     Text(action),

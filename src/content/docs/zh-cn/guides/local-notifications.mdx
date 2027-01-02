@@ -90,7 +90,7 @@ Task<LocalNotificationOperationStatus> CancelReminder(LocalNotificationHandle no
 using namespace huxerui;
 
 struct NotificationModel {
-  State<std::string> message{std::string{"No notification opened"}};
+  State<std::string> message{"No notification opened"};
 };
 
 void InstallNotificationPolicy(ApplicationContext& context) {

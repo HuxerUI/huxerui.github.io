@@ -54,20 +54,20 @@ Factories: `FromFile(const File&, scale = 1.0F)`, `FromEncoded`, and `CopyEncode
 
 using namespace huxerui;
 
-[[huxerui::composable]]
 View InboxSummary(int unread_count) {
   const StringResource title("app", "inbox_title");
+  const StringResource action("app", "open_inbox");
   const ImageResource cover("app", "inbox_cover");
 
   return Column {
     Text::Format(title, unread_count),
-    Button(UseString(title, unread_count)),
+    Button(action),
     Image(cover).Fit(ImageFit::Cover),
   }.With(Spacing(12.0F));
 }
 ```
 
-`Text::Format` resolves text owned by `Text`; `UseString` resolves an immediate string for `Button`; `Image` receives its resource ID directly.
+Give `inbox_title` a placeholder such as `Inbox ({0})` for the unread count. `Button` and `Image` take their resource IDs directly.
 
 ## Buffer ownership and decoded text
 

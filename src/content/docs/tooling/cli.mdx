@@ -63,7 +63,6 @@ huxerui platform add ios
 ```bash
 huxerui create app notes --build-system mcpp --template navigation
 cd notes
-huxerui build windows
 huxerui run windows
 ```
 
@@ -124,7 +123,7 @@ huxerui build
 huxerui build windows,web --config release
 ```
 
-`run` accepts exactly one platform because it launches one application instance:
+`run` builds and launches the app on one platform at a time:
 
 ```bash
 huxerui run windows

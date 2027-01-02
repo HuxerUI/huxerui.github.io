@@ -8,12 +8,10 @@ sidebar:
 `Button` is the standard labeled action control.
 
 ```cpp fragment
-Button("Save changes").OnClick([] {
-  SaveChanges();
-})
+Button("Save changes").OnClick(SaveChanges)
 ```
 
-Pass a `StringResource` or a string as the label. For an action with a leading icon, pass the image first. The label supplies the accessible name. The icon is decorative.
+Pass a string or a `StringResource` directly. For a label with localized arguments, `Button` also accepts `StringVariant::Format(...)`. For an action with a leading icon, pass the image first. The label supplies the accessible name. The icon is decorative.
 
 ## Choose an action style
 

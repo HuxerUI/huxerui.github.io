@@ -10,9 +10,7 @@ sidebar:
 ## 便捷事件方法
 
 ```cpp fragment
-Button("Save").OnClick([] {
-  SaveDocument();
-})
+Button("Save").OnClick(SaveDocument)
 ```
 
 内置控件为主要输出提供类型安全的便捷方法：

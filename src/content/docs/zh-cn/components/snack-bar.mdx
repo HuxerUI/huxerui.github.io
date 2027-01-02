@@ -16,14 +16,18 @@ using namespace huxerui;
 View ArchiveAction() {
   auto archived = UseState(false);
   auto snack_bar = UseSnackBar();
-  return Button("Archive").OnClick([archived, snack_bar] {
-    archived = true;
-    snack_bar.Show("Item archived", "Undo", [archived] { archived = false; });
-  });
+  return Button(archived ? "Archived" : "Archive")
+      .OnClick([archived, snack_bar] {
+        archived = true;
+        snack_bar.Show("Item archived", "Undo", [archived] { archived = false; });
+      })
+      .With(Enabled(!archived));
 }
 ```
 
-点击操作会先关闭对应提示再调用回调。新提示会立即替换旧提示，旧回调和计时器不会误关新提示。
+归档后，按钮显示“Archived”并禁用。点击“Undo”会先关闭提示，再重置 `archived`，按钮恢复可用。
+
+新提示会立即替换旧提示，旧回调和计时器不会误关新提示。
 
 ## API 与计时
 

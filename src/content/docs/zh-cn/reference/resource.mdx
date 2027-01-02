@@ -54,20 +54,20 @@ sidebar:
 
 using namespace huxerui;
 
-[[huxerui::composable]]
 View InboxSummary(int unread_count) {
   const StringResource title("app", "inbox_title");
+  const StringResource action("app", "open_inbox");
   const ImageResource cover("app", "inbox_cover");
 
   return Column {
     Text::Format(title, unread_count),
-    Button(UseString(title, unread_count)),
+    Button(action),
     Image(cover).Fit(ImageFit::Cover),
   }.With(Spacing(12.0F));
 }
 ```
 
-`Text::Format` 为 `Text` 格式化文字，`UseString` 为 `Button` 立即取得字符串，`Image` 直接接收资源标识。
+给 `inbox_title` 留一个显示未读数的占位符，例如 `收件箱（{0}）`。`Button` 和 `Image` 直接接收各自的资源 ID。
 
 ## 缓冲区所有权与文本解码
 

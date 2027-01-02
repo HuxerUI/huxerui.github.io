@@ -18,7 +18,7 @@ using namespace huxerui;
 
 [[huxerui::composable]]
 View CityField() {
-  auto value = UseState(TextEditingValue::FromText(""));
+  auto value = UseState(TextEditingValue{});
   const std::vector<std::string> cities{"Berlin", "Kyoto", "Lisbon"};
   return ComboBox(value, cities)
       .Label("City")

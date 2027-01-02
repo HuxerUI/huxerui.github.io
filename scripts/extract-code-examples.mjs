@@ -1,5 +1,6 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { cppFence, exampleStyleErrors } from "./api-contract.mjs";
 
 const docsRoot = path.resolve("src/content/docs");
 const outputRoot = path.resolve(process.argv[2] ?? ".cache/docs-examples");
@@ -57,14 +58,12 @@ for (const document of await collectDocuments(docsRoot)) {
   const relative = path.relative(docsRoot, document).split(path.sep).join("/");
   const { locale, canonical } = splitLocale(relative);
   let blockIndex = 0;
-  for (const match of content.matchAll(/```(?:cpp|c\+\+)([^\n]*)\n([\s\S]*?)```/g)) {
+  for (const match of content.matchAll(cppFence)) {
     ++blockIndex;
     const metadata = match[1].trim();
     const source = match[2];
-    if (source.includes(".Get(")) {
-      failures.push(
-        `${relative} C++ block ${blockIndex} uses State::Get(); documentation examples must prefer natural reads and operator->`,
-      );
+    for (const error of exampleStyleErrors(source)) {
+      failures.push(`${relative} C++ block ${blockIndex}: ${error}`);
     }
     for (const move of source.matchAll(/std::move\([^\n)]+\)/g)) {
       const key = `${canonical}:${move[0]}`;
@@ -112,6 +111,13 @@ for (const document of await collectDocuments(docsRoot)) {
     canonicalExamples.set(identifier, normalizeLineEndings(source));
     examples.push({ identifier, document: relative, block: blockIndex, kind: isModule ? "module" : "header", source });
   }
+}
+
+const home = normalizeLineEndings(await readFile("src/views/HomePage.astro", "utf8"));
+const counter = home.match(/const counter = `([\s\S]*?)`;/)?.[1].replace(/<\/?span\b[^>]*>/g, "").trim();
+const compiledCounter = canonicalExamples.get("homepage-counter")?.split("using namespace huxerui;").at(-1).trim();
+if (!counter || counter !== compiledCounter) {
+  failures.push("Keep the highlighted homepage counter in sync with the compiled homepage-counter example in index.mdx");
 }
 
 for (const block of translatedCompiledBlocks) {

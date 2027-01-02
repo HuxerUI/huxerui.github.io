@@ -9,12 +9,34 @@ export function headerReviewHash(source) {
   return createHash("sha256").update(source.replace(/\r\n/g, "\n")).digest("hex");
 }
 
-export const cppFence = /^```(?:cpp|c\+\+)(?:[ \t][^\n]*)?\r?\n([\s\S]*?)^```[ \t]*\r?$/gm;
+export const cppFence = /^```(?:cpp|c\+\+)((?:[ \t][^\r\n]*)?)\r?\n([\s\S]*?)^```[ \t]*\r?$/gm;
+
+const cppCommentsAndLiterals = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])+'/g;
 
 // Retain line breaks so diagnostics still point to the original MDX source.
 function cppCode(source) {
-  return source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])+'/g,
-    (match) => match.replace(/[^\n]/g, " "));
+  return source.replace(cppCommentsAndLiterals, (match) => match.replace(/[^\n]/g, " "));
+}
+
+export function exampleStyleErrors(source) {
+  const code = source.replace(cppCommentsAndLiterals, (match) => match === '""' ? match : " ");
+  const errors = [];
+  if (/\.\s*Get\s*\(/.test(code)) {
+    errors.push("prefer a direct State read or operator-> over State::Get()");
+  }
+  if (/\bImage\s*\(\s*Use(?:Vector)?Image\s*\(/.test(code)) {
+    errors.push("pass the resource ID directly to Image");
+  }
+  if (/\bTextEditingValue\s*::\s*FromText\s*\(\s*""\s*\)/.test(code)) {
+    errors.push("use TextEditingValue{} for an empty editor");
+  }
+  if (/\bSpacer\s*\(\s*\)\s*\.\s*With\s*\(\s*Grow\s*[({]\s*(?:1(?:\.0*)?[fF]?)?\s*[)}]\s*\)/.test(code)) {
+    errors.push("Spacer() already grows with weight 1");
+  }
+  if (/\bstd::chrono::(?:nanoseconds|microseconds|milliseconds|seconds|minutes|hours)\s*[({]\s*\d+\s*[)}]/.test(code)) {
+    errors.push("use a duration literal such as 300ms or 2s");
+  }
+  return errors;
 }
 
 // Track public owners so identically named enums in different types or backends stay separate.

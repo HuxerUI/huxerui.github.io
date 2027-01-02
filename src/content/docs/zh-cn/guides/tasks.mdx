@@ -102,7 +102,7 @@ View LoadButton(State<std::string> status) {
 using namespace huxerui;
 
 struct SyncModel {
-  State<std::string> status{std::string{"Waiting"}};
+  State<std::string> status{"Waiting"};
 };
 
 void InstallSync(ApplicationContext& context) {

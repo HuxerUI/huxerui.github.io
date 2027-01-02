@@ -43,7 +43,7 @@ struct SurfaceCard {
     context.Apply(
         Padding(theme.spacing.medium),
         Background(theme.colors.surface_container_low),
-        Border(theme.colors.outline, 1.0F),
+        Border(theme.colors.outline),
         CornerRadius(radius)
     );
   }
@@ -233,10 +233,11 @@ struct RatingChanged : Event<void(int)> {};
 
 [[huxerui::composable]]
 View Rating(int value) {
+  auto events = UseEvents();
   return Row {
-    Button("Lower").OnClick([events = UseEvents(), value] { events.Emit<RatingChanged>(value - 1); }),
+    Button("Lower").OnClick([events, value] { events.Emit<RatingChanged>(value - 1); }),
     Text::Format("{}", value),
-    Button("Raise").OnClick([events = UseEvents(), value] { events.Emit<RatingChanged>(value + 1); }),
+    Button("Raise").OnClick([events, value] { events.Emit<RatingChanged>(value + 1); }),
   };
 }
 

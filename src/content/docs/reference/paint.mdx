@@ -89,7 +89,7 @@ View StatusCanvas() {
   return Canvas([](PaintContext& paint, Size size) {
     const Point center {size.width / 2.0F, size.height / 2.0F};
     paint.DrawCircle(center, 36.0F, Color::Rgb(92, 61, 180));
-    paint.DrawArc(center, 28.0F, -1.57F, 4.2F, Color::Rgb(255, 255, 255), StrokeStyle{.width = 6.0F});
+    paint.DrawArc(center, 28.0F, -1.57F, 4.2F, Color::White(), StrokeStyle{.width = 6.0F});
   }).With(Frame {.width = 160.0F, .height = 160.0F});
 }
 ```

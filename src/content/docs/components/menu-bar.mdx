@@ -15,7 +15,7 @@ using namespace huxerui;
 [[huxerui::composable]]
 View EditorShell(ImageResource new_note) {
   const WindowHandle window = UseWindow();
-  auto document = UseState(TextEditingValue::FromText(""));
+  auto document = UseState(TextEditingValue{});
   const auto command = KeyModifiers::Primary();
 
   return Column {
@@ -38,12 +38,12 @@ View EditorShell(ImageResource new_note) {
               MenuItem("About", [] {}),
           }).Role(MenuRole::Help),
       }),
-      Spacer().With(Grow(1.0F)),
+      Spacer(),
     },
     TextField(document)
         .Label("Document")
         .OnChanged([document](const TextEditingValue& next) { document = next; })
-        .With(Padding(16.0F), Grow(1.0F)),
+        .With(Padding(16.0F), Grow()),
   }.With(CrossAlign(CrossAxisAlignment::Stretch));
 }
 ```

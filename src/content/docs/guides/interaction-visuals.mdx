@@ -51,15 +51,13 @@ View InteractiveLabel() {
 ```cpp fragment
 Indication action_feedback {
   .hover = IndicationLayer {
-    .fill = VisualFill(Color::Rgb(255, 255, 255, 0.10F)),
-    .placement = IndicationPlacement::AboveContent,
+    .fill = VisualFill(Color::White().WithAlpha(0.10F)),
   },
   .press = IndicationLayer {
-    .fill = VisualFill(Color::Rgb(255, 255, 255, 0.18F)),
-    .placement = IndicationPlacement::AboveContent,
+    .fill = VisualFill(Color::White().WithAlpha(0.18F)),
   },
   .ripple = RippleEffect {
-    .color = Color::Rgb(255, 255, 255, 0.24F),
+    .color = Color::White().WithAlpha(0.24F),
   },
 };
 
@@ -68,7 +66,7 @@ Button("Run")
     .With(action_feedback)
 ```
 
-`BehindContent` paints before node content; `AboveContent` paints after it.
+By default, `IndicationLayer` paints over the content (`AboveContent`). Set `placement` to `IndicationPlacement::BehindContent` to draw the fill underneath.
 State fills and borders may sit behind content, while a Material-style state layer or ripple usually belongs above it.
 
 Use `IndicationGeometry::layer_size` when the feedback target differs from the component's measured bounds, such as an icon with a larger circular state layer.

@@ -51,15 +51,13 @@ View InteractiveLabel() {
 ```cpp fragment
 Indication action_feedback {
   .hover = IndicationLayer {
-    .fill = VisualFill(Color::Rgb(255, 255, 255, 0.10F)),
-    .placement = IndicationPlacement::AboveContent,
+    .fill = VisualFill(Color::White().WithAlpha(0.10F)),
   },
   .press = IndicationLayer {
-    .fill = VisualFill(Color::Rgb(255, 255, 255, 0.18F)),
-    .placement = IndicationPlacement::AboveContent,
+    .fill = VisualFill(Color::White().WithAlpha(0.18F)),
   },
   .ripple = RippleEffect {
-    .color = Color::Rgb(255, 255, 255, 0.24F),
+    .color = Color::White().WithAlpha(0.24F),
   },
 };
 
@@ -68,7 +66,7 @@ Button("Run")
     .With(action_feedback)
 ```
 
-`BehindContent` 在节点内容之前绘制，`AboveContent` 在内容之后绘制。
+`IndicationLayer` 默认绘制在内容上方（`AboveContent`）。要让填充显示在内容下方，将 `placement` 设为 `IndicationPlacement::BehindContent`。
 状态底色与边框常置于内容下方，而 Material 风格的状态层或涟漪通常放在内容上方。
 
 当反馈区域与组件测量尺寸不同时（例如图标需要更大的圆形反馈层），使用 `IndicationGeometry::layer_size`；

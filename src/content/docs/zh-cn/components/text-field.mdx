@@ -11,7 +11,7 @@ sidebar:
 ```cpp fragment
 [[huxerui::composable]]
 View EmailField() {
-  auto email = UseState(TextEditingValue::FromText(""));
+  auto email = UseState(TextEditingValue{});
 
   return TextField(email)
       .Label("Email")
@@ -74,7 +74,7 @@ using namespace huxerui;
 
 [[huxerui::composable]]
 View SearchField() {
-  auto query = UseState(TextEditingValue::FromText(""));
+  auto query = UseState(TextEditingValue{});
   auto focused = UseState(false);
   const auto& colors = UseTheme().colors;
 
@@ -89,7 +89,7 @@ View SearchField() {
         .On<ViewEvents::FocusChanged>([focused](bool value) {
           focused = value;
         })
-        .With(Grow{1.0F}),
+        .With(Grow()),
   }.With(
       Padding(8.0F),
       Border{focused ? colors.primary : colors.outline}
