@@ -7,6 +7,10 @@ sidebar:
 
 Linux uses GTK 4.14 or later for windows, event dispatch, IME, clipboard, and GSK presentation. Pango owns text layout; Cairo nodes replay ordinary paint while GDK texture nodes compose ExternalTexture frames in the same snapshot. GTK selects its display backend; the shared application does not implement X11 or Wayland protocols.
 
+Size the client area in DIPs. GTK decorations sit outside that area. The GTK frame clock paces animation. During a scroll or transition the renderer can reuse unchanged GSK recordings and cache eligible content as textures within a per-window budget.
+
+On Wayland, a second launch can request focus for an existing window through [application activation](/docs/guides/lifecycle-and-activation/). The compositor decides whether to grant that request.
+
 ```bash
 huxerui setup linux
 huxerui run linux

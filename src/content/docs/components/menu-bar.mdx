@@ -16,11 +16,7 @@ using namespace huxerui;
 View EditorShell(ImageResource new_note) {
   const WindowHandle window = UseWindow();
   auto document = UseState(TextEditingValue::FromText(""));
-#if defined(__APPLE__) && TARGET_OS_OSX
-  constexpr KeyModifiers command{.meta = true};
-#else
-  constexpr KeyModifiers command{.control = true};
-#endif
+  const auto command = KeyModifiers::Primary();
 
   return Column {
     WindowTitleBar {
@@ -85,4 +81,4 @@ Focused controls still receive key events before menu shortcuts. Unmodified `F10
 - `AppOptions::menu_bar` (macOS, declared by `<huxerui/app.h>`).
 - `MenuSection{}`, `MenuStyle`, and `MenuSeparatorMode` for grouping and visual styling.
 
-See [Menu](../menu/) for anchored and context menus, [WindowTitleBar](../window-title-bar/) for custom desktop chrome, and the [window chrome example source](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/examples/window_chrome).
+See [Menu](../menu/) for anchored and context menus, [WindowTitleBar](../window-title-bar/) for custom desktop chrome, and the [window chrome example source](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/examples/window_chrome).

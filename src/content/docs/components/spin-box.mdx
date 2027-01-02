@@ -53,7 +53,7 @@ Pass application-owned domain feedback through `.Validation(ValidationResult)` w
 - `.Decimals(digits)`: fixes displayed fractional digits (`0` through `15`) and rounds committed/stepped values to that precision.
 - `.Prefix(text)` and `.Suffix(text)`: non-editable affixes rendered inside the field.
 - `.ButtonPlacement(SpinBoxButtonPlacement)`: `Compact` (stacked trailing buttons), `Split` (leading decrement, trailing increment), or `Hidden` (keyboard/wheel/semantic stepping only).
-- `.Variant(TextFieldVariant)` and `.Align(TextAlign)`: outer field visual style and numeric alignment.
+- `.Variant(TextFieldVariant)` controls the field surface and `.Align(TextAlign)` aligns the number. `TextFieldVariant::Plain` hides the visible label and removes the field decoration. The step buttons and `SpinBoxStyle` sizing still apply.
 - `.Wrap(bool)` and `.WheelStep(bool)`: wrap across finite bounds and allow mouse-wheel stepping while focused.
 
 ## Theme behavior

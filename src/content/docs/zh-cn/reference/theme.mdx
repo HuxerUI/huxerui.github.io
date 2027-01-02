@@ -17,6 +17,7 @@ sidebar:
 - `MotionScheme` 包括 `fast`、`normal`、`slow` 三档时长，`standard`、`enter`、`exit` 三条 `TimingCurve` 曲线，`gentle` 和 `responsive` 两种 `SpringSpec` 预设，以及减少动态效果的 `reduced_motion`。
 - `InteractionScheme` 指定默认 `Indication`、`FocusRing` 和禁用时的不透明度。
 - `ThemeSpec` 汇集以上配置，通过 `brightness` 中的 `ThemeBrightness` 标明主题明暗，并提供 `Default()`。单独更改明暗标志不会重算配色。
+- `ThemeSpec::control_density` 决定内置控件的密度，默认值为 `ControlDensity::Standard`，紧凑模式为 `ControlDensity::Compact`。参见[控件密度](/zh-cn/docs/guides/theme-and-styling/#控件密度)
 
 ## 跟随系统外观
 
@@ -30,14 +31,14 @@ sidebar:
 
 组件样式支持相等比较，并提供 `Default()` 获取 Huxer Design 的浅色默认值。`TextFieldVariantStyle` 嵌在 `TextFieldStyle` 中，随输入框样式一起配置：
 
-- `ButtonStyle` 用 `normal` 和 `disabled` 两组 `SurfaceStyle` 区分常态和禁用态，还可设置 `label_style`、内边距、最小尺寸和交互反馈。
+- `ButtonStyleFor<Variant>` 为每种按钮分别保存样式。用 `ButtonStyle` 设置填充按钮，`TonalButtonStyle` 设置柔和色调按钮，`OutlinedButtonStyle` 设置描边按钮，`TextButtonStyle` 设置文字按钮。各自可配置表面、文字、图标尺寸与间距、内边距、最小尺寸和交互反馈
 - `IconButtonStyle` 用 `normal` 和 `disabled` 两组 `SurfaceStyle` 区分常态和禁用态，还可设置图标、交互区域、状态层尺寸和交互反馈。
 - `ChipStyle` 分别用 `normal`、`selected`、`disabled` 和 `disabled_selected` 设置四种状态的 `SurfaceStyle`，另有 `label_style`、内边距、图标尺寸和交互反馈。
 - `DividerStyle` 设置颜色和粗细，由 `Divider`、`SplitLayout` 和 `DockLayout` 的面板分隔线共用。
 - `SegmentedButtonStyle` 可设置轨道的表面样式、内边距和背景滤镜，各分段的表面、标签、边框、`segment_corner_radii`、`selected_shadow`、内边距、尺寸、交互反馈及可选的 `selection_animation`。
 - `TabsStyle` 可设置容器表面和内边距、标签、指示器样式 `indicator_style`（`TabIndicatorStyle::Underline` 或 `Pill`）、`Brush` 类型的 `indicator`、尺寸策略 `TabIndicatorSizing`（`Item` 或 `Content`）、指示器的尺寸、边框和阴影、分隔线与标签项的尺寸、是否展开、交互反馈，以及 `indicator_motion`（`AnimationSpec`）
 - `BreadcrumbStyle` 控制上级和当前项的文字样式、悬停、按下和禁用时的颜色、分隔符颜色和尺寸、内边距、间距、文字截断宽度上限 `maximum_item_width`、圆角和可选的 `indication`。
-- `TextFieldVariantStyle` 和 `TextFieldStyle` 配置 `variant`、标签位置 `label_placement`（`TextFieldLabelPlacement::Floating`、`Above` 或 `Hidden`）、标准、填充和描边样式的背景与边框、可选的 `focused_shadow`、排版、图标、选区、插入光标、输入法组合文本、尺寸、动画时长和校验提示。
+- `TextFieldVariantStyle` 和 `TextFieldStyle` 配置 `variant`、标签位置 `label_placement`（`TextFieldLabelPlacement::Floating`、`Above` 或 `Hidden`）、标准、填充和描边样式的背景与边框、可选的 `focused_shadow`、排版、图标、选区、插入光标、输入法组合文本、尺寸、动画时长和校验提示。`TextFieldVariant::Plain` 省去主题外框，始终隐藏可见标签，保留无障碍名称。
 - `SpinBoxStyle` 指定输入框默认样式 `variant`、按钮位置 `button_placement`（`Compact`、`Split` 或 `Hidden`）、步进按钮与前后缀的尺寸和颜色，以及连续步进的 `repeat_delay` 和 `repeat_interval`。外层输入框沿用 `TextFieldStyle`。
 - `CheckboxStyle`、`RadioButtonStyle` 和 `SwitchStyle` 配置各状态的颜色、画刷及控件尺寸。`SwitchStyle::checked_track` 的类型为 `Brush`，还可设置 `thumb_border`、`thumb_shadow`、`pressed_thumb_extension` 和 `AnimationSpec` 类型的 `motion`。
 - `ProgressCircleStyle` 中的 `ProgressCircleIndeterminateMotion` 可选 `Sweep` 或 `PulsingArc`。

@@ -73,7 +73,7 @@ Invalid IDs, invalid split structure or inconsistent declarations throw invalid_
 
 ## Theme, navigation and platform boundaries
 
-`DockLayout` composes themed tabs, split regions, and ordinary panel Views. Theme-derived `Tabs` styling and `DividerStyle` split separators follow the surrounding `Theme`; call `.ShowSeparators(false)` to hide lines across every split in the tree without disabling resizing. Panel content remains normal UI with its own layout, focus, and semantics.
+`DockLayout` composes themed tabs, split regions, and ordinary panel Views. Theme-derived `Tabs` styling and `DividerStyle` split separators follow the surrounding `Theme`; call `.ShowSeparators(false)` to hide lines across every split in the tree without disabling resizing. Panel content remains normal UI with its own layout, focus, and semantics. Visible separators use the same hover and drag feedback as [SplitLayout](../split-layout/).
 
 ## Customize the tab bar
 
@@ -87,4 +87,4 @@ Mouse transfers between open windows are supported on Windows, macOS, and Linux.
 
 Use [application windows](/docs/guides/application-and-windows/) for a new native window and NavigationStack for document/page history. PlatformView and ExternalTexture retain their own composition restrictions inside a panel.
 
-[Read the workspace example source](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/examples/dock_layout) or start with [SplitLayout](/docs/components/split-layout/) for a simpler resizable arrangement.
+[Read the workspace example source](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/examples/dock_layout) or start with [SplitLayout](/docs/components/split-layout/) for a simpler resizable arrangement.

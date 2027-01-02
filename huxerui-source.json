@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/HuxerUI/HuxerUI.git",
-  "ref": "033d1d6f97d34412e83842c54db35da48325885f",
-  "sdkVersion": "0.9.7",
+  "ref": "db19c1703c98196d5fcdba41f542a964e6dc285d",
+  "sdkVersion": "0.10.0",
   "emscriptenVersion": "6.0.13",
   "webExamples": [
     "ui_gallery"

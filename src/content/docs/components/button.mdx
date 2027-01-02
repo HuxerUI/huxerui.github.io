@@ -13,8 +13,33 @@ Button("Save changes").OnClick([] {
 })
 ```
 
-Construct it from `StringResource`, `std::string`, `std::string_view`, or a string literal.
-The label is required component input rather than an arbitrary child view.
+Pass a `StringResource` or a string as the label. For an action with a leading icon, pass the image first. The label supplies the accessible name. The icon is decorative.
+
+## Choose an action style
+
+Use one filled action for the main decision. An outlined neighbor keeps the alternative visible without giving it equal weight.
+
+```cpp compile="button-variants"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+View DraftActions(ImageResource save_icon, std::function<void()> save, std::function<void()> cancel) {
+  return Row {
+    Button("Cancel").Variant(ButtonVariant::Outlined).OnClick(cancel),
+    Button(save_icon, "Save").OnClick(save),
+  }.With(Spacing(8.0F));
+}
+```
+
+| Variant | Typical use | Theme entry |
+| --- | --- | --- |
+| `ButtonVariant::Filled` (default) | Save a draft | `ButtonStyle` |
+| `ButtonVariant::Tonal` | Preview the draft | `TonalButtonStyle` |
+| `ButtonVariant::Outlined` | Cancel the edit | `OutlinedButtonStyle` |
+| `ButtonVariant::Text` | Open help | `TextButtonStyle` |
+
+The last `.Variant(...)` selects the base style. Local modifiers still apply on top, even if `.With(...)` appears earlier in the chain.
 
 ## Interaction
 
@@ -31,33 +56,35 @@ Button("Delete")
 
 ## Theme and accessibility
 
-`ButtonStyle` controls `normal` and `disabled` `SurfaceStyle` values, label style, padding, minimum size, and optional indication.
+Each variant has its own `ButtonStyleFor<Variant>` entry. Overriding `ButtonStyle` changes only filled buttons. A vector icon follows the label color. Raster images retain their own colors.
 The component exposes button role, accessible label, focus, and activate action automatically.
 
 Use `Semantics{.hint = ...}` only when the visible label does not fully explain the result.
 
 ## API
 
-- Constructors: `Button(StringResource|string|string_view|const char*)`.
+- `Button(StringVariant label)` and `Button(ImageVariant icon, StringVariant label)`.
+- `Variant(ButtonVariant)` selects the button's themed appearance.
 - Event: `.OnClick(function)` or `.On<ViewEvents::Click>(function)`.
 - Common modifiers: `Enabled`, `Frame`, `Padding`, `Semantics`.
-- Theme style: `ButtonStyle`.
+- `ImageVariant` accepts `ImageResource`, `ImageAsset`, `VectorAsset`, or `Bitmap`.
 
 Use [`IconButton`](/docs/components/icon-button/) for an icon-only action and [`Chip`](/docs/components/chip/) for compact action or selection tokens.
 
 ## Configure size and appearance
 
-Declared in `<huxerui/view.h>`, namespace `huxerui`. The actual constructor is `explicit Button(StringVariant label)`; the string and resource forms above convert to that value. The declaration owns the label for its UI lifetime. `OnClick` accepts a `void()` callable and provides no automatic loading state or asynchronous completion tracking.
+Declared in `<huxerui/view.h>` in namespace `huxerui`. The button owns its label. `OnClick` accepts a `void()` callback. Fluent calls retain the `Button` type. If a root factory returns a button directly, declare its return type as `View` so it matches the factory signature.
 
-| `ButtonStyle` field | Effect |
+| `ButtonStyleFor` field | Effect |
 | --- | --- |
 | `normal`, `disabled` | Normal and disabled `SurfaceStyle` values (`background`, `foreground`, `border`, `corner_radii`, `shadow`, `backdrop`). |
 | `label_style` | Label typography and default foreground color (overridden by `normal.foreground` / `disabled.foreground` when set). |
-| `padding` | Space between the label and the control surface. |
+| `padding` | Insets around the icon and label together. |
+| `icon_size`, `icon_spacing` | Icon side length and gap to the label, in DIPs. |
 | `minimum_width`, `minimum_height` | Lower size preferences; parent constraints still apply. |
 | `indication` | Optional interaction visual override. |
 
-Material supplies a 40-DIP minimum height and a rounded filled treatment. Huxer Design is the default theme family. To customize a subtree, override `ButtonStyle` in its theme definition; see [style overrides](/docs/reference/theme/#override-one-component-style). Use `Frame` for application layout requirements, not a style override on every individual button.
+Material's standard density gives filled buttons a 40-DIP minimum height. Choose [compact density](/docs/guides/theme-and-styling/#control-density) for a toolbar. For a single button, `Frame{.height = 32.0F}` can lower the theme minimum without shrinking the text or padding.
 
 ## Prevent repeated submission
 

@@ -11,7 +11,7 @@ HuxerUI ships as a relocatable SDK with the `huxerui` command-line tool, CMake p
 
 Install the SDK for your **development host**. When targeting Android from a desktop, use the desktop SDK. The Android `arm64-v8a` archive runs the CLI in Termux.
 
-The remote installers select the latest published SDK release by default (this guide targets HuxerUI **0.9.7**).
+The remote installers select the latest published SDK release by default (this guide targets HuxerUI **0.10.0**).
 
 **Windows PowerShell**
 
@@ -19,7 +19,7 @@ The remote installers select the latest published SDK release by default (this g
 irm https://github.com/HuxerUI/HuxerUI/releases/latest/download/install.ps1 | iex
 ```
 
-To build applications compatible with Windows 7 SP1 (with Platform Update), install the Windows 7 compatibility SDK (`huxerui-sdk-0.9.7-windows-win7-x86_64.zip`, static CRT `/MT` with YY-Thunks):
+To build applications compatible with Windows 7 SP1 (with Platform Update), install the Windows 7 compatibility SDK (`huxerui-sdk-0.10.0-windows-win7-x86_64.zip`, static CRT `/MT` with YY-Thunks):
 
 ```powershell
 & ([scriptblock]::Create((irm https://github.com/HuxerUI/HuxerUI/releases/latest/download/install.ps1))) -Win7
@@ -57,16 +57,16 @@ A fresh CNB installation saves the mirror for future `huxerui sdk use` and `huxe
 
 ### Pin a version or install from an archive
 
-To review an installer script first or select an explicit release such as **0.9.7**, download it from the [v0.9.7 Release page](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.9.7) and run:
+To review an installer script first or select an explicit release such as **0.10.0**, download it from the [v0.10.0 Release page](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.10.0) and run:
 
 ```powershell
-.\install.ps1 -Version 0.9.7
+.\install.ps1 -Version 0.10.0
 # Pass a separate -Prefix to keep the Windows 7 compatibility SDK alongside Windows 10+
-.\install.ps1 -Version 0.9.7 -Win7 -Prefix D:\Environment\HuxerUI-Win7
+.\install.ps1 -Version 0.10.0 -Win7 -Prefix D:\Environment\HuxerUI-Win7
 ```
 
 ```bash
-sh install.sh --version 0.9.7
+sh install.sh --version 0.10.0
 ```
 
 Each release archive from [Downloads](/downloads/) also bundles its platform installer (`install.cmd` and `install.ps1` on Windows; `install.sh` on macOS, Linux, and Android). Extract the archive and run the bundled installer with no arguments for the default prefix, pass a destination directory, or pass `.` to register the extracted directory in place.
@@ -103,7 +103,7 @@ huxerui setup android,web
 
 ## Select an SDK
 
-The CLI first honors an explicit `HUXERUI_HOME` and otherwise discovers the SDK relative to its own executable. Use `huxerui sdk list` and `huxerui sdk use 0.9.7` in a managed installation. Use `HUXERUI_HOME` to point the CLI at a manually extracted SDK, or `--sdk <path>` to select an SDK or source checkout for one build.
+The CLI first honors an explicit `HUXERUI_HOME` and otherwise discovers the SDK relative to its own executable. Use `huxerui sdk list` and `huxerui sdk use 0.10.0` in a managed installation. Use `HUXERUI_HOME` to point the CLI at a manually extracted SDK, or `--sdk <path>` to select an SDK or source checkout for one build.
 
 ```powershell
 $env:HUXERUI_HOME = "D:\Environment\HUXERUI"
@@ -131,7 +131,7 @@ To build the framework from source, check out the commit used for this manual an
 
 ```bash
 git clone https://github.com/HuxerUI/HuxerUI.git
-git -C HuxerUI checkout 033d1d6f97d34412e83842c54db35da48325885f
+git -C HuxerUI checkout db19c1703c98196d5fcdba41f542a964e6dc285d
 ```
 
 For a host-only CMake package, configure from a supported developer environment. On Windows use an MSVC Developer PowerShell with Ninja available; on macOS use Xcode command-line tools; Linux requires the GTK/system dependencies in its platform guide:

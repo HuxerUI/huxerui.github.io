@@ -53,7 +53,7 @@ This is a single-line, non-secure editor. IME composition takes precedence over 
 | --- | --- |
 | `Label`, `Placeholder` | `StringVariant`, including direct string resources. |
 | `LeadingIcon`, `TrailingIcon` | `ImageVariant`; the trailing icon is decorative, not a separate action. |
-| `Variant` | `TextFieldVariant::Standard`, `Filled`, or `Outlined`. |
+| `Variant` | Passes `Standard`, `Filled`, `Outlined`, or `TextFieldVariant::Plain` to the editor. With `Plain`, give the container a visible focus cue. |
 | `Align` | `TextAlign` within the editable viewport. |
 | `MaxLength` | `std::size_t`, counted in grapheme clusters for direct edits. |
 | `Validation` | Complete `ValidationResult`; does not filter suggestions. |

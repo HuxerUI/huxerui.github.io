@@ -30,7 +30,7 @@ sidebar:
 
 ## 创建状态
 
-- `UseState(initial, source_location)` 在当前作用域创建 `State<decay_t<T>>`。
+- `UseState(initial, source_location)` 在当前作用域创建 `State<decay_t<T>>`。如果已有字符串 `initial_name`，可以直接写 `UseState<std::string>(initial_name)`。显式指定 `T` 时，可拷贝构造的类型接受左值，只能移动的类型请传入右值。重组时初值的变化不会重置已有状态。
 - `UseStateList<T>()` 及接受范围或初始化列表的重载创建 `StateList<T>`。
 - 状态身份由作用域、源码位置和在该位置出现的次序共同确定。
 

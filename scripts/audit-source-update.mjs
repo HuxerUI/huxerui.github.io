@@ -2,8 +2,8 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-import { components, modules, declarationContracts, memberContracts, publicHeaders } from "./api-coverage.mjs";
-import { normalizeDeclaration, headerReviewHash, typeBody } from "./api-contract.mjs";
+import { components, modules, publicHeaders } from "./api-coverage.mjs";
+import { contractErrors, headerReviewHash } from "./api-contract.mjs";
 import review from "./api-review.json" with { type: "json" };
 import { loadSourceConfig } from "./source-config.mjs";
 
@@ -76,23 +76,9 @@ for (const module of modules) {
     }
   }
 }
-for (const contract of declarationContracts) {
-  const header = normalizeDeclaration(await readCandidateHeader(contract.header));
-  for (const declaration of contract.declarations) {
-    if (!header.includes(normalizeDeclaration(declaration))) {
-      contractDrift.add(`${contract.header}: ${declaration}`);
-    }
-  }
-}
+const readPage = relative => readFile(new URL("../src/content/docs/" + relative, import.meta.url), "utf8");
+for (const issue of await contractErrors(readCandidateHeader, readPage)) contractDrift.add(issue);
 
-for (const contract of memberContracts) {
-  const body = normalizeDeclaration(typeBody(await readCandidateHeader(contract.header), contract.type));
-  for (const declaration of contract.declarations) {
-    if (!body.includes(normalizeDeclaration(declaration))) {
-      contractDrift.add(`${contract.header}::${contract.type}: ${declaration}`);
-    }
-  }
-}
 const headerHashes = Object.fromEntries(await Promise.all(actualHeaders.map(async header =>
   [header, headerReviewHash(await readCandidateHeader(header))])));
 const unreviewed = actualHeaders.filter(header => review.headers[header] !== headerHashes[header]);

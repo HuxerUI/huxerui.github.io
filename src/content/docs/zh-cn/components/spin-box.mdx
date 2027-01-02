@@ -53,7 +53,7 @@ View FontSizePicker() {
 - `.Decimals(digits)` 指定显示的小数位数（`0` 至 `15`），提交和步进时按该精度四舍五入。
 - `.Prefix(text)` 和 `.Suffix(text)` 在输入框内显示不可编辑的前后缀。
 - `.ButtonPlacement(SpinBoxButtonPlacement)` 支持 `Compact`（末尾上下排列）、`Split`（两端分别减和加）或 `Hidden`（仅用键盘、滚轮或无障碍操作调节）
-- `.Variant(TextFieldVariant)` 和 `.Align(TextAlign)` 分别控制输入框外观与数字对齐方式。
+- `.Variant(TextFieldVariant)` 设置输入框外观，`.Align(TextAlign)` 设置数字对齐方式。`TextFieldVariant::Plain` 隐藏可见标签，去掉输入框装饰，保留步进按钮和 `SpinBoxStyle` 的尺寸设置
 - `.Wrap(bool)` 允许越过有限边界后循环取值，`.WheelStep(bool)` 允许聚焦时用滚轮调节。
 
 ## 主题样式

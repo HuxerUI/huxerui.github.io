@@ -26,6 +26,10 @@ SplitLayout、SplitChange、DockLayout、DockTree、DockItem 和 DockPlacement �
 `LayoutResult` 包含满足约束的布局尺寸和各子视图的位置。
 在 `Layout<Derived>` 上实现静态测量方法，不要保留子视图引用或挂载节点的状态。
 
+`LayoutResult::Place(child, offset)` 保留子视图的测量尺寸。若浮层要刚好覆盖已测量的面板，可用 `result.Place(overlay, {0.0F, 0.0F}, panel_size)`。先通过上下文测量每个参与布局的直接子视图，再各自放置一次。偏移量相对父视图的内容原点计算。
+
+传入尺寸时，`LayoutResult::Placement::size` 记录包含子视图内边距的最终宽高。调用后 `child.LayoutSize()` 暂时不变，到放置阶段才按固定宽高重新测量。只有当复测结果不影响父视图尺寸或其他子视图的位置时，才适合这样做。宽高允许为零，负数或非有限值会引发 `std::invalid_argument`。
+
 `LayoutValue<Key>` 为直接父布局提供强类型的子视图元数据。
 
 ## 滚动
@@ -54,6 +58,8 @@ Row {
 ```
 
 自定义布局可读取 `child.LayoutValueOr<LayoutPriority>(0.0F)` 并自行决定分配规则。
+
+使用 `CrossAlign(CrossAxisAlignment::Stretch)` 时，`Grow` 先分配主轴空间。高度自适应的 `Row` 会按分配到的宽度测量文字换行后的高度，再把子视图拉伸到整行的高度。`Column` 的处理顺序相同，宽高对调。
 
 ## 虚拟布局
 

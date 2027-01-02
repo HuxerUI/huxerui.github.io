@@ -25,7 +25,7 @@ Containers accept `View` and `Views` children, and component factories retain co
 
 - [`Text`](../../components/text/), `TextRole`.
 - [`Image`](../../components/image/), [`Canvas`](../../components/canvas/).
-- [`Button`](../../components/button/), [`IconButton`](../../components/icon-button/), [`Chip`](../../components/chip/).
+- [`Button`](../../components/button/), [`IconButton`](../../components/icon-button/), [`Chip`](../../components/chip/). Use `Button(icon, label)` when the action needs both. `ButtonVariant` chooses the style independently of the icon source.
 - [`Divider`](../../components/divider/), [`Spacer`](../../components/spacer/).
 
 Built-in [SplitLayout](/docs/components/split-layout/) and [DockLayout](/docs/components/dock-layout/) are controlled containers declared in view.h. SplitChange describes Frame/Grow proposals; DockTree, DockItem and DockPlacement describe the workspace model.
@@ -33,7 +33,7 @@ Built-in [SplitLayout](/docs/components/split-layout/) and [DockLayout](/docs/co
 ## Input and selection
 
 - [`TextField`](../../components/text-field/), `TextFieldVariant`, `TextFieldLineLimits`.
-- [`Checkbox`](../../components/checkbox/), [`RadioButton`](../../components/radio-button/), [`Switch`](../../components/switch/).
+- [`Checkbox`](../../components/checkbox/), [`RadioButton`](../../components/radio-button/), [`Switch`](../../components/switch/). Use `Checkbox::Indeterminate()` for a partially selected group. The owner still receives a boolean change request.
 - [`Slider`](../../components/slider/), [`RangeSlider`](../../components/range-slider/), [`SpinBox`](../../components/spin-box/) (`SpinBoxButtonPlacement`), [`SegmentedButton`](../../components/segmented-button/), `SegmentedButtonItem`.
 - [`Tabs`](../../components/tabs/), `TabItem`, [`Breadcrumb`](../../components/breadcrumb/), `BreadcrumbItem`.
 - [`SelectionArea`](../../components/selection-area/).

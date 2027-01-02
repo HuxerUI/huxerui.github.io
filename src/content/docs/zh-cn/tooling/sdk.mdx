@@ -17,6 +17,7 @@ HuxerUI/
 │   └── cmake/HuxerUI/           # CMake 包配置与公开函数
 ├── share/huxerui/
 │   ├── resources/               # HuxerUI 内置资源包
+│   ├── skills/                  # huxerui-app-development 与 huxerui-rewrite
 │   ├── tools/<host>/<arch>/     # 主机端 hcg 与 hrc 可执行程序
 │   └── platform/
 │       ├── android/             # AAR 与各 ABI 库
@@ -30,7 +31,7 @@ HuxerUI/
 
 `hcg` 在开发主机上变换 `[[huxerui::composable]]` 源码，`hrc` 在开发主机上编译资源包，因此目录按**开发主机的操作系统和架构**划分。Android 与 Web 目标产物随主机 SDK 一同分发，使用同一套主机工具即可交叉构建这两个平台的应用。
 
-`share/huxerui/platform/web/emscripten-<version>/` 的目录名记录了编译 `libhuxerui.a` 所用的 Emscripten 版本。以 HuxerUI 0.9.7 官方 SDK 为例，目录名为 `emscripten-6.0.13/`，CLI 会将该版本作为[构建 Web 应用](/zh-cn/docs/platforms/web/)的最低要求。
+`share/huxerui/platform/web/emscripten-<version>/` 的目录名记录了编译 `libhuxerui.a` 所用的 Emscripten 版本。以 HuxerUI 0.10.0 官方 SDK 为例，目录名为 `emscripten-6.0.13/`，CLI 会将该版本作为[构建 Web 应用](/zh-cn/docs/platforms/web/)的最低要求。
 
 ## 动态库与静态库
 
@@ -72,6 +73,8 @@ huxerui doctor
 
 托管安装请使用 `huxerui sdk list`、`huxerui sdk use <version>` 或 `huxerui sdk update`（详见 [CLI SDK 管理](/zh-cn/docs/tooling/cli/#管理与更新已安装-sdk)）。手动解压升级时请解压到独立新目录并切换 `HUXERUI_HOME`，切勿将不同版本文件直接覆盖混合在同一目录中。请勿将 `.huxerui/` 构建中间态或拷贝出的 SDK 文件提交进代码库。
 
+使用同一套 SDK 重新构建应用及其依赖的 C++ 库，尤其是跨库传递主题样式的项目。在 Linux 或 macOS 上替换单实例应用前，请先退出旧进程，避免它收到其他 SDK 版本发来的启动消息。
+
 ## 从源码打包 SDK
 
 仓库维护者使用打包脚本先行构建 Android 与 Web 目标产物，再生成主机压缩包：
@@ -84,7 +87,7 @@ scripts\package_sdk.ps1 -Configuration Release
 ./scripts/package_sdk.sh
 ```
 
-运行打包脚本前请先安装各平台工具链。从源码构建 HuxerUI 需要 Emscripten **4.0.19 或更高版本**。脚本会在生成的 SDK 中记录当前 `emcc` 的版本。如需与 0.9.7 官方发行包一致，请使用 **6.0.13**。
+运行打包脚本前请先安装各平台工具链。从源码构建 HuxerUI 需要 Emscripten **4.0.19 或更高版本**。脚本会在生成的 SDK 中记录当前 `emcc` 的版本。如需与 0.10.0 官方发行包一致，请使用 **6.0.13**。
 
 ## 相关文档
 

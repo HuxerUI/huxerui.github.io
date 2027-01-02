@@ -74,6 +74,8 @@ const Application application{App, {.application_hooks = {InstallActivation}}};
 
 在桌面端，设置 `AppOptions::single_instance = true` 可按用户会话与可执行文件身份限制仅运行单个实例。后续启动会将其归一化后的 `ApplicationActivation`（包括 `LaunchActivation`、`UrlActivation` 与 `FileActivation`）转发给运行中实例的 `ApplicationContext::OnActivation`，随后以退出码 `0` 退出；Android、iOS 与 Web 端会忽略该选项。
 
+在 Wayland 上，先在 `OnActivation` 回调内选好目标窗口并调用 `window.Activate()`，再异步读取文件。启动器可能随请求传入一次性激活令牌。回调期间，首次符合条件的调用可在收到令牌后的五秒内使用它。窗口能否获得焦点由合成器决定。
+
 ## 将激活请求转换为应用模型
 
 保持 URL 解码独立于界面渲染：

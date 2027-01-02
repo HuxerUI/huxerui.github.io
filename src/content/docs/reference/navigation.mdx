@@ -11,7 +11,7 @@ Declared by `<huxerui/navigation.h>`.
 
 - `TopAppBar`, `TopAppBarTitleAlignment`, `TopAppBarStyle` (using `SurfaceStyle` `surface`, `outer_margin`, and `floating`).
 - `NavigationItem`: label/icon constructors, `SelectedIcon`, and `Enabled`.
-- `NavigationBar` and `NavigationPane`: controlled selected index and `OnChanged`.
+- `NavigationBar` and `NavigationPane`: controlled selected index and `OnChanged`. Each bar item needs an icon and a nonblank label. Only an expanded pane accepts a label alone. `NavigationBarStyle::label_mode` chooses which labels are visible through `NavigationBarLabelMode::All` (default), `SelectedOnly`, or `None`. Screen readers still have the labels in all three modes.
 - `NavigationBarStyle` and `NavigationPaneStyle` configure `SurfaceStyle` `surface`, colors, icon/label geometry, selection indicator (including `sliding_indicator`, `indicator_border`, `indicator_shadow`, and `NavigationPaneStyle::indicator_accent_bar`), indication, and animation.
 
 ## Drawers

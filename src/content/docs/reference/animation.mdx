@@ -31,7 +31,7 @@ Declared by `<huxerui/animation.h>`.
 
 - `Animated<T>` couples target value, `AnimationSpec`, and playback.
 - `AnimateTo(target, spec, playback = {})` constructs it.
-- Presentation properties: `Opacity`, `Offset`, `Scale`, and `Rotation`.
+- Presentation properties: `Opacity`, `Offset`, `Scale`, and `Rotation`. `.With(Offset({12.0F, -4.0F}))` shifts a view 12 DIPs right and 4 up without reallocating layout space. Use `Offset(AnimateTo(target, TweenSpec{}))` for an animated `Point` target.
 - `TransformOrigin` controls scale/rotation origin.
 - `ViewMotion(progress)` accepts a `float` or `Animated<float>` and adds `Opacity(from, to)`, `Offset(from, to)`, `Scale(from, to, origin)`, and `Rotation(from, to, origin)` tracks. `ViewMotion(progress, effect)` alternatively samples a copyable, equality-comparable custom evaluator (`TransitionSample Evaluate(const TransitionContext&) const`, returning finite transform and opacity only; do not combine with property tracks).
 

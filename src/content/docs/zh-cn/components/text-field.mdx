@@ -63,6 +63,42 @@ HuxerUI 在挂载期间维护插入光标、选区手柄、撤销历史、滚动
 语义树提供文本框或搜索框角色、标签、占位文字、值的公开规则、选区、必填和无效状态、错误信息、焦点与编辑操作。
 安全输入不会通过语义树公开明文。
 
+## 把编辑区嵌入搜索栏
+
+搜索栏自行绘制外框时，可用 `TextFieldVariant::Plain`。编辑区按内容确定尺寸，省去主题内边距、最小高度、背景、边框和焦点阴影。标签虽然隐藏，读屏软件仍会朗读它。占位文字和校验提示照常显示。
+
+```cpp compile="plain-search-field"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View SearchField() {
+  auto query = UseState(TextEditingValue::FromText(""));
+  auto focused = UseState(false);
+  const auto& colors = UseTheme().colors;
+
+  return Row {
+    TextField(query)
+        .Label("Search files")
+        .Placeholder("File name")
+        .Variant(TextFieldVariant::Plain)
+        .OnChanged([query](const TextEditingValue& next) {
+          query = next;
+        })
+        .On<ViewEvents::FocusChanged>([focused](bool value) {
+          focused = value;
+        })
+        .With(Grow{1.0F}),
+  }.With(
+      Padding(8.0F),
+      Border{focused ? colors.primary : colors.outline}
+  );
+}
+```
+
+这里由 `Row` 绘制边框，焦点变化时只更新边框颜色，输入内容和选区保持不变。
+
 ## API
 
 - 构造函数为 `TextField(TextEditingValue)` 和 `TextField(State<TextEditingValue>)`
@@ -88,7 +124,7 @@ HuxerUI 在挂载期间维护插入光标、选区手柄、撤销历史、滚动
 | `LeadingIcon(ImageVariant)` | 前置装饰图标 |
 | `TrailingIcon(ImageVariant)` | 尾部装饰图标 |
 | `TrailingIcon(ImageVariant, StringVariant)` | 独立操作，必须提供语义标签并绑定 `OnTrailingIconClick(void())` |
-| `Variant(TextFieldVariant)` | Standard、Filled 或 Outlined，省略时使用主题变体 |
+| `Variant(TextFieldVariant)` | 可选 `TextFieldVariant::Standard`、`TextFieldVariant::Filled`、`TextFieldVariant::Outlined` 或 `TextFieldVariant::Plain`，默认跟随主题 |
 | `LineLimits(TextFieldLineLimits)` | 默认单行。多行限制影响可见高度，文本总行数可超过此值 |
 | `Shaping(TextShapingOptions)` | 编辑内容和辅助标签的方向与可选区域设置 |
 | `Align(TextAlign)`、`VerticalAlign(TextVerticalAlign)` | 段落在编辑区中的位置 |
@@ -118,6 +154,8 @@ TextField(value)
 编辑器获得焦点后，在操作中调用 `UseWindow().ShowKeyboard()` 或 `HideKeyboard()`。隐藏键盘会保留焦点和编辑会话。移动端可通过 `WindowOptions::keyboard_avoidance` 选择 `KeyboardAvoidance::Resize`，或使用 `Overlay` 并配合 `AvoidKeyboard` 与 `WindowHandle::KeyboardBounds()`。实际显示还取决于平台和硬件键盘。完整示例见[控制软键盘的显示与隐藏](/zh-cn/docs/guides/window-and-system-ui/#控制软键盘显隐)。
 
 ## 样式字段
+
+使用 `TextFieldLabelPlacement::Floating` 时，空输入框也会为浮动标签预留位置。获得焦点后标签上移，下方控件不会跟着移动。校验提示和多行内容仍可能增加输入框高度。
 
 | `TextFieldStyle` 字段 | 作用 |
 | --- | --- |

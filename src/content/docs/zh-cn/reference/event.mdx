@@ -21,6 +21,7 @@ sidebar:
 - `Key` 提供跨平台的按键标识，涵盖 `Tab`、`Enter`、`ArrowLeft` 等导航键，以及字母、数字、功能键、小键盘和区分左右的修饰键。
 - `KeyCombination` 把一个 `Key`（字段 `key`，默认为 `Key::Unknown`）与所需的 `KeyModifiers`（字段 `modifiers`）组合，供 [GlobalShortcut](/zh-cn/docs/reference/system/#桌面全局快捷键) 等桌面接口使用。
 - `KeyEventType` 可为 `Down` 或 `Up`。`KeyModifiers` 包含 Shift、Control、Alt 和 Meta 标记。
+- `KeyModifiers::Primary()` 在 Apple 平台返回 Command，其余平台返回 Control。例如用 `.Shortcut(Key::S, KeyModifiers::Primary())` 绑定保存命令。Web 在运行时根据浏览器所在系统选择修饰键，保存结果时用 `const`，避免使用 `constexpr`
 - `KeyEvent` 包含类型、按键、文本、修饰键和重复状态。
 - `BackPhase` 包括 `Begin`、`Update`、`Cancel` 和 `Commit`。`BackEvent` 携带当前阶段与进度。
 

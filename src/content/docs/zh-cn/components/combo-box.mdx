@@ -53,7 +53,7 @@ View CityField() {
 | --- | --- |
 | `Label`、`Placeholder` | `StringVariant`，可直接传入字符串资源 |
 | `LeadingIcon`、`TrailingIcon` | `ImageVariant`，尾部图标仅作装饰，不单独响应操作 |
-| `Variant` | `TextFieldVariant::Standard`、`Filled` 或 `Outlined` |
+| `Variant` | 编辑区支持 `Standard`、`Filled`、`Outlined` 和 `TextFieldVariant::Plain`。使用 `Plain` 时请在外层标明焦点 |
 | `Align` | `TextAlign`，控制编辑区域内的对齐 |
 | `MaxLength` | `std::size_t`，直接编辑时按字素簇计数 |
 | `Validation` | 完整的 `ValidationResult`，不参与筛选建议 |

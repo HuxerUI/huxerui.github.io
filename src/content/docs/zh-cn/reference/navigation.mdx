@@ -11,7 +11,7 @@ sidebar:
 
 - `TopAppBar`、`TopAppBarTitleAlignment` 和 `TopAppBarStyle`。样式使用 `SurfaceStyle` 类型的 `surface`，以及 `outer_margin` 和 `floating`。
 - `NavigationItem` 支持标签和图标构造形式，并提供 `SelectedIcon` 与 `Enabled`。
-- `NavigationBar` 和 `NavigationPane` 使用受控索引，通过 `OnChanged` 请求变更。
+- `NavigationBar` 和 `NavigationPane` 使用受控索引，通过 `OnChanged` 请求变更。导航栏条目需要图标和非空白标签。只有展开的导航面板允许条目只含文字。`NavigationBarStyle::label_mode` 可设为 `NavigationBarLabelMode::All`（默认）、`SelectedOnly` 或 `None`，分别显示全部标签、仅显示选中项标签或隐藏全部标签。三种模式都保留供读屏软件朗读的标签。
 - `NavigationBarStyle` 和 `NavigationPaneStyle` 配置 `SurfaceStyle` 类型的 `surface`、配色、图标与标签尺寸、选中指示器（`sliding_indicator`、`indicator_border`、`indicator_shadow`、`NavigationPaneStyle::indicator_accent_bar`）、交互反馈和动画。
 
 ## 抽屉

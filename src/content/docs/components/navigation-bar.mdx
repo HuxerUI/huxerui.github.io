@@ -20,7 +20,7 @@ NavigationBar(
 })
 ```
 
-`NavigationItem` accepts a label alone or an `ImageResource`, `ImageAsset`, or `VectorAsset` plus label. `.SelectedIcon(...)` supplies an alternate selected icon and `.Enabled(false)` disables a destination.
+Supply an icon and a non-blank label for every destination. `NavigationItem(label)` alone is valid in an expanded [NavigationPane](../navigation-pane/). A bar requires the icon even when every label is visible.
 
 ## Control selection
 
@@ -28,13 +28,24 @@ The bar does not own selection. Pass `std::size_t` or `State<std::size_t>` and p
 
 ## Theme and semantics
 
-The component exposes collection and selected-item semantics. Labels remain important even when a theme hides unselected labels.
+Set `NavigationBarStyle::label_mode` on the theme. Both built-in families default to `NavigationBarLabelMode::All`. Use `NavigationBarLabelMode::SelectedOnly` to label the current destination, or `NavigationBarLabelMode::None` to center the icons without visible labels. Screen readers still announce each destination.
+
+```cpp fragment
+auto bar = UseEnvironment<NavigationBarStyle>();
+bar.label_mode = NavigationBarLabelMode::SelectedOnly;
+return Theme {
+  ThemeDefinition{}.Set(bar),
+  NavigationBar(items, selected).OnChanged([selected](std::size_t index) {
+    selected = index;
+  }),
+};
+```
 
 ## API
 
 - `NavigationBar(items, selected_index)` with initializer-list/vector and value/state overloads.
 - `OnChanged(handler)` receives the requested index.
-- `NavigationItem(label)` and icon-plus-label constructors.
+- `NavigationItem(ImageVariant icon, StringVariant label)`.
 - `NavigationItem::SelectedIcon(...)` and `Enabled(bool)`.
 - `NavigationBarStyle` configures themed appearance.
 
@@ -44,18 +55,18 @@ See also [NavigationPane](../navigation-pane/) and [Tabs](../tabs/).
 
 Declared in `<huxerui/navigation.h>`. `NavigationBar` does not create a NavigationStack or call its controller. For persistent top-level destinations, use one selected State with [IndexedPages](/docs/components/indexed-pages/); each destination can contain its own NavigationStack. This keeps switching sections separate from pushing a detail page.
 
-Items are owned declarations. `NavigationItem(StringVariant)` is label-only; `NavigationItem(ImageVariant, StringVariant)` adds an icon. `SelectedIcon(ImageVariant)` overrides only the selected icon, and `Enabled(bool)` defaults to true. Keep labels meaningful even when icons carry the visual identity. Selection remains index-based: after changing the destination list, supply an index appropriate to the new order.
+An empty list, an out-of-range selection, a missing icon, or a blank label throws `std::invalid_argument`. `SelectedIcon` replaces the regular icon only while selected. When the order changes, update the index to follow the intended destination.
 
 ## `NavigationBarStyle` fields
 
-| Fields | Use |
+| `NavigationBarStyle` field | Use |
 | --- | --- |
 | `surface`, `label_style` | Bar `SurfaceStyle` (including optional backdrop filtering) and baseline label typography. |
 | `selected_content`, `disabled_content` | Icon/label state colors. |
 | `height`, `minimum_item_width`, `outer_margin`, `bar_padding`, `item_padding` | Bar, floating margin, and item geometry. |
 | `icon_size`, `icon_spacing` | Icon size and label gap. |
 | `indicator`, `indicator_size`, `indicator_corner_radius`, `indicator_border`, `indicator_shadow`, `sliding_indicator` | Selected destination pill styling and continuous sliding motion. |
-| `show_unselected_labels` | Whether inactive labels remain visible. |
+| `label_mode` | Which labels to display. Accessible names remain available in every mode. |
 | `indication`, `selection_animation` | Interactive feedback and selection transition specification. |
 
 The style's height is content geometry, not a mobile system-navigation-bar inset. Apply the application's [safe-area policy](/docs/reference/window/) once at the appropriate boundary rather than adding a hard-coded bottom margin to every destination.

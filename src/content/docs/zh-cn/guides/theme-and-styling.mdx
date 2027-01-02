@@ -47,6 +47,32 @@ View BrandedApp() {
 当品牌主题希望保留对应体系的组件样式方案时，从 `HuxerLightThemeSpec`、`HuxerDarkThemeSpec`、`MaterialLightThemeSpec` 或 `MaterialDarkThemeSpec` 出发修改即可；
 仅当应用需要全面接管样式解析策略时，再编写完整的 `ThemeDefinition`。
 
+## 控件密度
+
+两套内置主题在各平台上都默认使用 `ControlDensity::Standard`，适合触屏操作。工具栏或属性面板主要用鼠标操作时，可以在构建主题前把 `ThemeSpec::control_density` 设为 `ControlDensity::Compact`。窗口变窄时不会自动切换密度。
+
+```cpp compile="compact-toolbar"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+View FileActions(ImageResource save, std::function<void()> on_save, std::function<void()> on_preview) {
+  auto spec = HuxerLightThemeSpec();
+  spec.control_density = ControlDensity::Compact;
+  return HuxerTheme {
+    spec,
+    Row {
+      Button(save, "Save").OnClick(on_save),
+      Button("Preview")
+          .Variant(ButtonVariant::Tonal)
+          .OnClick(on_preview),
+    }.With(Spacing(8.0F)),
+  };
+}
+```
+
+紧凑模式会缩小部分控件的尺寸和内边距，字号和上面显式指定的按钮间距保持不变。自定义样式可通过 `UseTheme().control_density` 读取当前密度。运行[主题示例](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/examples/theme)可以对照两种密度的效果。
+
 ## 局部覆盖单个视图
 
 常规修饰符（包括成组覆盖 `background`、`foreground`、`border`、`corner_radii`、`shadow` 与 `backdrop` 的 `SurfaceStyle`）仍然可以定制单个视图。重复出现的视觉规范优先放入主题定制，局部组合差异再使用修饰符。各组件专属样式结构体详见 [Theme API](/zh-cn/docs/reference/theme/)。

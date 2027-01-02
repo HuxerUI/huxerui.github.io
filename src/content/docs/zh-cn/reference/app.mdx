@@ -35,6 +35,8 @@ ApplicationHook 在应用线程接收借用的 ApplicationContext，回调结束
 
 `OnActivation(function<void(ApplicationActivation)>)` 设置唯一的应用级激活处理函数。`OnLifecycleChanged(function<void(ApplicationLifecycleState)>)` 注册与应用同寿命的观察者。两者在没有已组合窗口时也能工作。启动处理与排队投递参见[生命周期与激活](/zh-cn/docs/guides/lifecycle-and-activation/)。
 
+在 Wayland 上收到转发的启动请求时，请在回调中同步调用 `WindowHandle::Activate()`，以便及时使用[启动器授予的激活权限](/zh-cn/docs/guides/lifecycle-and-activation/)。
+
 ## WindowContext 与 WindowHook
 
 WindowHook 接收当前 UiWindow 借出的 WindowContext。`Provide<Service>` 安装窗口级服务，`Layers()` 借用该窗口的 LayerController。同一服务类型不能同时注册在应用和窗口两级。工厂统一通过 ApplicationContext 注册。
@@ -121,7 +123,7 @@ View LocationAccess() {
 
 调用时会记录用于显示请求或设置的原平台对象。部分平台允许在没有 UiWindow 时显示。对象失效或操作不受支持时，请求返回 `Unavailable`，打开设置返回 false。请在应用包中提供 Android 清单声明、Apple 用途说明和其他必要配置。
 
-`OpenPermissionSettingsAsync(permission, target = PermissionSettingsTarget::Application)` 返回 `Task<bool>`，表示平台是否接受打开设置的请求。应用重新激活后应再次检查权限。权限或目标无效时，在返回任务前抛出 `std::invalid_argument`。[应用示例](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/examples/application)展示了应用专属设置不可用时如何打开系统设置。
+`OpenPermissionSettingsAsync(permission, target = PermissionSettingsTarget::Application)` 返回 `Task<bool>`，表示平台是否接受打开设置的请求。应用重新激活后应再次检查权限。权限或目标无效时，在返回任务前抛出 `std::invalid_argument`。[应用示例](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/examples/application)展示了应用专属设置不可用时如何打开系统设置。
 
 ## 请求 UIKit 场景
 

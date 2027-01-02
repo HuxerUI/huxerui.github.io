@@ -46,7 +46,9 @@ huxerui create library rich_text --namespace rich_text --target RichText::RichTe
 Generated projects keep shared C++ under `src/`, resources under `resources/`, and host-specific integration under `platform/<id>/`.
 The CLI scans the shared source tree; adding a source file does not require a second list in every platform shell.
 
-Project creation also installs the application-development Skill. The default writes to `.agents/skills`. Use `--agent claude` or `--agent zcode` for those editors' directories, `--agent all` for all three, or `--agent none` to skip it.
+Project creation installs two skills in `.agents/skills` by default. Use `huxerui-app-development` to build and maintain HuxerUI apps. Use [`huxerui-rewrite`](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/skills/huxerui-rewrite) to port a screen or library from another framework, or implement a design from a screenshot.
+
+Choose `--agent claude` or `--agent zcode` for the corresponding editor directory, `--agent all` for all three directories, or `--agent none` to skip both skills.
 
 Add a platform later without replacing application-owned files:
 
@@ -207,7 +209,7 @@ Use Xcode for signing, capabilities, device provisioning, and archive distributi
 
 ```bash
 huxerui sdk list
-huxerui sdk use 0.9.7
+huxerui sdk use 0.10.0
 huxerui sdk update --check
 huxerui sdk update
 huxerui sdk update --mirror https://cnb.cool/HuxerUI/HuxerUI/-/releases
@@ -218,7 +220,7 @@ huxerui sdk update --mirror default
 
 On Windows, the CLI hands installation to a separate process so the active executable can exit. Wait for completion and run `huxerui --version` again to confirm the selected SDK.
 
-The [module examples](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/buildtools/mcpp/examples) demonstrate module imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. See [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/) for mcpp workflows.
+The [module examples](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/buildtools/mcpp/examples) demonstrate module imports, multiple module units, pure module libraries, and headers-backed dual-mode libraries. See [C++ Modules and mcpp](/docs/tooling/cpp-modules-and-mcpp/) for mcpp workflows.
 
 ## Exit behavior
 

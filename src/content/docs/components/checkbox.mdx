@@ -32,14 +32,42 @@ Checkbox role, checked state, label, focus, and activate action are exposed auto
 ## API
 
 - Constructors: `Checkbox(bool|State<bool>)` and `Checkbox(StringVariant, bool|State<bool>)`.
-- Event: `.OnChanged(function)` with `bool`.
+- `Indeterminate(bool value = true)` shows a dash and exposes a mixed state to accessibility services.
+- `OnChanged` receives the proposed `bool`.
 - Theme style: `CheckboxStyle`.
 
 Use [`RadioButton`](/docs/components/radio-button/) for one choice in a mutually exclusive group and [`Switch`](/docs/components/switch/) for an immediately applied setting.
 
 ## Value and label contract
 
-The four overloads in `<huxerui/view.h>` accept `(bool)`, `(const State<bool>&)`, `(StringVariant, bool)`, and `(StringVariant, const State<bool>&)`. They all declare the same controlled boolean. There is no indeterminate/three-state overload. A group-level “partially selected” indicator needs a separately designed control rather than a third boolean interpretation.
+In `<huxerui/view.h>`, both labeled and unlabeled constructors take a `bool` or `const State<bool>&`. Derive the group checkbox from its children. A partial selection sets `checked` to false and `Indeterminate` to true, so activating the group selects every item.
+
+```cpp compile="checkbox-select-all"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View ExportOptions() {
+  auto notes = UseState(true);
+  auto images = UseState(false);
+  const bool all = notes && images;
+  const bool any = notes || images;
+
+  return Column {
+    Checkbox("Select all", all)
+        .Indeterminate(any && !all)
+        .OnChanged([notes, images](bool next) {
+          notes = next;
+          images = next;
+        }),
+    Checkbox("Notes", notes).OnChanged([notes](bool next) { notes = next; }),
+    Checkbox("Images", images).OnChanged([images](bool next) { images = next; }),
+  };
+}
+```
+
+The first click on the mixed checkbox selects both options. The next clears both. No separate group state is needed.
 
 `OnChanged` accepts `void(bool)` and proposes the inverse of the current checked value. Keyboard and accessibility activation follow the same path. For the unlabeled form, provide an accessible name with `Semantics{.label = "…"}`; nearby text is not automatically a semantic label.
 

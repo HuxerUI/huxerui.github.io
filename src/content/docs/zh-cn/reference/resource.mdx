@@ -81,4 +81,6 @@ View InboxSummary(int unread_count) {
 
 `ImageAsset::FromFile` 读取本地编码图片，`FromEncoded` 接收自有的编码字节，`CopyEncoded` 复制 span。输入应为编码后的 PNG 或 JPEG。固有尺寸以 DIP 表示，等于像素尺寸除以显示比例。使用包内多种密度的图片时，直接交给 ImageResource 选择版本。
 
+`hrc` 和 `ImageAsset` 都允许 JPEG 结束标记后带有 ASCII 空白字符，打包时会原样保留。若 `hrc` 无法读取 PNG 或 JPEG 的元数据，错误信息会给出源文件路径。
+
 `StringVariant` 持有字符串，传入 string_view 也无需调用方长期保留存储。请根据使用方选择字面量或资源格式化方式。界面中优先用生成的标识，避免到处填写 ResourceId 的域名和键。需要跟随区域设置的值应在组合时解析。

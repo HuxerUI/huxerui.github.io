@@ -63,6 +63,42 @@ Use `Validate`, `Required`, `EmailAddress`, or an application rule returning `Va
 Text field or search-field role, label, placeholder, value policy, selection, required and invalid state, error text, focus, and editing actions are exposed through the semantic tree.
 Secure values are not exposed as plain semantic text.
 
+## Put the editor inside a search bar
+
+Use `TextFieldVariant::Plain` when the surrounding view draws the field. The editor sizes to its content without theme padding, minimum height, background, border, or focus shadow. Keep a label for screen readers even though the editor hides it. Placeholders and validation messages still appear.
+
+```cpp compile="plain-search-field"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View SearchField() {
+  auto query = UseState(TextEditingValue::FromText(""));
+  auto focused = UseState(false);
+  const auto& colors = UseTheme().colors;
+
+  return Row {
+    TextField(query)
+        .Label("Search files")
+        .Placeholder("File name")
+        .Variant(TextFieldVariant::Plain)
+        .OnChanged([query](const TextEditingValue& next) {
+          query = next;
+        })
+        .On<ViewEvents::FocusChanged>([focused](bool value) {
+          focused = value;
+        })
+        .With(Grow{1.0F}),
+  }.With(
+      Padding(8.0F),
+      Border{focused ? colors.primary : colors.outline}
+  );
+}
+```
+
+Here the border belongs to the row. The focus event updates its color without replacing the editing value or disturbing the selection.
+
 ## API
 
 - Constructors: `TextField(TextEditingValue)` and `TextField(State<TextEditingValue>)`.
@@ -88,7 +124,7 @@ All methods below configure the returned declaration; call them before general `
 | `LeadingIcon(ImageVariant)` | Decorative leading content. |
 | `TrailingIcon(ImageVariant)` | Decorative trailing content. |
 | `TrailingIcon(ImageVariant, StringVariant)` | Separate action with required semantic label; bind `OnTrailingIconClick(void())`. |
-| `Variant(TextFieldVariant)` | Standard, Filled, or Outlined; omitted uses the theme's variant. |
+| `Variant(TextFieldVariant)` | Choose `TextFieldVariant::Standard`, `TextFieldVariant::Filled`, `TextFieldVariant::Outlined`, or `TextFieldVariant::Plain`. Omit this call to follow the theme. |
 | `LineLimits(TextFieldLineLimits)` | Single-line by default; multiline limits control intrinsic visible height, not total stored line count. |
 | `Shaping(TextShapingOptions)` | Direction and optional locale for editor/supporting labels. |
 | `Align(TextAlign)`, `VerticalAlign(TextVerticalAlign)` | Paragraph placement within available editor space. |
@@ -118,6 +154,8 @@ TextField(value)
 Call `UseWindow().ShowKeyboard()` or `HideKeyboard()` from an application action after focusing the editor. Hiding preserves focus and the editing session; clearing focus is a different operation. On mobile hosts, `WindowOptions::keyboard_avoidance` selects `KeyboardAvoidance::Resize` or `Overlay` (paired with `AvoidKeyboard` and `WindowHandle::KeyboardBounds()`). Requests remain subject to platform and hardware keyboard behavior. See [Keyboard visibility](/docs/guides/window-and-system-ui/#control-keyboard-visibility) for a complete component.
 
 ## Style fields by responsibility
+
+With `TextFieldLabelPlacement::Floating`, the editor reserves room for the label even when empty. Moving focus into the field lifts the label without pushing the next row down. Allow extra height for validation messages and multiline content.
 
 | `TextFieldStyle` fields | Effect |
 | --- | --- |

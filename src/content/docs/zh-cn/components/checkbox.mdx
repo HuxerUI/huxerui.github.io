@@ -32,14 +32,42 @@ Checkbox("Include diagnostics", include_diagnostics)
 ## API
 
 - 构造函数为 `Checkbox(bool|State<bool>)` 和 `Checkbox(StringVariant, bool|State<bool>)`
-- 事件为 `.OnChanged(function)`，参数类型为 `bool`
+- `Indeterminate(bool value = true)` 显示短横线，向无障碍服务报告部分选中状态
+- `OnChanged` 接收建议的新值，类型为 `bool`
 - 主题样式为 `CheckboxStyle`
 
 互斥选项请用 [`RadioButton`](/zh-cn/docs/components/radio-button/)，立即生效的设置请用 [`Switch`](/zh-cn/docs/components/switch/)。
 
 ## 值与标签
 
-`<huxerui/view.h>` 提供四种重载，分别接受 `(bool)`、`(const State<bool>&)`、`(StringVariant, bool)` 和 `(StringVariant, const State<bool>&)`。它们都只表示受控的布尔值。若需表示一组项目中只有部分选中，请另行设计三态控件。
+`<huxerui/view.h>` 中带标签和不带标签的构造函数都接受 `bool` 或 `const State<bool>&`。全选框的状态可以直接从子项算出。部分选中时，把勾选值设为 `false`，同时传入 `Indeterminate(true)`。
+
+```cpp compile="checkbox-select-all"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+[[huxerui::composable]]
+View ExportOptions() {
+  auto notes = UseState(true);
+  auto images = UseState(false);
+  const bool all = notes && images;
+  const bool any = notes || images;
+
+  return Column {
+    Checkbox("Select all", all)
+        .Indeterminate(any && !all)
+        .OnChanged([notes, images](bool next) {
+          notes = next;
+          images = next;
+        }),
+    Checkbox("Notes", notes).OnChanged([notes](bool next) { notes = next; }),
+    Checkbox("Images", images).OnChanged([images](bool next) { images = next; }),
+  };
+}
+```
+
+初始时只选中了笔记，全选框显示短横线。第一次点击全选，第二次点击清空。单独修改任一选项，全选框也会随之更新。
 
 `OnChanged` 接收 `void(bool)`，提出与当前勾选值相反的新值。键盘与无障碍操作走相同流程。无标签时请用 `Semantics{.label = "…"}` 提供无障碍名称，附近的文字不会自动成为标签。
 

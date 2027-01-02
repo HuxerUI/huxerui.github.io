@@ -27,7 +27,7 @@ sidebar:
 - `Background{VisualFill}`、`Foreground{Color}`、`InheritForeground` 和 `Border`。边框支持 `Border(color)`、`Border(color, width)`、`Border(color, EdgeInsets)` 和分边工厂 `Border::Top/Right/Bottom/Left/Horizontal/Vertical`，可通过 `widths`、`IsUniform()`、`IsVisible()` 和 `MaxWidth()` 查询。`Shadow{color, offset, blur_radius, spread}` 设置阴影。`SurfaceStyle{background, foreground, border, corner_radii, shadow, backdrop}` 可一次指定多个外观属性，未提供的字段保留原值。
 - `Foreground` 设置当前视图的文字颜色，也为声明 `InheritForeground` 的后代提供默认前景色。在交互边界内，祖先当前生效的 `IndicationLayer::foreground` 优先。
 - `FontSize{value}`
-- `Frame{width, height, min_width, max_width, min_height, max_height}`
+- `Frame{width, height, min_width, max_width, min_height, max_height}`。多次设置时按字段合并。指定 `Frame{.height = 28.0F}` 或较小的最大高度，可以让按钮低于主题默认的最小高度。显式设置的最小高度会取代主题值，例如再加上 `Frame{.min_height = 36.0F}`，在父布局允许时按钮会至少高 36 DIP。字号、图标和内边距保持不变。
 - `CornerRadius{CornerRadii}` 和裁剪标记 `ClipChildren`。
 - `Spacing{value}`、`MainAlign{MainAxisAlignment}`、`CrossAlign{CrossAxisAlignment}`、`Align{HorizontalAlignment, VerticalAlignment}`
 - `Grow{factor}`

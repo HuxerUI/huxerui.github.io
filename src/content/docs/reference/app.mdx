@@ -35,6 +35,8 @@ An ApplicationHook receives a borrowed ApplicationContext on the application thr
 
 `OnActivation(function<void(ApplicationActivation)>)` installs the single application-level activation policy. `OnLifecycleChanged(function<void(ApplicationLifecycleState)>)` installs an application-lifetime observer. These handlers can work without a composed window. See [Lifecycle and activation](/docs/guides/lifecycle-and-activation/) for startup handling and queued delivery.
 
+For a forwarded launch on Wayland, call `WindowHandle::Activate()` synchronously in the handler to use any [launcher permission](/docs/guides/lifecycle-and-activation/) before it expires.
+
 ## WindowContext and WindowHook
 
 A WindowHook receives a borrowed WindowContext for one UiWindow. `Provide<Service>` installs a window-local service; `Layers()` borrows its LayerController. A service type cannot be installed both at application and window scope. Factory registration belongs to ApplicationContext.
@@ -121,7 +123,7 @@ View LocationAccess() {
 
 Requests and settings capture the original platform presentation endpoint at the call. Some hosts can present without a UiWindow. If the original endpoint expires or the operation is unsupported, requests report `Unavailable` and settings return false. Supply required Android manifest declarations, Apple usage descriptions, and other platform configuration in the application package.
 
-`OpenPermissionSettingsAsync(permission, target = PermissionSettingsTarget::Application)` returns `Task<bool>` for whether the platform accepted opening Settings. Recheck authorization when the application becomes active. Invalid permissions or settings targets throw `std::invalid_argument` before returning a task. The [application example](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/examples/application) includes a fallback to the system settings target where the app-specific page is unavailable.
+`OpenPermissionSettingsAsync(permission, target = PermissionSettingsTarget::Application)` returns `Task<bool>` for whether the platform accepted opening Settings. Recheck authorization when the application becomes active. Invalid permissions or settings targets throw `std::invalid_argument` before returning a task. The [application example](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/examples/application) includes a fallback to the system settings target where the app-specific page is unavailable.
 
 ## UIKit scene requests
 

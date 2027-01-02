@@ -25,7 +25,7 @@ View 是采用写时复制的声明值。`OnClick(handler)`、`On<Key>(handler)`
 
 - [`Text`](../../components/text/)、`TextRole`
 - [`Image`](../../components/image/)、[`Canvas`](../../components/canvas/)
-- [`Button`](../../components/button/)、[`IconButton`](../../components/icon-button/)、[`Chip`](../../components/chip/)
+- [`Button`](../../components/button/)、[`IconButton`](../../components/icon-button/)、[`Chip`](../../components/chip/)。动作需要同时显示图标和文字时用 `Button(icon, label)`，通过 `ButtonVariant` 单独选择样式。
 - [`Divider`](../../components/divider/)、[`Spacer`](../../components/spacer/)
 
 内置的[SplitLayout](/zh-cn/docs/components/split-layout/)和[DockLayout](/zh-cn/docs/components/dock-layout/)都是在 view.h 中声明的受控容器。SplitChange 描述建议采用的 Frame 或 Grow 值，DockTree、DockItem 和 DockPlacement 共同描述工作区结构。
@@ -33,7 +33,7 @@ View 是采用写时复制的声明值。`OnClick(handler)`、`On<Key>(handler)`
 ## 输入与选择
 
 - [`TextField`](../../components/text-field/)、`TextFieldVariant`、`TextFieldLineLimits`
-- [`Checkbox`](../../components/checkbox/)、[`RadioButton`](../../components/radio-button/)、[`Switch`](../../components/switch/)
+- [`Checkbox`](../../components/checkbox/)、[`RadioButton`](../../components/radio-button/)、[`Switch`](../../components/switch/)。用 `Checkbox::Indeterminate()` 表示部分选中，回调仍接收布尔值。
 - [`Slider`](../../components/slider/)、[`RangeSlider`](../../components/range-slider/)、[`SpinBox`](../../components/spin-box/) (`SpinBoxButtonPlacement`), [`SegmentedButton`](../../components/segmented-button/)、`SegmentedButtonItem`
 - [`Tabs`](../../components/tabs/)、`TabItem`、[`Breadcrumb`](../../components/breadcrumb/)、`BreadcrumbItem`
 - [`SelectionArea`](../../components/selection-area/)

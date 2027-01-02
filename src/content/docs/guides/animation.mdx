@@ -128,7 +128,7 @@ Transition DialogPageEffect() {
 }
 ```
 
-Optional `Paint` records decoration above both sides. Use `TransitionSample` fragments for sliced visuals without duplicating mounted content. Neither `Evaluate` nor `Paint` may mutate `State`, call composition hooks, or schedule animations. See [Transition effects](/docs/reference/animation/#transition-effects) and [UI Gallery's Motion studio](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/examples/ui_gallery/motion.cpp) for more elaborate effects.
+Optional `Paint` records decoration above both sides. Use `TransitionSample` fragments for sliced visuals without duplicating mounted content. Neither `Evaluate` nor `Paint` may mutate `State`, call composition hooks, or schedule animations. See [Transition effects](/docs/reference/animation/#transition-effects) and [UI Gallery's Motion studio](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/examples/ui_gallery/motion.cpp) for more elaborate effects.
 
 ## Animate a local layout change
 
@@ -163,11 +163,12 @@ The toggle stays outside the scope, so it remains available during motion. Attac
 
 In NavigationStack, SharedElement/SharedBounds match between pages automatically; no local scope is required. Prefer SharedElement for a cover image that does not change and SharedBounds for a summary that expands into different text. Text scales/crossfades rather than reflowing at every intermediate size. Missing or unsuitable content uses ordinary drawing, not a broken placeholder.
 
-For a custom travel path, `BoundsTransform` accepts a pure `Rect`-to-`Rect` evaluator with progress. Preserve both endpoints and handle finite overshoot. Prepare images, scroll position, and realized content before starting; `PlatformView` and `ExternalTexture` are not captured shared visuals. See [UI Gallery](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/examples/ui_gallery) for live navigation and local shared-element demonstrations.
+For a custom travel path, `BoundsTransform` accepts a pure `Rect`-to-`Rect` evaluator with progress. Preserve both endpoints and handle finite overshoot. Prepare images, scroll position, and realized content before starting; `PlatformView` and `ExternalTexture` are not captured shared visuals. See [UI Gallery](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/examples/ui_gallery) for live navigation and local shared-element demonstrations.
 
 ## Respect reduced motion
 
-Reduced-motion preference is resolved by the runtime.
-Built-in transitions simplify or suppress their motion automatically; custom retained animation should resolve to a stable result without requiring the user to watch repeated movement.
+Both built-in theme families enable motion by default. Set `spec.motion.reduced_motion = true` before constructing the theme to skip presentation transitions and move selection indicators directly to their targets. Indeterminate progress stays still and a focused caret stays visible. Tabs can still scroll the selection into view, and dismissal timers keep running.
+
+In a retained extension, check `FrameInfo::reduced_motion` and settle on the final value. Stop requesting frames once the visual is stable.
 
 See the [Animation API](../../reference/animation/) and [Canvas](../../components/canvas/) for custom drawing.

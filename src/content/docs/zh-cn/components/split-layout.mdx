@@ -41,7 +41,7 @@ View ResizableInspector() {
 }
 ```
 
-请同时写回 Frame 和 Grow。一次调整可能协调多个面板，或把弹性尺寸改为固定的期望尺寸。忽略事件时仍使用原有声明，单独保存像素差值无法反映这些变化。
+每次调整都要写回提议中各面板的 `Frame` 和 `Grow`。拖动可能同时影响多个面板，也可能把弹性尺寸改成固定的期望尺寸。恰好有两个弹性面板时，可以把各自的权重保存为 `ratio` 和 `1 - ratio`。弹性面板更多时，请保留提议中的权重。忽略事件后仍沿用原有尺寸。
 
 ## 构造与事件
 
@@ -55,6 +55,8 @@ OnChanged 通过 SplitEvents::Changed 接收 `const std::vector<SplitChange>&`�
 
 父级应在排列轴上分配足够的空间。Frame 的最小和最大值限制可调范围，Grow 分配可用空间。变更建议也保留交叉轴的 Frame 字段。
 
+分隔线平时使用 `DividerStyle`。鼠标悬停时，可拖动的分隔线使用主题主色，透明度为原值的 55%，拖动时使用主色原值。面板尺寸限制导致分隔线无法移动时，悬停不会高亮。
+
 内置分隔线支持指针、键盘和无障碍操作。若用仅支持拖动的 Canvas 替换，会丢失其他操作方式。请同时测试窄窗口、键盘调节和指针拖动。
 
 应用可根据 UseViewportClass 选择 Orientation。SplitLayout 不会自动把文档旁的检查器改成抽屉。
@@ -63,4 +65,4 @@ OnChanged 通过 SplitEvents::Changed 接收 `const std::vector<SplitChange>&`�
 
 固定排列用 Row 或 Column，自适应侧栏用 DrawerLayout，需要跨标签组移动面板时用 [DockLayout](/zh-cn/docs/components/dock-layout/)。
 
-参见[布局约束](/zh-cn/docs/layout/)和[UI Gallery 中可调整大小的资料库面板](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/examples/ui_gallery/library.cpp)
+参见[布局约束](/zh-cn/docs/layout/)和[UI Gallery 中可调整大小的资料库面板](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/examples/ui_gallery/library.cpp)

@@ -26,6 +26,10 @@ SplitLayout, SplitChange, DockLayout, DockTree, DockItem and DockPlacement are d
 `LayoutResult` contains the constrained layout size and child placements.
 Applications implement the static measurement contract on `Layout<Derived>` and do not retain child or mounted-node state.
 
+Use `LayoutResult::Place(child, offset)` to keep the measured size. For an overlay that must exactly cover an already measured panel, use `result.Place(overlay, {0.0F, 0.0F}, panel_size)`. Measure each direct child through the context first and place it at most once. Offsets start at the parent's content origin.
+
+The size overload records both outer dimensions, including the child's padding, in `LayoutResult::Placement::size`. It leaves `child.LayoutSize()` unchanged until placement, when the child is measured with both dimensions fixed. Use this only when the final measurement cannot change the parent size or sibling positions. Zero is valid. Negative or nonfinite dimensions throw `std::invalid_argument`.
+
 `LayoutValue<Key>` is typed parent-child metadata for values understood by the immediate parent layout.
 
 ## Scrolling
@@ -54,6 +58,8 @@ Row {
 ```
 
 Custom layouts can read `child.LayoutValueOr<LayoutPriority>(0.0F)` and define their own policy.
+
+With `CrossAlign(CrossAxisAlignment::Stretch)`, `Grow` divides the main axis first. A row with flexible height measures wrapped labels at their allocated widths, then stretches children to match the row height. A column follows the same rule with the axes exchanged.
 
 ## Virtual layout
 

@@ -17,6 +17,7 @@ Declared by `<huxerui/theme.h>`.
 - `MotionScheme`: `fast`/`normal`/`slow` durations, `standard`/`enter`/`exit` `TimingCurve` values, `gentle`/`responsive` `SpringSpec` presets, and `reduced_motion`.
 - `InteractionScheme`: default `Indication`, `FocusRing`, and disabled opacity.
 - `ThemeSpec`: aggregates all schemes, includes semantic `ThemeBrightness` in `brightness`, and provides `Default()`. Changing brightness alone does not transform the palette.
+- `ThemeSpec::control_density` selects `ControlDensity::Standard` (default) or `ControlDensity::Compact` for built-in control recipes. See [Control density](/docs/guides/theme-and-styling/#control-density).
 
 ## Follow system appearance
 
@@ -30,14 +31,14 @@ See [Theme and styling](/docs/guides/theme-and-styling/) and [Fonts and typograp
 
 The component-level style structures are equality-comparable and provide `Default()` (returning the Huxer Design light default); `TextFieldVariantStyle` is an embedded value configured through `TextFieldStyle`:
 
-- `ButtonStyle`: `normal` and `disabled` `SurfaceStyle` values, `label_style`, padding, minimum geometry, indication.
+- `ButtonStyleFor<Variant>` gives each variant a separate style in the environment. Override `ButtonStyle` for filled buttons, `TonalButtonStyle` for tonal buttons, `OutlinedButtonStyle` for outlined buttons, or `TextButtonStyle` for text buttons. Each style controls surfaces, typography, icon size and spacing, padding, minimum size, and interaction feedback.
 - `IconButtonStyle`: `normal` and `disabled` `SurfaceStyle` values, icon/interactive/state-layer geometry, indication.
 - `ChipStyle`: `normal`, `selected`, `disabled`, and `disabled_selected` `SurfaceStyle` layers, `label_style`, padding, icon geometry, indication.
 - `DividerStyle`: color and thickness (shared by `Divider`, `SplitLayout`, and `DockLayout` pane separators).
 - `SegmentedButtonStyle`: optional track surface/padding/backdrop, segment surfaces, labels, borders, `segment_corner_radii`, `selected_shadow`, padding, geometry, indication, and optional `selection_animation`.
 - `TabsStyle`: container surface/padding, labels, `indicator_style` (`TabIndicatorStyle::Underline` or `Pill`), `Brush` `indicator`, `TabIndicatorSizing` (`Item` or `Content`), indicator geometry/border/shadow, divider geometry, item geometry, expansion, indication, and `indicator_motion` (`AnimationSpec`).
 - `BreadcrumbStyle`: ancestor and current text styles, hover/press/disabled colors, separator tint and size, item padding, spacing, `maximum_item_width` elision cap, corner radii, and optional `indication`.
-- `TextFieldVariantStyle` and `TextFieldStyle`: `variant`, `label_placement` (`TextFieldLabelPlacement::Floating`, `Above`, or `Hidden`), standard/filled/outlined surfaces and borders (with optional `focused_shadow`), typography, icons, selection/caret/composition, geometry, timing, and validation treatment.
+- `TextFieldVariantStyle` and `TextFieldStyle`: `variant`, `label_placement` (`TextFieldLabelPlacement::Floating`, `Above`, or `Hidden`), standard/filled/outlined surfaces and borders (with optional `focused_shadow`), typography, icons, selection/caret/composition, geometry, timing, and validation treatment. `TextFieldVariant::Plain` skips the themed surface and always hides the visual label. Its accessible name remains available.
 - `SpinBoxStyle`: default field `variant`, `button_placement` (`Compact`, `Split`, `Hidden`), step-button and affix geometry/colors, and `repeat_delay` / `repeat_interval` timing (outer field surface inherits `TextFieldStyle`).
 - `CheckboxStyle`, `RadioButtonStyle`, and `SwitchStyle`: state colors/brushes (`SwitchStyle::checked_track` is a `Brush`, with optional `thumb_border`, `thumb_shadow`, `pressed_thumb_extension`, and `AnimationSpec` `motion`) and control geometry.
 - `ProgressCircleStyle`; `ProgressCircleIndeterminateMotion` is `Sweep` or `PulsingArc`.

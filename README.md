@@ -53,7 +53,7 @@ The home page loads one app at a time, starting with ClearOffice when available.
 | [Draftspan](https://huxerui.org/examples/draftspan/) | Lib-RichEditor |
 | [UI Gallery](https://huxerui.org/examples/ui_gallery/) | HuxerUI framework sources |
 
-Use CMake, Ninja, and the Emscripten version pinned in [huxerui-source.json](huxerui-source.json) to reproduce CI. The official HuxerUI 0.9.7 SDK and all four demos use Emscripten **6.0.13**. If you build only UI Gallery from framework sources, the [minimum version](src/content/docs/platforms/web.mdx) is **4.0.19**.
+Use CMake, Ninja, and the Emscripten version pinned in [huxerui-source.json](huxerui-source.json) to reproduce CI. The official HuxerUI 0.10.0 SDK and all four demos use Emscripten **6.0.13**. If you build only UI Gallery from framework sources, the [minimum version](src/content/docs/platforms/web.mdx) is **4.0.19**.
 
 ### Build UI Gallery
 
@@ -94,6 +94,8 @@ npm run dev
 1. Run `npm run audit:revision -- /path/to/HuxerUI` against a clean checkout of the proposed revision. Review header changes, affected pages, and changes to the framework examples.
 2. Update the [API contracts](scripts/api-coverage.mjs), documentation, translations, installation commands, and source links. Set `ref` to the reviewed commit and check `sdkVersion`, `emscriptenVersion`, and each external library revision.
 3. Run `npm run audit:revision -- /path/to/HuxerUI --record-header-review` to record the reviewed header hashes in [api-review.json](scripts/api-review.json). Review the diff and run the site checks below.
+
+The audit and `check:docs` share the same declaration, enum, and style checks. For each entry in `enumContracts`, name every value as `Type::Value` on the linked page in both languages. Start a tracked style table's first heading cell with the public type in backticks and put each field name in backticks in the first column. Compile the snippets as well to check overload resolution and return types.
 
 ## Validate and publish
 

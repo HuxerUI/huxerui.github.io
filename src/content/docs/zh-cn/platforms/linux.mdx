@@ -7,6 +7,10 @@ sidebar:
 
 Linux 后端使用 GTK 4.14 及以上版本管理窗口、事件分发、IME、剪贴板和 GSK 渲染呈现。Pango 负责文本排版；Cairo 节点回放常规绘制命令，GDK 纹理节点在同一份 GTK Snapshot 中合成 `ExternalTexture` 帧。显示后端由 GTK 自动选择，共享应用层不实现 X11 或 Wayland 协议。
 
+窗口尺寸以客户区的 DIP 为单位，不含 GTK 窗口装饰。动画跟随 GTK 帧时钟。滚动或转场时，渲染器可以复用未变化的 GSK 绘制记录，并将符合条件的内容缓存为纹理。各窗口的缓存用量都有上限。
+
+在 Wayland 上，再次启动应用时可以通过[应用激活](/zh-cn/docs/guides/lifecycle-and-activation/)为已有窗口请求焦点，是否允许由合成器决定。
+
 ```bash
 huxerui setup linux
 huxerui run linux

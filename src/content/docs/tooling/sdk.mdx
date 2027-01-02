@@ -18,6 +18,7 @@ HuxerUI/
 │   └── cmake/HuxerUI/           # package config and public CMake functions
 ├── share/huxerui/
 │   ├── resources/               # built-in HuxerUI resource package
+│   ├── skills/                  # huxerui-app-development and huxerui-rewrite
 │   ├── tools/<host>/<arch>/     # hcg and hrc host executables
 │   └── platform/
 │       ├── android/             # AAR and ABI-specific libraries
@@ -37,7 +38,7 @@ Their directory therefore follows the host OS and architecture, not the applicat
 Android and Web artifacts are target outputs carried by the host SDK so one installed tool can build those platforms.
 The Android package contains the HuxerUI AAR plus supported ABI libraries.
 
-The directory `share/huxerui/platform/web/emscripten-<version>/` identifies the compiler used to build `libhuxerui.a`. For the official HuxerUI 0.9.7 SDK, the directory is `emscripten-6.0.13/`. The CLI uses that version as the minimum for [Web builds](/docs/platforms/web/).
+The directory `share/huxerui/platform/web/emscripten-<version>/` identifies the compiler used to build `libhuxerui.a`. For the official HuxerUI 0.10.0 SDK, the directory is `emscripten-6.0.13/`. The CLI uses that version as the minimum for [Web builds](/docs/platforms/web/).
 
 ## Shared and static libraries
 
@@ -86,6 +87,8 @@ A valid HuxerUI SDK does not imply that Android Studio, Xcode, Emscripten, or an
 ## Upgrade safely
 
 For a managed install, use `huxerui sdk list`, `huxerui sdk use <version>`, or `huxerui sdk update` as described in [the CLI reference](/docs/tooling/cli/#update-an-installed-sdk). For manually extracted archives, install into a separate directory and point `HUXERUI_HOME` at it. In both cases, run `doctor` and configure the application against the selected SDK.
+
+Rebuild the application and its C++ libraries against the same SDK, especially if they exchange theme styles. When replacing a single-instance application on Linux or macOS, quit the old process first so it does not have to interpret launch messages from a different SDK version.
 Do not overlay files from different HuxerUI versions: stale CMake exports, generators, or platform artifacts can create a package that appears valid but is internally inconsistent.
 
 Commit application source and platform shells, not generated `.huxerui/` build state or copied SDK files.
@@ -103,7 +106,7 @@ scripts\package_sdk.ps1 -Configuration Release
 ./scripts/package_sdk.sh
 ```
 
-Install the platform toolchains before running either script. Building HuxerUI from source requires Emscripten **4.0.19 or later**. The scripts record the active `emcc` version in the SDK they produce. To match the official 0.9.7 release, use **6.0.13**.
+Install the platform toolchains before running either script. Building HuxerUI from source requires Emscripten **4.0.19 or later**. The scripts record the active `emcc` version in the SDK they produce. To match the official 0.10.0 release, use **6.0.13**.
 
 ## Related documentation
 

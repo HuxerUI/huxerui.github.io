@@ -47,6 +47,32 @@ View BrandedApp() {
 Start from `HuxerLightThemeSpec`, `HuxerDarkThemeSpec`, `MaterialLightThemeSpec`, or `MaterialDarkThemeSpec` when a branded theme should retain the corresponding component recipes.
 Use a complete `ThemeDefinition` when the application needs its own style-resolution policy.
 
+## Control density
+
+Both theme families default to `ControlDensity::Standard` on every platform. Keep it for touch targets. For a mouse-driven toolbar or inspector, set `ThemeSpec::control_density` to `ControlDensity::Compact` before constructing the theme. The choice is explicit and independent of window width.
+
+```cpp compile="compact-toolbar"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+View FileActions(ImageResource save, std::function<void()> on_save, std::function<void()> on_preview) {
+  auto spec = HuxerLightThemeSpec();
+  spec.control_density = ControlDensity::Compact;
+  return HuxerTheme {
+    spec,
+    Row {
+      Button(save, "Save").OnClick(on_save),
+      Button("Preview")
+          .Variant(ButtonVariant::Tonal)
+          .OnClick(on_preview),
+    }.With(Spacing(8.0F)),
+  };
+}
+```
+
+Compact controls use less space by reducing component dimensions and padding. Typography and the row's explicit spacing stay the same. A custom style can read `UseTheme().control_density`. Compare both densities in the [theme example](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/examples/theme).
+
 ## Override one composition
 
 Common modifiers—including `SurfaceStyle` for grouped `background`, `foreground`, `border`, `corner_radii`, `shadow`, and `backdrop` overrides—can still customize a particular view. Prefer theme customization for repeated visual intent and modifiers for local composition. Component-specific style structures are documented in the [Theme API](../../reference/theme/).

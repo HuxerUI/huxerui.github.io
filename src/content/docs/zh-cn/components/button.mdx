@@ -13,8 +13,33 @@ Button("Save changes").OnClick([] {
 })
 ```
 
-可以用 `StringResource`、`std::string`、`std::string_view` 或字符串字面量构造按钮。
-必须提供标签，不能用任意子视图替代。
+按钮标签可以直接传入 `StringResource` 或字符串。需要前置图标时，把图片放在标签前。屏幕阅读器使用标签作为按钮名称，图标只作装饰。
+
+## 选择按钮样式
+
+在编辑界面中，用填充按钮突出保存操作，旁边的取消按钮用描边即可。
+
+```cpp compile="button-variants"
+#include <huxerui/huxerui.h>
+
+using namespace huxerui;
+
+View DraftActions(ImageResource save_icon, std::function<void()> save, std::function<void()> cancel) {
+  return Row {
+    Button("Cancel").Variant(ButtonVariant::Outlined).OnClick(cancel),
+    Button(save_icon, "Save").OnClick(save),
+  }.With(Spacing(8.0F));
+}
+```
+
+| 变体 | 适用操作 | 主题样式 |
+| --- | --- | --- |
+| `ButtonVariant::Filled`（默认） | 保存草稿 | `ButtonStyle` |
+| `ButtonVariant::Tonal` | 预览草稿 | `TonalButtonStyle` |
+| `ButtonVariant::Outlined` | 取消编辑 | `OutlinedButtonStyle` |
+| `ButtonVariant::Text` | 查看帮助 | `TextButtonStyle` |
+
+多次调用 `.Variant(...)` 时，以最后一次为准。即使 `.With(...)` 写在前面，局部修饰符也会在应用基础样式之后生效。
 
 ## 交互
 
@@ -31,33 +56,35 @@ Button("Delete")
 
 ## 主题与无障碍
 
-`ButtonStyle` 通过 `normal` 和 `disabled` 两个 `SurfaceStyle` 值设置按钮外观，还控制标签样式、内边距、最小尺寸和可选的交互反馈。
+每种变体都有独立的 `ButtonStyleFor<Variant>` 配置。覆盖 `ButtonStyle` 只影响填充按钮。矢量图标跟随标签颜色，位图保留原色。
 按钮自动提供按钮角色、无障碍名称、焦点状态和激活操作。
 
 只有标签不足以说明操作结果时，才需要添加 `Semantics{.hint = ...}`。
 
 ## API
 
-- 构造函数为 `Button(StringResource|string|string_view|const char*)`
+- 构造函数为 `Button(StringVariant label)` 和 `Button(ImageVariant icon, StringVariant label)`
+- 用 `Variant(ButtonVariant)` 选择按钮样式
 - 事件为 `.OnClick(function)` 或 `.On<ViewEvents::Click>(function)`
 - 常用修饰符为 `Enabled`、`Frame`、`Padding`、`Semantics`
-- 主题样式为 `ButtonStyle`
+- `ImageVariant` 支持 `ImageResource`、`ImageAsset`、`VectorAsset` 和 `Bitmap`
 
 纯图标操作可用 [`IconButton`](/zh-cn/docs/components/icon-button/)，紧凑的操作或选择项可用 [`Chip`](/zh-cn/docs/components/chip/)。
 
 ## 尺寸与外观
 
-按钮声明于 `<huxerui/view.h>`，位于 `huxerui` 命名空间。实际构造函数是 `explicit Button(StringVariant label)`，上述字符串和资源都会转换为该参数。按钮声明持有标签。`OnClick` 接收签名为 `void()` 的可调用对象，不会自动显示加载状态或跟踪异步操作。
+`Button` 声明于 `<huxerui/view.h>`，位于 `huxerui` 命名空间。按钮持有标签，`OnClick` 接收 `void()` 回调。链式调用仍返回 `Button`。如果根工厂直接返回按钮，请显式声明返回类型为 `View`，使函数签名符合工厂要求。
 
-| `ButtonStyle` 字段 | 作用 |
+| `ButtonStyleFor` 字段 | 作用 |
 | --- | --- |
 | `normal`、`disabled` | 常态和禁用时的 `SurfaceStyle`（`background`、`foreground`、`border`、`corner_radii`、`shadow`、`backdrop`） |
 | `label_style` | 标签排版和默认前景色，设置 `normal.foreground` 或 `disabled.foreground` 后优先使用相应颜色 |
-| `padding` | 标签与按钮边缘之间的间距 |
+| `padding` | 图标和标签整体的内边距 |
+| `icon_size`、`icon_spacing` | 图标边长及图标与标签的间距，单位为 DIP |
 | `minimum_width`、`minimum_height` | 期望的最小尺寸，仍受父级约束 |
 | `indication` | 可选的交互反馈样式 |
 
-默认主题为 Huxer Design。Material 使用圆角填充按钮，最小高度为 40 DIP。要调整整个子树的按钮样式，请在主题中覆盖 `ButtonStyle`，参见[覆盖组件样式](/zh-cn/docs/reference/theme/#单独修改某种组件的样式)。单个按钮的布局尺寸可通过 `Frame` 指定。
+在标准密度下，Material 填充按钮的最小高度为 40 DIP。工具栏可以统一采用[紧凑密度](/zh-cn/docs/guides/theme-and-styling/#控件密度)。单个按钮可用 `Frame{.height = 32.0F}` 缩小高度，文字和内边距仍保留原尺寸。
 
 ## 防止重复提交
 

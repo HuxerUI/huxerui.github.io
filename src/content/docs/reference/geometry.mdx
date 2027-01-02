@@ -9,7 +9,7 @@ Declared by `<huxerui/color.h>` and `<huxerui/geometry.h>`.
 
 ## `Color`
 
-Component value with public `red`, `green`, `blue`, and `alpha` floats. `Rgb(int, int, int, float alpha = 1)` converts 8-bit RGB; `Transparent()`, `Black()`, and `White()` provide constants. Equality compares components.
+Component value with public `red`, `green`, `blue`, and `alpha` floats. `Rgb(int, int, int, float alpha = 1)` converts 8-bit RGB; `Transparent()`, `Black()`, and `White()` provide constants. Equality compares components. `color.WithAlpha(0.4F)` returns a copy with the same RGB and an alpha of 0.4. The supplied value replaces the old alpha without clamping. Use a value from 0 to 1.
 
 ## `Axis`
 
@@ -34,6 +34,8 @@ Affine matrix fields `m11`, `m12`, `m21`, `m22`, `translate_x`, and `translate_y
 ## `EdgeInsets`
 
 Public `top`, `right`, `bottom`, and `left`. `All` and `Symmetric(horizontal, vertical)` construct common values; `Horizontal()` and `Vertical()` sum axes.
+
+`EdgeInsets::Top(8.0F)` sets just the top inset to 8 DIPs. `Right`, `Bottom`, and `Left` work the same way. The other three edges are zero.
 
 ## `Constraints`
 

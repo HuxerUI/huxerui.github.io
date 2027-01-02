@@ -21,6 +21,7 @@ Declared by `<huxerui/event.h>`.
 - `Key`: portable key identity, including navigation keys such as `Tab`, `Enter`, and `ArrowLeft`, letters, digits, function keys, keypad keys, and left/right modifier keys.
 - `KeyCombination`: combines one portable `Key` (`key`, defaulting to `Key::Unknown`) with required `KeyModifiers` (`modifiers`), used by desktop APIs such as [GlobalShortcut](/docs/reference/system/#desktop-global-shortcuts).
 - `KeyEventType`: `Down` or `Up`; `KeyModifiers` carries Shift, Control, Alt, and Meta flags.
+- `KeyModifiers::Primary()` returns just Command on Apple platforms or Control elsewhere. Use `.Shortcut(Key::S, KeyModifiers::Primary())` for Save. On Web the browser host determines the modifier at runtime, so store it in a `const` rather than a `constexpr` variable.
 - `KeyEvent`: type, key, text, modifiers, and repeat state.
 - `BackPhase`: `Begin`, `Update`, `Cancel`, or `Commit`; `BackEvent` carries phase and progress.
 

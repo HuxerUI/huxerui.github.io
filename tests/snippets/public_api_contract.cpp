@@ -73,6 +73,20 @@ static_assert(requires(View view) {
 
 static_assert(PubliclyConstructible<Text, std::string_view, TextRole>);
 static_assert(PubliclyConstructible<Button, StringResource>);
+static_assert(PubliclyConstructible<Button, ImageResource, StringResource>);
+static_assert(PubliclyConstructible<Button, ImageAsset, StringVariant>);
+static_assert(PubliclyConstructible<Button, VectorAsset, StringVariant>);
+static_assert(std::same_as<ButtonStyle, ButtonStyleFor<ButtonVariant::Filled>>);
+static_assert(std::same_as<TonalButtonStyle, ButtonStyleFor<ButtonVariant::Tonal>>);
+static_assert(std::same_as<OutlinedButtonStyle, ButtonStyleFor<ButtonVariant::Outlined>>);
+static_assert(std::same_as<TextButtonStyle, ButtonStyleFor<ButtonVariant::Text>>);
+static_assert(requires(int initial, LayoutResult& result, ViewNode& child) {
+  { UseState<int>(initial) } -> std::same_as<State<int>>;
+  { Button("Save").With(Enabled(true)).Variant(ButtonVariant::Tonal).OnClick([] {}) } -> std::same_as<Button>;
+  { Checkbox(false).Indeterminate() } -> std::same_as<Checkbox>;
+  { Offset({1.0F, 2.0F}) } -> std::same_as<Offset>;
+  { result.Place(child, Point{}, Size{}) } -> std::same_as<LayoutResult&>;
+});
 static_assert(PubliclyConstructible<TextField, TextEditingValue>);
 static_assert(PubliclyConstructible<TextField, const State<TextEditingValue>&>);
 static_assert(PubliclyConstructible<Checkbox, StringVariant, const State<bool>&>);
@@ -392,7 +406,7 @@ static_assert(requires(std::vector<MenuItem> menus, std::function<void()> action
   { MenuBar(std::move(menus)) } -> std::same_as<View>;
   { MenuItem(TextEditingAction::Copy) } -> std::same_as<MenuItem>;
   { MenuItem("Help", std::vector<MenuEntry>{}).Role(MenuRole::Help) } -> std::same_as<MenuItem>;
-  { MenuItem("Save", std::move(action)).Shortcut(Key::S, KeyModifiers{.control = true}) } -> std::same_as<MenuItem>;
+  { MenuItem("Save", std::move(action)).Shortcut(Key::S, KeyModifiers::Primary()) } -> std::same_as<MenuItem>;
 });
 
 static_assert(KeyCombination{}.key == Key::Unknown);

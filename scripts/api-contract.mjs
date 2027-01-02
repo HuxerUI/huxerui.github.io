@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { declarationContracts, enumContracts, memberContracts } from "./api-coverage.mjs";
 
 export function normalizeDeclaration(value) {
   return value.replace(/\s+/g, " ").replace(/\s*([<>{}(),;*&=])\s*/g, "$1").trim();
@@ -58,14 +59,93 @@ export function enumReferenceErrors(content, enums) {
 
 export function typeBody(source, name) {
   if (!/^[A-Za-z_]\w*$/.test(name)) throw new Error("Invalid contract type name: " + name);
-  const clean = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
-  const match = new RegExp("\\b(?:class|struct)\\s+" + name + "\\b[^;{]*\\{").exec(clean);
+  const clean = cppCode(source);
+  const match = new RegExp("\\b(class|struct)\\s+" + name + "\\b[^;{]*\\{").exec(clean);
   if (!match) return "";
   const start = match.index + match[0].length;
+  let visible = match[1] === "struct";
+  let body = "";
   let depth = 1;
-  for (let index = start; index < clean.length; ++index) {
-    if (clean[index] === "{") ++depth;
-    if (clean[index] === "}" && --depth === 0) return clean.slice(start, index);
+  for (const part of clean.slice(start).split(/(\b(?:public|private|protected)\s*:|[{}])/)) {
+    if (part === "}" && --depth === 0) return body;
+    if (depth === 1 && /^(public|private|protected)\s*:$/.test(part)) {
+      visible = part.startsWith("public");
+    } else if (visible) {
+      body += part;
+    }
+    if (part === "{") ++depth;
   }
   return "";
+}
+
+// These tables list a single style's data members in the first column, in either locale.
+export function fieldTableErrors(body, content, type) {
+  const fields = new Set([...body.matchAll(/(?:^|;)\s*[\w:<>]+\s+([a-z]\w*)\s*(?=[{;]|=(?!=))/g)].map(match => match[1]));
+  const errors = [];
+  const lines = content.split("\n");
+  const start = lines.findIndex(line => line.match(/^\|\s*`(\w+)`/)?.[1] === type);
+  if (start < 0) return [`missing ${type} field table`];
+  for (let index = start + 1; index < lines.length; ++index) {
+    const cell = lines[index].match(/^\|\s*([^|]+)\|/)?.[1];
+    if (!cell) break;
+    for (const [, name] of cell.matchAll(/`([a-z]\w*)`/g)) {
+      if (!fields.delete(name)) errors.push(`line ${index + 1}: unknown or repeated field ${name}`);
+    }
+  }
+  for (const name of fields) errors.push(`missing field ${name}`);
+  return errors;
+}
+
+export function enumCoverageErrors(content, type, values) {
+  const text = content.replace(cppFence, cppCode);
+  const references = new RegExp("\\b" + type + "\\s*::\\s*(\\w+)", "g");
+  const documented = new Set([...text.matchAll(references)].map(match => match[1]));
+  const errors = [];
+  for (const value of values) {
+    if (!documented.has(value)) errors.push(`missing ${type}::${value}`);
+  }
+  for (const value of documented) {
+    if (!values.has(value)) errors.push(`unknown ${type}::${value}`);
+  }
+  return errors;
+}
+
+export async function contractErrors(readHeader, readPage) {
+  const errors = [];
+  for (const { header, type, declarations = [], fieldTable } of [...declarationContracts, ...memberContracts]) {
+    const source = await readHeader(header);
+    const body = type ? typeBody(source, type) : cppCode(source);
+    const owner = type ? `${header}::${type}` : header;
+    if (!body) {
+      errors.push(`Missing declaration: ${owner}`);
+      continue;
+    }
+    const normalized = normalizeDeclaration(body);
+    for (const declaration of declarations) {
+      if (!normalized.includes(normalizeDeclaration(declaration))) errors.push(`${owner}: ${declaration}`);
+    }
+    if (fieldTable) {
+      for (const path of [fieldTable, "zh-cn/" + fieldTable]) {
+        for (const issue of fieldTableErrors(body, await readPage(path), type)) {
+          errors.push(`${path} (${type}): ${issue}`);
+        }
+      }
+    }
+  }
+
+  for (const { header, type, page } of enumContracts) {
+    const enums = new Map();
+    collectPublicEnums(await readHeader(header), enums);
+    const values = enums.get("huxerui::" + type);
+    if (!values) {
+      errors.push(`${header}: missing public enum ${type}`);
+      continue;
+    }
+    for (const path of [page, "zh-cn/" + page]) {
+      for (const issue of enumCoverageErrors(await readPage(path), type, values)) {
+        errors.push(`${path}: ${issue}`);
+      }
+    }
+  }
+  return errors;
 }

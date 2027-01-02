@@ -41,7 +41,7 @@ View ResizableInspector() {
 }
 ```
 
-Write back both Frame and Grow together. A proposal can coordinate several panes or change growth-based sizing to a fixed preference. Ignoring the event leaves the declared sizes authoritative; do not apply only a pixel delta to unrelated application state.
+Write back both `Frame` and `Grow` for every proposed pane. A drag can change multiple panes or convert a flexible size to a fixed preference. When exactly two panes grow, you can store their shares as `ratio` and `1 - ratio`. For more growing panes, keep the proposed weights. Ignoring the event leaves the declared sizes in effect.
 
 ## Construction and events
 
@@ -55,6 +55,8 @@ Programmatic sizing and window resizing do not emit user change events. Empty Vi
 
 The parent must give the layout useful space along its arrangement axis. Frame minima/maxima constrain proposals; Grow distributes the available space. Cross-axis Frame fields remain part of the proposal instead of being discarded.
 
+Separators use `DividerStyle` at rest. An adjustable separator takes the theme's primary color at 55% of its normal alpha on hover and at full strength while dragging. A separator blocked by pane limits has no hover highlight.
+
 Separators participate in shared pointer, keyboard and semantic interaction. Keep resizing available without relying on a custom drag-only Canvas control. Test constrained windows and keyboard adjustment alongside pointer dragging.
 
 Responsive applications can choose Orientation from UseViewportClass. They still own that choice; SplitLayout does not automatically turn a document/inspector relationship into a drawer.
@@ -63,4 +65,4 @@ Responsive applications can choose Orientation from UseViewportClass. They still
 
 Use Row/Column for fixed composition, DrawerLayout for responsive side surfaces, and [DockLayout](/docs/components/dock-layout/) when users can move panels between tab groups.
 
-See [layout constraints](/docs/layout/) and the [resizable Library panes in UI Gallery](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/examples/ui_gallery/library.cpp).
+See [layout constraints](/docs/layout/) and the [resizable Library panes in UI Gallery](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/examples/ui_gallery/library.cpp).

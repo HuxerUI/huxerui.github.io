@@ -74,6 +74,8 @@ There is one application activation handler. Put fan-out, deduplication and dest
 
 On desktop platforms, set `AppOptions::single_instance = true` to enforce one running process per user session and executable identity. Subsequent launches forward their normalized `ApplicationActivation` (including `LaunchActivation`, `UrlActivation`, and `FileActivation`) to the running instance's `ApplicationContext::OnActivation` handler and exit with code `0`; the option is ignored on Android, iOS, and Web.
 
+On Wayland, choose the target window and call `window.Activate()` inside `OnActivation`, before starting an asynchronous file read. A launcher may supply a single-use activation token. The first eligible call can use it while the handler is running, for up to five seconds after receipt. The compositor ultimately decides whether the window gets focus.
+
 ## Route requests into a model
 
 Keep URL decoding independent of rendering:

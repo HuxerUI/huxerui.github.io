@@ -31,7 +31,7 @@ sidebar:
 
 - `Animated<T>` 将目标值、`AnimationSpec` 和播放参数放在一起。
 - 用 `AnimateTo(target, spec, playback = {})` 构造。
-- 可动画化的呈现属性有 `Opacity`、`Offset`、`Scale` 和 `Rotation`。
+- 可动画化的呈现属性有 `Opacity`、`Offset`、`Scale` 和 `Rotation`。例如 `.With(Offset({12.0F, -4.0F}))` 将视图向右移 12 DIP、向上移 4 DIP，布局占位保持不变。若要平滑移到目标点 `Point`，可写 `Offset(AnimateTo(target, TweenSpec{}))`。
 - `TransformOrigin` 设置缩放和旋转的中心。
 - `ViewMotion(progress)` 接收 `float` 或 `Animated<float>`，可添加 `Opacity(from, to)`、`Offset(from, to)`、`Scale(from, to, origin)` 和 `Rotation(from, to, origin)` 轨道。也可用 `ViewMotion(progress, effect)` 传入可复制、可比较相等性的自定义求值器（`TransitionSample Evaluate(const TransitionContext&) const`）。求值结果仅限有限的变换和不透明度，不能与属性轨道混用。
 

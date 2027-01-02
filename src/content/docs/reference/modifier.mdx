@@ -27,7 +27,7 @@ A copyable struct providing `void Configure(ModifierContext& context) const` can
 - `Background{VisualFill}`, `Foreground{Color}`, `InheritForeground`, `Border` (`Border(color)`, `Border(color, width)`, `Border(color, EdgeInsets)`, per-edge factories `Border::Top/Right/Bottom/Left/Horizontal/Vertical`, `widths`, and `IsUniform()` / `IsVisible()` / `MaxWidth()`), `Shadow{color, offset, blur_radius, spread}`, and `SurfaceStyle{background, foreground, border, corner_radii, shadow, backdrop}` (a single modifier grouping optional surface properties where omitted fields preserve earlier values).
 - `Foreground` sets text color on the view and supplies a fallback color to descendants that opt in with `InheritForeground` (within an interaction boundary, an active ancestor `IndicationLayer::foreground` takes precedence).
 - `FontSize{value}`.
-- `Frame{width, height, min_width, max_width, min_height, max_height}`.
+- `Frame{width, height, min_width, max_width, min_height, max_height}`. Multiple frames merge field by field. A preferred height such as `Frame{.height = 28.0F}` or a maximum can lower a theme minimum on that axis. An explicit minimum replaces the theme minimum, so adding `Frame{.min_height = 36.0F}` makes that button at least 36 DIPs tall if its parent allows it. Fonts, icons, and padding keep their sizes.
 - `CornerRadius{CornerRadii}` and marker `ClipChildren`.
 - `Spacing{value}`, `MainAlign{MainAxisAlignment}`, `CrossAlign{CrossAxisAlignment}`, and `Align{HorizontalAlignment, VerticalAlignment}`.
 - `Grow{factor}`.

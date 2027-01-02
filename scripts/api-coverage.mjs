@@ -12,9 +12,9 @@ export const components = [
   { page: "snack-bar", header: "presentation.h", symbols: ["SnackBarHandle", "UseSnackBar"] },
   { page: "bottom-sheet", header: "presentation.h", symbols: ["BottomSheetHandle", "UseBottomSheet"] },
   { page: "breadcrumb", header: "view.h", symbols: ["Breadcrumb", "BreadcrumbItem", "OnSelected"] },
-  { page: "button", header: "view.h", symbols: ["Button", "OnClick"] },
+  { page: "button", header: "view.h", symbols: ["Button", "ButtonVariant", "OnClick"] },
   { page: "canvas", header: "view.h", symbols: ["Canvas", "CanvasPainter"] },
-  { page: "checkbox", header: "view.h", symbols: ["Checkbox", "OnChanged"] },
+  { page: "checkbox", header: "view.h", symbols: ["Checkbox", "Indeterminate", "OnChanged"] },
   { page: "chip", header: "view.h", symbols: ["Chip", "OnChanged"] },
   { page: "column", header: "view.h", symbols: ["Column"] },
   { page: "dialog", header: "presentation.h", symbols: ["DialogHandle", "UseDialog"] },
@@ -27,7 +27,7 @@ export const components = [
   { page: "image", header: "view.h", symbols: ["Image", "ImageVariant"] },
   { page: "menu", header: "presentation.h", symbols: ["MenuItem", "UseMenu", "shortcut_foreground", "shortcut_spacing"] },
   { page: "menu-bar", header: "presentation.h", symbols: ["MenuBar", "MenuRole", "Shortcut"] },
-  { page: "navigation-bar", header: "navigation.h", symbols: ["NavigationBar", "NavigationItem"] },
+  { page: "navigation-bar", header: "navigation.h", symbols: ["NavigationBar", "NavigationItem", "NavigationBarLabelMode"] },
   { page: "navigation-pane", header: "navigation.h", symbols: ["NavigationPane", "NavigationItem"] },
   { page: "navigation-stack", header: "navigation.h", symbols: ["NavigationStack", "UseNavigation"] },
   { page: "platform-view", header: "view.h", symbols: ["PlatformView"] },
@@ -49,7 +49,7 @@ export const components = [
   { page: "switch", header: "view.h", symbols: ["Switch", "OnChanged"] },
   { page: "tabs", header: "view.h", symbols: ["Tabs", "TabItem"] },
   { page: "text", header: "view.h", symbols: ["Text", "TextRole", "TextOverflow", "LineHeight", "LineLimit", "StartEllipsis", "MiddleEllipsis"] },
-  { page: "text-field", header: "view.h", symbols: ["TextField", "TextEditingValue"] },
+  { page: "text-field", header: "view.h", symbols: ["TextField", "TextEditingValue", "TextFieldVariant"] },
   { page: "toast", header: "presentation.h", symbols: ["ToastHandle", "UseToast"] },
   { page: "tooltip", header: "presentation.h", symbols: ["Tooltip"] },
   { page: "top-app-bar", header: "navigation.h", symbols: ["TopAppBar"] },
@@ -86,7 +86,7 @@ export const modules = [
   { page: "state-and-environment", headers: ["state.h", "environment.h"], symbols: ["State", "StateList", "UseState", "ViewportClass", "ViewportBreakpoints", "Environment", "UseEnvironment", "ThemeBrightness", "UseSystemThemeBrightness"] },
   { page: "task", headers: ["task.h"], symbols: ["Task", "TaskHandle", "TaskScope", "UseTaskScope", "UseApplicationTaskScope", "AwaitCallback", "CallbackCompletion", "Delay", "RunWorker", "WorkerExecutor", "WorkerSequence"] },
   { page: "text-and-input", headers: ["text.h", "text_input.h", "validation.h", "transfer.h"], symbols: ["Font", "FontFamily", "SoftwareKeyboardPolicy", "LineHeightKind", "LineHeight", "TextStyle", "TextSpanBackground", "TextLayoutMetrics", "TextLayout", "TextParagraphGeometry", "TextLineMetrics", "TextInlineObject", "CopyText", "CreateTextLayout", "TextSelection", "TextEditingValue", "TextInputConfiguration", "TextInputClient", "PlatformTextInput", "ValidationResult", "Clipboard", "TransferItem", "TransferFormats", "WriteItemAsync", "ReadItemAsync", "SupportsSynchronousText"] },
-  { page: "theme", headers: ["theme.h"], symbols: ["ColorScheme", "InteractionScheme", "ThemeSpec", "ButtonStyle", "TextFieldStyle", "TextFieldLabelPlacement", "TabIndicatorStyle", "SpinBoxStyle", "BreadcrumbStyle", "ThemeDefinition", "HuxerThemeOptions", "HuxerTheme", "MaterialTheme", "move_content_on_pull"] },
+  { page: "theme", headers: ["theme.h"], symbols: ["ColorScheme", "InteractionScheme", "ThemeSpec", "ControlDensity", "ButtonStyleFor", "ButtonStyle", "TonalButtonStyle", "OutlinedButtonStyle", "TextButtonStyle", "TextFieldStyle", "TextFieldLabelPlacement", "TabIndicatorStyle", "SpinBoxStyle", "BreadcrumbStyle", "ThemeDefinition", "HuxerThemeOptions", "HuxerTheme", "MaterialTheme", "move_content_on_pull"] },
   { page: "vector", headers: ["vector.h"], symbols: ["Path", "PathFillRule", "StrokeCap", "StrokeJoin", "VectorAsset", "VectorBuilder"] },
   { page: "view", headers: ["view.h"], symbols: ["View", "Views", "ForEach", "Button", "TextField", "Breadcrumb", "RangeSlider", "SpinBox"] },
   { page: "window", headers: ["window.h"], symbols: ["WindowOptions", "KeyboardAvoidance", "AvoidKeyboard", "DisplayInfo", "WindowMetrics", "SystemBarsAppearance", "WindowHandle", "SetTitle", "SetClientSize", "SetPosition", "Center", "CurrentDisplay", "KeyboardBounds", "SnapshotAsync", "RenderViewBitmap"] },
@@ -157,6 +157,15 @@ export const platformHeaders = publicHeaders
   .map(({ path }) => path);
 
 export const declarationContracts = [
+  {
+    header: "theme.h",
+    declarations: [
+      "using ButtonStyle = ButtonStyleFor<ButtonVariant::Filled>;",
+      "using TonalButtonStyle = ButtonStyleFor<ButtonVariant::Tonal>;",
+      "using OutlinedButtonStyle = ButtonStyleFor<ButtonVariant::Outlined>;",
+      "using TextButtonStyle = ButtonStyleFor<ButtonVariant::Text>;",
+    ],
+  },
   {
     header: "app.h",
     declarations: [
@@ -339,7 +348,46 @@ export const declarationContracts = [
   },
 ];
 
+export const enumContracts = [
+  { header: "view.h", type: "ButtonVariant", page: "components/button.mdx" },
+  { header: "view.h", type: "TextFieldVariant", page: "components/text-field.mdx" },
+  { header: "navigation.h", type: "NavigationBarLabelMode", page: "components/navigation-bar.mdx" },
+  { header: "theme.h", type: "ControlDensity", page: "reference/theme.mdx" },
+];
+
 export const memberContracts = [
+  { header: "navigation.h", type: "NavigationBarStyle", fieldTable: "components/navigation-bar.mdx", declarations: [
+    "NavigationBarLabelMode label_mode = NavigationBarLabelMode::All;",
+  ] },
+  { header: "theme.h", type: "ThemeSpec", declarations: [
+    "ControlDensity control_density = ControlDensity::Standard;",
+  ] },
+  { header: "theme.h", type: "ButtonStyleFor", fieldTable: "components/button.mdx", declarations: [
+    "float icon_size = 18.0F;", "float icon_spacing = 8.0F;",
+  ] },
+  { header: "theme.h", type: "CheckboxStyle", fieldTable: "components/checkbox.mdx" },
+  { header: "view.h", type: "Button", declarations: [
+    "explicit Button(StringVariant label);",
+    "Button(ImageVariant icon, StringVariant label);",
+    "Button Variant(ButtonVariant value) &&;",
+  ] },
+  { header: "view.h", type: "Checkbox", declarations: [
+    "explicit Checkbox(bool checked);", "explicit Checkbox(const State<bool>& checked)",
+    "Checkbox(StringVariant label, bool checked);", "Checkbox(StringVariant label, const State<bool>& checked)",
+    "Checkbox Indeterminate(bool value = true) &&;",
+  ] },
+  ...["TextField", "ComboBox", "SpinBox"].map(type => ({
+    header: "view.h", type, declarations: [`${type} Variant(TextFieldVariant value) &&;`],
+  })),
+  { header: "layout.h", type: "LayoutResult", declarations: [
+    "LayoutResult& Place(ViewNode& child, Point offset)",
+    "LayoutResult& Place(ViewNode& child, Point offset, Size size)",
+  ] },
+  { header: "event.h", type: "KeyModifiers", declarations: ["KeyModifiers Primary() noexcept"] },
+  { header: "color.h", type: "Color", declarations: ["constexpr Color WithAlpha(float alpha) const noexcept"] },
+  { header: "geometry.h", type: "EdgeInsets", declarations: [
+    "Top", "Right", "Bottom", "Left",
+  ].map(edge => `static constexpr EdgeInsets ${edge}(float value) noexcept`) },
   { header: "app.h", type: "ApplicationHandle", declarations: [
     "bool SupportsMultipleWindows() const;",
     "WindowCapabilities WindowSupport() const;",

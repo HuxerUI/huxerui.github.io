@@ -9,7 +9,7 @@ sidebar:
 
 ## `Color`
 
-`red`、`green`、`blue` 和 `alpha` 是公开的浮点分量。`Rgb(int, int, int, float alpha = 1)` 转换 8 位 RGB，`Transparent()`、`Black()` 和 `White()` 提供常用颜色。相等比较逐分量进行。
+`red`、`green`、`blue` 和 `alpha` 是公开的浮点分量。`Rgb(int, int, int, float alpha = 1)` 转换 8 位 RGB，`Transparent()`、`Black()` 和 `White()` 提供常用颜色。相等比较逐分量进行。`color.WithAlpha(0.4F)` 返回颜色副本，保留 RGB 分量并将 alpha 直接设为 0.4。方法不会限制取值范围，请传入 0 到 1 之间的值。
 
 ## `Axis`
 
@@ -34,6 +34,8 @@ sidebar:
 ## `EdgeInsets`
 
 公开字段为 `top`、`right`、`bottom` 和 `left`。用 `All` 或 `Symmetric(horizontal, vertical)` 构造常用边距，`Horizontal()` 和 `Vertical()` 分别求水平与垂直方向的边距总和。
+
+`EdgeInsets::Top(8.0F)` 只给顶部留出 8 DIP。`Right`、`Bottom` 和 `Left` 分别设置右侧、底部和左侧，其余三边均为零。
 
 ## `Constraints`
 

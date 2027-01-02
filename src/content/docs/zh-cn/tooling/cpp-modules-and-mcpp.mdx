@@ -75,7 +75,7 @@ int main() {
 
 使用 `--build-system cmake,mcpp` 的头文件库在 `[package.metadata.huxerui]` 中声明导出命名空间并将 `[lib] path` 指向 `modules/<package>.cppm`。修改公开头文件后请在库根目录运行 `mcpp build` 重新生成该接口并提交（设置 `cpp_modules_gen = false` 可改为手动维护，或在 `modules/macros.cppm` 中以 `<module>.macros` 单元暴露必要的常量）；消费端（含本地示例与 Registry/Git 依赖）在构建时只读校验导出符号，不会改写缓存依赖目录。在库根目录运行 `huxerui doctor` 可直接查看其导出的模块名。
 
-仓库维护的[模块示例](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/buildtools/mcpp/examples)覆盖了最小导入、多模块单元、纯模块库与双模头文件库。要在 mcpp 中运行无窗口 UI 测试，可启用 `testing` 特性（`import std; import huxerui.testing;`）并执行 `mcpp test --features huxerui/testing`。
+仓库维护的[模块示例](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/buildtools/mcpp/examples)覆盖了最小导入、多模块单元、纯模块库与双模头文件库。要在 mcpp 中运行无窗口 UI 测试，可启用 `testing` 特性（`import std; import huxerui.testing;`）并执行 `mcpp test --features huxerui/testing`。
 
 ## 资源与打包
 

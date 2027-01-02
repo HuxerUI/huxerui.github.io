@@ -4,13 +4,11 @@ import path from "node:path";
 import {
   components,
   modules,
-  declarationContracts,
-  memberContracts,
   platformHeaders,
   publicHeaders,
 } from "./api-coverage.mjs";
 import {
-  collectPublicEnums, cppFence, enumReferenceErrors, headerReviewHash, normalizeDeclaration, typeBody,
+  collectPublicEnums, contractErrors, cppFence, enumReferenceErrors, headerReviewHash,
 } from "./api-contract.mjs";
 import review from "./api-review.json" with { type: "json" };
 import { loadSourceConfig } from "./source-config.mjs";
@@ -134,23 +132,7 @@ for (const header of platformHeaders) {
   }
 }
 
-for (const contract of declarationContracts) {
-  const header = normalizeDeclaration(await readHeader(contract.header));
-  for (const declaration of contract.declarations) {
-    if (!header.includes(normalizeDeclaration(declaration))) {
-      failures.push(`Public API signature changed in include/huxerui/${contract.header}: ${declaration}`);
-    }
-  }
-}
-
-for (const contract of memberContracts) {
-  const body = normalizeDeclaration(typeBody(await readHeader(contract.header), contract.type));
-  for (const declaration of contract.declarations) {
-    if (!body.includes(normalizeDeclaration(declaration))) {
-      failures.push(`Public member changed in ${contract.header}::${contract.type}: ${declaration}`);
-    }
-  }
-}
+failures.push(...await contractErrors(readHeader, readDocument));
 
 const enums = new Map();
 for (const header of actualPublicHeaders) {

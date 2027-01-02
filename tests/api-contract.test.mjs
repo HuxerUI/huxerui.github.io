@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  collectPublicEnums, enumReferenceErrors, headerReviewHash, normalizeDeclaration, typeBody,
+  collectPublicEnums, enumCoverageErrors, enumReferenceErrors, fieldTableErrors, headerReviewHash, normalizeDeclaration, typeBody,
 } from "../scripts/api-contract.mjs";
 
 test("member contracts inspect the declared owner rather than another class in the header", () => {
@@ -9,6 +9,58 @@ test("member contracts inspect the declared owner rather than another class in t
   assert.match(typeBody(source, "Installer"), /OnActivation/);
   assert.doesNotMatch(typeBody(source, "Handle"), /OnActivation/);
   assert.match(typeBody(source, "Handle"), /IsOpen/);
+});
+
+test("only public constructors and methods satisfy member contracts", () => {
+  const body = typeBody(`class Button {
+    Button(ImageVariant, StringVariant);
+  public:
+    explicit Button(StringVariant label);
+    // Button Variant(ButtonVariant value) &&;
+  protected:
+    void Update();
+  };`, "Button");
+  assert.match(body, /explicit Button\(StringVariant label\)/);
+  assert.doesNotMatch(body, /ImageVariant|Variant\(|Update/);
+});
+
+test("style tables report both a removed field and its missing replacement", () => {
+  const body = typeBody(`struct NavigationBarStyle {
+    std::optional<Border> indicator_border{};
+    NavigationBarLabelMode label_mode = NavigationBarLabelMode::All;
+    bool operator==(const NavigationBarStyle&) const = default;
+  private:
+    bool show_unselected_labels;
+  };`, "NavigationBarStyle");
+  const header = "| `NavigationBarStyle` field | Effect |\n| --- | --- |\n";
+  assert.deepEqual(fieldTableErrors(body, header + "| `indicator_border`、`label_mode` | 样式 |", "NavigationBarStyle"), []);
+  const old = header + "| `indicator_border` | Border |\n| `show_unselected_labels` | Legacy |";
+  assert.deepEqual(fieldTableErrors(body, old, "NavigationBarStyle"), [
+    "line 4: unknown or repeated field show_unselected_labels",
+    "missing field label_mode",
+  ]);
+});
+
+test("only the named style table can satisfy a field contract", () => {
+  const content = [
+    "| Parameter | Meaning |", "| --- | --- |", "| `height` | Item |", "",
+    "| `BarStyle` 字段 | 用途 |", "| --- | --- |", "| `width` | Width |", "",
+    "| Other | Name |", "| --- | --- |", "| `size` | Size |",
+  ].join("\n");
+  assert.deepEqual(fieldTableErrors("float width; float height;", content, "BarStyle"), ["missing field height"]);
+  assert.deepEqual(fieldTableErrors("float width;", content, "OtherStyle"), ["missing OtherStyle field table"]);
+});
+
+test("a variant page must name every current value outside C++ comments and strings", () => {
+  const page = [
+    "Use `ButtonVariant::Text` or `ButtonVariant::Removed`.",
+    "```cpp fragment",
+    'Button("ButtonVariant::Tonal"); // ButtonVariant::Filled',
+    "```",
+  ].join("\n");
+  assert.deepEqual(enumCoverageErrors(page, "ButtonVariant", new Set(["Text", "Filled", "Tonal"])), [
+    "missing ButtonVariant::Filled", "missing ButtonVariant::Tonal", "unknown ButtonVariant::Removed",
+  ]);
 });
 
 test("header review detects additions within an existing public header", () => {

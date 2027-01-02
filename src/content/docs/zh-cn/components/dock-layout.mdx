@@ -73,7 +73,7 @@ tree = tree->Remove("output");
 
 ## 主题、导航与平台限制
 
-`DockLayout` 组合标签页、分割区域和普通面板视图。`Tabs` 的样式与分隔线的 `DividerStyle` 继承自当前 `Theme`。调用 `.ShowSeparators(false)` 可隐藏整棵树的分隔线，同时保留调整尺寸的能力。面板内容仍有自己的布局、焦点和语义。
+`DockLayout` 组合标签页、分割区域和普通面板视图。`Tabs` 的样式与分隔线的 `DividerStyle` 继承自当前 `Theme`。调用 `.ShowSeparators(false)` 可隐藏整棵树的分隔线，同时保留调整尺寸的能力。面板内容仍有自己的布局、焦点和语义。可见分隔线的悬停和拖动反馈与 [SplitLayout](../split-layout/) 一致。
 
 ## 自定义标签栏
 
@@ -87,4 +87,4 @@ Windows、macOS 和 Linux 支持在已打开的窗口间用鼠标拖动面板。
 
 创建平台窗口参见[应用窗口](/zh-cn/docs/guides/application-and-windows/)。文档或页面历史由 NavigationStack 管理。面板内的 PlatformView 和 ExternalTexture 仍受各自的合成限制。
 
-[查看工作区示例源码](https://github.com/HuxerUI/HuxerUI/tree/033d1d6f97d34412e83842c54db35da48325885f/examples/dock_layout)，也可先用 [SplitLayout](/zh-cn/docs/components/split-layout/) 实现简单的可调布局。
+[查看工作区示例源码](https://github.com/HuxerUI/HuxerUI/tree/db19c1703c98196d5fcdba41f542a964e6dc285d/examples/dock_layout)，也可先用 [SplitLayout](/zh-cn/docs/components/split-layout/) 实现简单的可调布局。
