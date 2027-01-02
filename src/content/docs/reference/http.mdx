@@ -81,7 +81,7 @@ using namespace huxerui;
 Task<void> CountResponse(std::shared_ptr<HttpClient> http, State<std::string> status) {
   auto opened = co_await http->SendAsync({
       .url = "https://example.com/data",
-      .read_idle_timeout = std::chrono::seconds{15},
+      .read_idle_timeout = 15s,
   });
   if (!opened.Succeeded()) {
     status = opened.Error().message;

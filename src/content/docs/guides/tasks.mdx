@@ -11,7 +11,7 @@ Launch top-level work through a scoped `TaskScope` so unmount cancels outstandin
 ```cpp fragment
 Task<void> LoadProfile(State<std::string> status) {
   status = "Loading";
-  co_await Delay(std::chrono::milliseconds(250));
+  co_await Delay(250ms);
   status = "Ready";
 }
 ```
@@ -111,7 +111,7 @@ void InstallSync(ApplicationContext& context) {
   auto model = std::make_shared<SyncModel>();
   context.Provide(model);
   UseApplicationTaskScope().Launch([model]() -> Task<void> {
-    co_await Delay(std::chrono::milliseconds(200));
+    co_await Delay(200ms);
     model->status = "Application task completed";
   });
 }

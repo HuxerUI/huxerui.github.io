@@ -77,7 +77,7 @@ High-level editing and pointer helpers pump their input automatically. Raw input
 
 ```cpp fragment
 const auto before = ui.CaptureSnapshot();
-ui.Pump(std::chrono::milliseconds(100));
+ui.Pump(100ms);
 const auto during = ui.CaptureSnapshot();
 ui.PumpUntil([&] { return ui.Find(UiSelector::Text("Done")).Exists(); });
 ```
@@ -129,7 +129,7 @@ Use ScrollUntil to find a virtual item through real scrolling and PumpAndSettle 
 auto list = ui.Find(UiSelector::Key("messages"));
 auto row = list.ScrollUntil(UiSelector::Key("message.100"), {.step = {0.0F, 240.0F}});
 row.Tap();
-ui.PumpAndSettle({.timeout = std::chrono::seconds(1)});
+ui.PumpAndSettle({.timeout = 1s});
 ```
 
 A bounded failure should be fixed by controlling the test input or animation, not by adding sleeps. Snapshots compare shared structure and drawing intent; they do not verify native pixels, PlatformView descendants or external texture content.

@@ -93,8 +93,6 @@ Button("Delete")
 ```cpp compile="button-busy"
 #include <huxerui/huxerui.h>
 
-#include <chrono>
-
 using namespace huxerui;
 
 [[huxerui::composable]]
@@ -108,7 +106,7 @@ View SaveAction() {
         }
         busy = true;
         tasks.Launch([busy]() -> Task<void> {
-          co_await Delay(std::chrono::milliseconds{300});
+          co_await Delay(300ms);
           busy = false;
         });
       })

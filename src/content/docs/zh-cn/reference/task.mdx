@@ -32,7 +32,7 @@ using namespace huxerui;
 
 Task<void> Refresh(State<std::string> status) {
   status = "Loading";
-  co_await Delay(std::chrono::milliseconds(100));
+  co_await Delay(100ms);
   status = "Ready";
 }
 
@@ -95,7 +95,6 @@ Task<void> Normalize(std::string input, State<std::string> output) {
 ```cpp compile="task-replace-on-change"
 #include <huxerui/huxerui.h>
 
-#include <chrono>
 #include <string>
 
 using namespace huxerui;
@@ -112,7 +111,7 @@ View DelayedLookup() {
       if (text.empty()) {
         co_return;
       }
-      co_await Delay(std::chrono::milliseconds{300});
+      co_await Delay(300ms);
       result = "Result for: " + text;
     });
     return [request] { request.Cancel(); };

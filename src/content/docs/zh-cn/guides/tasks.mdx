@@ -11,7 +11,7 @@ HuxerUI 的 `Task<T>` 是惰性 C++ 协程类型。
 ```cpp fragment
 Task<void> LoadProfile(State<std::string> status) {
   status = "Loading";
-  co_await Delay(std::chrono::milliseconds(250));
+  co_await Delay(250ms);
   status = "Ready";
 }
 ```
@@ -109,7 +109,7 @@ void InstallSync(ApplicationContext& context) {
   auto model = std::make_shared<SyncModel>();
   context.Provide(model);
   UseApplicationTaskScope().Launch([model]() -> Task<void> {
-    co_await Delay(std::chrono::milliseconds(200));
+    co_await Delay(200ms);
     model->status = "Application task completed";
   });
 }
