@@ -1,4 +1,3 @@
-import { componentGroups, type ComponentGroup } from "./components";
 import { platforms, type Platform } from "./platforms";
 import { site } from "./site";
 
@@ -115,47 +114,4 @@ export function getPlatforms(locale: SiteLocale): Platform[] {
     ...platform,
     detail: zhPlatformDetails[platform.name] ?? platform.detail,
   }));
-}
-
-const zhComponentGroups: Record<string, { name: string; description: string; href: string }> = {
-  Controls: {
-    name: "基础控件",
-    description: "受控、跟随主题解析的交互原语，统一提供指针、键盘、焦点与语义无障碍支持",
-    href: "/zh-cn/docs/components/",
-  },
-  "Text and input": {
-    name: "文本与输入",
-    description: "文本测量、可编辑值、校验、选区、IME 输入法集成与提交动作",
-    href: "/zh-cn/docs/components/text-field/",
-  },
-  Layout: {
-    name: "布局与滚动",
-    description: "基于约束的组合布局、受控分栏与停靠工作区、响应式界面与大数据虚拟化列表",
-    href: "/zh-cn/docs/layout/",
-  },
-  Navigation: {
-    name: "导航",
-    description: "导航控件、状态保留的页面栈、类型安全路由、嵌套导航与浏览器历史集成",
-    href: "/zh-cn/docs/guides/navigation-and-routing/",
-  },
-  "Feedback and presentation": {
-    name: "反馈与浮层",
-    description: "窗口级轻提示、模态浮层、锚点弹窗、进度指示与分层展示",
-    href: "/zh-cn/docs/guides/theme-and-styling/",
-  },
-  "Graphics and media": {
-    name: "图形与媒体",
-    description: "类型化图像资源、矢量资源、自定义路径、保留式绘制与外部纹理流",
-    href: "/zh-cn/docs/guides/graphics/",
-  },
-};
-
-export function getComponentGroups(locale: SiteLocale): ComponentGroup[] {
-  if (locale === "en") {
-    return componentGroups;
-  }
-  return componentGroups.map((group) => {
-    const translated = zhComponentGroups[group.name];
-    return translated ? { ...group, ...translated } : group;
-  });
 }

@@ -1,0 +1,18 @@
+---
+import { componentGroups } from "../data/components.mjs";
+import { localeFromPath, localizePath } from "../data/i18n";
+
+interface Props {
+  group: string;
+}
+
+const locale = localeFromPath(Astro.url.pathname);
+const group = componentGroups.find(({ id }) => id === Astro.props.group);
+if (!group) throw new Error(`Unknown component group: ${Astro.props.group}`);
+---
+
+<ul>
+  {group.items.map(({ name, slug }) => (
+    <li><a href={localizePath(`/docs/components/${slug}/`, locale)}><code>{name}</code></a></li>
+  ))}
+</ul>

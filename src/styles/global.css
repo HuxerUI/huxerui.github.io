@@ -525,34 +525,25 @@ main {
   color: var(--ink-muted);
 }
 
-.card-grid,
 .platform-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 36px;
 }
 
-.content-card,
 .platform-card {
   padding-block: 22px 28px;
   border-top: 1px solid var(--line);
 }
 
-.content-card h2,
 .platform-card h2 {
   font-size: 1.45rem;
   letter-spacing: -0.025em;
 }
 
-.content-card p,
 .platform-card p {
   margin-block: 10px;
   color: var(--ink-muted);
-}
-
-.content-card ul {
-  margin-block: 14px 16px;
-  padding-inline-start: 18px;
 }
 
 .platform-card h2 a {
@@ -873,7 +864,6 @@ main {
     justify-self: start;
   }
 
-  .card-grid,
   .platform-grid,
   .demo-switcher {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -962,7 +952,6 @@ main {
     gap: 8px;
   }
 
-  .card-grid,
   .platform-grid,
   .demo-switcher,
   .framework-list > div,

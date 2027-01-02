@@ -10,6 +10,7 @@ import {
 import {
   collectPublicEnums, contractErrors, enumReferenceErrors, headerReviewHash,
 } from "./api-contract.mjs";
+import { componentGroups, previewSlugs } from "../src/data/components.mjs";
 import review from "./api-review.json" with { type: "json" };
 import { loadSourceConfig } from "./source-config.mjs";
 import { resolveHuxerUISource } from "./resolve-huxerui-source.mjs";
@@ -60,6 +61,15 @@ function requireSymbols(owner, content, symbols) {
   }
 }
 
+const catalog = componentGroups.flatMap((group) => group.items.map(({ slug }) => slug));
+if (catalog.sort().join() !== components.map(({ page }) => page).sort().join()) {
+  failures.push("Component catalog entries must match the public component contracts exactly once.");
+}
+for (const slug of previewSlugs) {
+  for (const theme of ["light", "dark"]) {
+    await access(`src/assets/components/${slug}-${theme}.webp`);
+  }
+}
 
 for (const component of components) {
   const pagePath = `components/${component.page}.mdx`;

@@ -1,41 +1,121 @@
 ---
 import { existsSync } from "node:fs";
 import path from "node:path";
-
 import type { SiteLocale } from "../data/i18n";
 
 interface Props {
   slug: string;
   title: string;
   locale?: SiteLocale;
-  loading?: "lazy" | "eager";
+  active?: boolean;
 }
 
-const { slug, title, locale = "en", loading = "lazy" } = Astro.props;
+const { slug, title, locale = "en", active = true } = Astro.props;
 const isZh = locale === "zh-CN";
 const entry = `/demos/${slug}/index.html`;
 const available = existsSync(path.join(process.cwd(), "public", "demos", slug, "index.html"));
-const hasFallback = Astro.slots.has("fallback");
 ---
 
-{available ? (
-  <div class="demo-frame">
-    <div class="demo-toolbar">
-      <span class="demo-toolbar-meta">{title} · WebAssembly</span>
-      <a href={entry} target="_blank" rel="noreferrer">{isZh ? "全屏打开" : "Open full screen"}</a>
-    </div>
-    <iframe
-      src={entry}
-      title={isZh ? `${title} HuxerUI 交互式 Web 示例` : `${title} interactive HuxerUI Web example`}
-      loading={loading}
-    ></iframe>
-  </div>
-) : hasFallback ? (
-  <slot name="fallback" />
-) : (
-  <div class="demo-frame">
+<div class="demo-frame">
+  {available ? (
+    <>
+      <div class="demo-toolbar">
+        <span class="demo-toolbar-meta">{title} · WebAssembly</span>
+        <div class="demo-toolbar-actions">
+          <slot />
+          <a href={entry} target="_blank" rel="noreferrer">{isZh ? "全屏打开" : "Open full screen"}</a>
+        </div>
+      </div>
+      <div class="player" data-entry={entry}>
+        <iframe src={active ? entry : undefined} inert={!active}
+          title={isZh ? `${title} HuxerUI 交互式 Web 示例` : `${title} interactive HuxerUI Web example`}></iframe>
+        <div class="notice" role="status" hidden>
+          <span class="loading">{isZh ? "正在加载" : "Loading"} {title}…</span>
+          <span class="failure">{isZh ? "示例加载失败" : "Could not load the example."}</span>
+          <button type="button" class="button retry">{isZh ? "重试" : "Retry"}</button>
+        </div>
+      </div>
+    </>
+  ) : (
     <div class="demo-placeholder">
       <p>{isZh ? "当前预览环境未包含 WebAssembly 构建产物" : "The WebAssembly build is unavailable in this preview."}</p>
     </div>
-  </div>
-)}
+  )}
+</div>
+
+<script>
+  for (const player of document.querySelectorAll<HTMLElement>(".player[data-entry]")) {
+    const frame = player.querySelector("iframe")!;
+    const notice = player.querySelector<HTMLElement>(".notice")!;
+    const retry = notice.querySelector("button")!;
+    const entry = player.dataset.entry!;
+    let timer: number;
+
+    function start() {
+      notice.hidden = false;
+      notice.classList.remove("failed");
+      frame.inert = true;
+      if (!frame.hasAttribute("src")) frame.src = entry;
+      const deadline = performance.now() + 60000;
+      // The shell finishes loading before the asynchronous WASM application mounts its canvas.
+      timer = window.setInterval(() => {
+        const doc = frame.contentDocument;
+        const splash = doc?.querySelector<HTMLElement>("#huxerui-splash");
+        const root = doc?.getElementById("huxerui-root");
+        const missing = !doc || (doc.readyState === "complete" && doc.URL !== "about:blank" && !root);
+        if (root?.querySelector("canvas") && (!splash || splash.dataset.state === "ready")) {
+          clearInterval(timer);
+          notice.hidden = true;
+          frame.inert = false;
+        } else if (missing || splash?.dataset.state === "error" || performance.now() > deadline) {
+          clearInterval(timer);
+          notice.classList.add("failed");
+          frame.removeAttribute("src");
+        }
+      }, 150);
+    }
+
+    retry.addEventListener("click", start);
+    if (frame.hasAttribute("src")) start();
+
+    const panel = player.closest<HTMLElement>('[role="tabpanel"]');
+    panel?.addEventListener("demo:toggle", () => {
+      if (panel.hidden) {
+        clearInterval(timer);
+        frame.inert = true;
+        frame.removeAttribute("src");
+        notice.hidden = true;
+      } else {
+        start();
+      }
+    });
+  }
+</script>
+
+<style>
+  .player { position: relative; }
+  .player [hidden] { display: none; }
+  .notice {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-muted);
+    background: var(--canvas-raised);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .loading::after {
+      content: "";
+      display: block;
+      height: 2px;
+      margin-top: 10px;
+      background: linear-gradient(var(--accent) 0 0) left / 35% 100% no-repeat var(--line);
+      animation: loading 1s ease-in-out infinite alternate;
+    }
+    @keyframes loading { to { background-position: right; } }
+  }
+  .notice:not(.failed) :is(.failure, .retry), .notice.failed .loading { display: none; }
+  .retry { cursor: pointer; }
+</style>

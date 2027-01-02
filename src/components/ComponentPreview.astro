@@ -1,0 +1,50 @@
+---
+interface Props {
+  slug: string;
+  name: string;
+  compact?: boolean;
+}
+
+const { name, slug, compact = false } = Astro.props;
+const images = import.meta.glob<{ default: ImageMetadata }>("../assets/components/*.webp", { eager: true });
+const isZh = Astro.url.pathname.startsWith("/zh-cn/");
+const alt = compact ? "" : isZh ? `${name} 在 Huxer 主题下的渲染效果` : `${name} rendered with the Huxer theme`;
+---
+
+<div class:list={["preview", { compact }]}>
+  {["light", "dark"].map((mode) => {
+    const image = images[`../assets/components/${slug}-${mode}.webp`].default;
+    return <img class={mode} src={image.src} alt={alt} width={image.width} height={image.height}
+      loading="lazy" decoding="async" style={{ maxWidth: `${image.width / 2}px` }} />;
+  })}
+</div>
+
+<style>
+  .preview {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: white;
+  }
+
+  .preview:not(.compact) {
+    margin-top: 1.4rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 8px;
+  }
+
+  .preview img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    object-fit: contain;
+  }
+
+  .compact { height: 174px; }
+  .compact img { max-height: 100%; height: 174px; }
+
+  .preview .dark, :global([data-theme="dark"]) .preview .light { display: none; }
+  :global([data-theme="dark"]) .preview .dark { display: block; }
+  :global([data-theme="dark"]) .preview { background: #1b212d; }
+</style>

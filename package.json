@@ -7,6 +7,7 @@
     "node": ">=22.23.4"
   },
   "scripts": {
+    "render:components": "node scripts/previews/render.mjs",
     "dev": "node scripts/prepare-site.mjs && astro dev",
     "check": "node scripts/prepare-site.mjs && npm run check:docs && npm run check:i18n && node scripts/extract-code-examples.mjs && astro check",
     "build": "node scripts/prepare-site.mjs && npm run check:docs && npm run check:i18n && node scripts/extract-code-examples.mjs && astro check && astro build",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.6",
+    "sharp": "0.35.5",
     "typescript": "5.9.2"
   }
 }

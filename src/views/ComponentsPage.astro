@@ -1,6 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { getComponentGroups, localizePath, type SiteLocale } from "../data/i18n";
+import { getCollection } from "astro:content";
+import ComponentPreview from "../components/ComponentPreview.astro";
+import { componentGroups } from "../data/components.mjs";
+import { localizePath, type SiteLocale } from "../data/i18n";
 
 interface Props {
   locale?: SiteLocale;
@@ -8,7 +11,9 @@ interface Props {
 
 const { locale = "en" } = Astro.props;
 const isZh = locale === "zh-CN";
-const groups = getComponentGroups(locale);
+const pages = await getCollection("docs");
+const descriptions = new Map(pages.map(({ id, data }) => [`/${id}/`, data.description]));
+const placeholder = isZh ? "搜索组件" : "Search components";
 ---
 
 <BaseLayout
@@ -23,22 +28,45 @@ const groups = getComponentGroups(locale);
       </div>
       <p>
         {isZh
-          ? "浏览 HuxerUI 提供的声明式控件、布局容器、导航与浮层 API"
-          : "Browse the controls, layouts, and presentation APIs included in HuxerUI."}
+          ? "查看 Huxer 主题下的组件效果，选择组件查阅用法和 API"
+          : "Preview the Huxer theme and open a component for examples and API details."}
       </p>
     </header>
-    <section class="section" aria-label={isZh ? "组件分组" : "Component groups"}>
-      <div class="card-grid">
-        {groups.map((group) => (
-          <article class="content-card">
-            <h2>{group.name}</h2>
-            <p>{group.description}</p>
-            <ul>{group.items.map((item) => <li>{item}</li>)}</ul>
-            <a class="card-link" href={group.href}>{isZh ? "查看组件文档" : "View component documentation"}</a>
-          </article>
-        ))}
+    <div class="catalog" data-catalog>
+      <div class="tools">
+        <nav aria-label={isZh ? "组件分组" : "Component groups"}>
+          {componentGroups.map(({ id, label, shortLabel, zh }) => (
+            <a href={`#${id}`}>{isZh ? zh : shortLabel ?? label}</a>
+          ))}
+        </nav>
+        <label class="search" hidden>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="10.5" cy="10.5" r="7" />
+            <path d="m16 16 5 5" />
+          </svg>
+          <input type="search" aria-label={placeholder} placeholder={placeholder} />
+        </label>
       </div>
-    </section>
+      <p role="status" hidden>{isZh ? "未找到匹配的组件" : "No matching components."}</p>
+      {componentGroups.map(({ id, label, zh, items }) => (
+        <section id={id} aria-labelledby={`${id}-heading`}>
+          <h2 id={`${id}-heading`}>{isZh ? zh : label}</h2>
+          <div class="tiles">
+            {items.map(({ name, slug, preview }) => {
+              const href = localizePath(`/docs/components/${slug}/`, locale);
+              const description = descriptions.get(href);
+              return (
+                <a class="tile" href={href} data-search={`${name} ${slug} ${description}`}>
+                  {preview && <ComponentPreview name={name} slug={slug} compact />}
+                  <strong>{name}<span aria-hidden="true">→</span></strong>
+                  {!preview && <p>{description}</p>}
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </div>
     <aside class="callout">
       <h2>{isZh ? "自定义组件" : "Custom components"}</h2>
       <p>
@@ -50,3 +78,149 @@ const groups = getComponentGroups(locale);
     </aside>
   </div>
 </BaseLayout>
+
+<script>
+  const catalog = document.querySelector("[data-catalog]");
+  if (catalog) {
+    const tools = catalog.querySelector<HTMLElement>(".tools")!;
+    const nav = tools.querySelector("nav")!;
+    const search = tools.querySelector("input")!;
+    const status = catalog.querySelector<HTMLElement>('[role="status"]')!;
+    const groups = Array.from(nav.querySelectorAll("a"), (link) => ({
+      link,
+      section: document.getElementById(link.hash.slice(1))!,
+    }));
+    let active: HTMLAnchorElement | undefined;
+
+    function updateCategory() {
+      const top = tools.getBoundingClientRect().bottom + 22;
+      const atEnd = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+      let current;
+      for (const { link, section } of groups) {
+        if (section.hidden) continue;
+        if (current && !atEnd && section.getBoundingClientRect().top > top) break;
+        current = link;
+      }
+      if (current === active) return;
+      active?.removeAttribute("aria-current");
+      active = current;
+      if (!active) return;
+      active.setAttribute("aria-current", "location");
+      // Reveal the current category without scrolling the page or moving keyboard focus.
+      const left = active.offsetLeft - nav.scrollLeft;
+      if (left < 0 || left + active.offsetWidth > nav.clientWidth - 16) {
+        nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+      }
+    }
+
+    const filter = () => {
+      const query = search.value.trim().toLowerCase();
+      for (const { link, section } of groups) {
+        for (const tile of section.querySelectorAll<HTMLElement>("[data-search]")) {
+          tile.hidden = !tile.dataset.search?.toLowerCase().includes(query);
+        }
+        section.hidden = !section.querySelector("[data-search]:not([hidden])");
+        link.hidden = section.hidden;
+      }
+      status.hidden = groups.some(({ section }) => !section.hidden);
+      if (catalog.getBoundingClientRect().top < 0) catalog.scrollIntoView();
+      updateCategory();
+    };
+
+    tools.querySelector("label")!.hidden = false;
+    search.addEventListener("input", filter);
+    window.addEventListener("scroll", updateCategory, { passive: true });
+    window.addEventListener("resize", updateCategory);
+    if (search.value) filter();
+    else updateCategory();
+  }
+</script>
+
+<style>
+  .catalog {
+    --tools-height: 60px;
+    margin-bottom: 60px;
+    scroll-margin-top: var(--header-height);
+  }
+  .tools {
+    position: sticky;
+    top: calc(var(--header-height) - 1px);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: var(--tools-height);
+    border-block: 1px solid var(--line);
+    background: var(--canvas);
+  }
+  .tools nav {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-self: stretch;
+    gap: clamp(16px, 1.6vw, 24px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tools a {
+    align-content: center;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 540;
+    color: var(--ink-muted);
+    text-decoration: none;
+    outline-offset: -2px;
+  }
+  .tools a:hover, .tools a[aria-current], .tile:hover strong { color: var(--accent); }
+  .tools a[aria-current] { box-shadow: inset 0 -2px var(--accent); }
+  .search { position: relative; width: 220px; color: var(--ink-muted); }
+  .search svg { position: absolute; top: 10px; left: 12px; pointer-events: none; }
+  .search input {
+    display: block;
+    width: 100%;
+    height: 36px;
+    padding: 0 10px 0 36px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--canvas-raised);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+  }
+  .search input::placeholder { color: var(--ink-muted); }
+  .search input:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .search:focus-within { color: var(--accent); }
+  .catalog section, .tile { scroll-margin-top: calc(var(--header-height) + var(--tools-height) + 20px); }
+  .catalog section { margin-top: 40px; }
+  .catalog h2 { font-size: 1.45rem; letter-spacing: -.025em; margin: 0 0 16px; }
+  .tiles { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--canvas-raised);
+    color: inherit;
+    text-decoration: none;
+  }
+  .tile:hover { border-color: var(--accent); }
+  .tile strong { display: flex; justify-content: space-between; align-items: center; font-weight: 600; padding: 13px 18px; }
+  .tile span { font-weight: 400; color: var(--accent); }
+  .tile p { margin: 0; padding: 0 18px 18px; color: var(--ink-muted); font-size: 14px; }
+  .tile strong:not(:first-child) { border-top: 1px solid var(--line); }
+  @media (max-width: 1000px) {
+    .catalog { --tools-height: 96px; }
+    .tools { flex-direction: column; gap: 0; padding-top: 10px; }
+    .tools nav {
+      padding-right: 16px;
+      mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+    }
+    .search { order: -1; width: 100%; }
+    .search input { font-size: 16px; }
+  }
+  @media (max-width: 980px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 660px) {
+    .tiles { grid-template-columns: 1fr; }
+  }
+</style>

@@ -1,6 +1,12 @@
 ---
 import PageTitle from "@astrojs/starlight/components/PageTitle.astro";
 import DocumentationVersion from "./DocumentationVersion.astro";
+import ComponentPreview from "./ComponentPreview.astro";
+import { previewSlugs } from "../data/components.mjs";
+
+const { entry } = Astro.locals.starlightRoute;
+const slug = entry.id.match(/(?:^|\/)docs\/components\/([^/]+)$/)?.[1];
 ---
 <PageTitle />
 <DocumentationVersion />
+{slug && previewSlugs.includes(slug) && <ComponentPreview slug={slug} name={entry.data.title} />}

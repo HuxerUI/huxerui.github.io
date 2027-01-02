@@ -44,9 +44,21 @@ Every English MDX page needs a Simplified Chinese counterpart at the same relati
 
 Run `npm run check:i18n` to find missing, orphaned, and outdated translations or mismatched examples. Review each changed English page alongside its translation before running `npm run check:i18n -- --record`. This records the current English hashes for all pages. Review the [manifest diff](scripts/i18n-sync.json) and rerun the check.
 
+## Render component previews
+
+[Component groups](src/data/components.mjs) drive the public catalog, documentation links, and preview inventory. Add a small, deterministic scene to [main.cpp](scripts/previews/main.cpp) for each visual component. Use the real control, provide its state, and advance the test clock for interaction or presentation. `Scope` has no appearance of its own. `WindowTitleBar`, `PlatformView`, and `ExternalTexture` need a window or a platform content producer.
+
+To refresh the images, install the desktop SDK version pinned in [huxerui-source.json](huxerui-source.json), including the static and testing libraries. Use Windows x64 with MSVC for consistent font rendering. Point `HUXERUI_HOME` at the SDK root and run the following command after `npm ci`. Set `CMAKE_COMMAND` to the path of a compatible CMake executable if needed.
+
+```sh
+npm run render:components
+```
+
+The renderer builds under `.cache/component-previews/` and captures each scene at 2× with `OffscreenSession::RenderBitmap`. Review the light and dark WebP pairs in [src/assets/components](src/assets/components/) when updating the SDK or changing a scene. Both languages use these files. Normal site builds check coverage and use the reviewed assets without a local SDK.
+
 ## Run the WebAssembly examples locally
 
-The home page loads one app at a time, starting with ClearOffice when available. Each app also has a dedicated page with links to its source and a full-screen view.
+The home page loads the first available WebAssembly app asynchronously on entry. Switching tabs unloads the previous app and starts the selected one. Each dedicated page starts its app immediately and links to the source and full-screen view.
 
 | Example | Built from |
 | --- | --- |

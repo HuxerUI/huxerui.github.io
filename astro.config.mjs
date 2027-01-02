@@ -1,6 +1,7 @@
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
+import { componentGroups } from "./src/data/components.mjs";
 
 const site = "https://huxerui.org";
 
@@ -90,111 +91,14 @@ export default defineConfig({
           translations: { "zh-CN": "内置组件" },
           items: [
             { label: "Component overview", translations: { "zh-CN": "组件总览" }, link: "/docs/components/" },
-            {
-              label: "Content",
-              translations: { "zh-CN": "内容展示" },
+            ...componentGroups.map((group) => ({
+              label: group.label,
+              translations: { "zh-CN": group.zh },
               collapsed: true,
-              items: [
-                { label: "Text", link: "/docs/components/text/" },
-                { label: "Image", link: "/docs/components/image/" },
-                { label: "Canvas", link: "/docs/components/canvas/" },
-                { label: "ExternalTexture", link: "/docs/components/external-texture/" },
-                { label: "Divider", link: "/docs/components/divider/" },
-                { label: "Spacer", link: "/docs/components/spacer/" },
-              ],
-            },
-            {
-              label: "Input and selection",
-              translations: { "zh-CN": "输入与选择" },
-              collapsed: true,
-              items: [
-                { label: "Button", link: "/docs/components/button/" },
-                { label: "IconButton", link: "/docs/components/icon-button/" },
-                { label: "Chip", link: "/docs/components/chip/" },
-                { label: "Checkbox", link: "/docs/components/checkbox/" },
-                { label: "RadioButton", link: "/docs/components/radio-button/" },
-                { label: "Switch", link: "/docs/components/switch/" },
-                { label: "Slider", link: "/docs/components/slider/" },
-                { label: "RangeSlider", link: "/docs/components/range-slider/" },
-                { label: "SpinBox", link: "/docs/components/spin-box/" },
-                { label: "SegmentedButton", link: "/docs/components/segmented-button/" },
-                { label: "TextField", link: "/docs/components/text-field/" },
-                { label: "Select", link: "/docs/components/select/" },
-                { label: "ComboBox", link: "/docs/components/combo-box/" },
-                { label: "DatePicker", link: "/docs/components/date-picker/" },
-                { label: "TimePicker", link: "/docs/components/time-picker/" },
-                { label: "SelectionArea", link: "/docs/components/selection-area/" },
-              ],
-            },
-            {
-              label: "Feedback and progress",
-              translations: { "zh-CN": "反馈与进度" },
-              collapsed: true,
-              items: [
-                { label: "ProgressBar", link: "/docs/components/progress-bar/" },
-                { label: "ProgressCircle", link: "/docs/components/progress-circle/" },
-                { label: "Tooltip", link: "/docs/components/tooltip/" },
-              ],
-            },
-            {
-              label: "Layout and scrolling",
-              translations: { "zh-CN": "布局与滚动" },
-              collapsed: true,
-              items: [
-                { label: "Column", link: "/docs/components/column/" },
-                { label: "Row", link: "/docs/components/row/" },
-                { label: "Flow", link: "/docs/components/flow/" },
-                { label: "Stack", link: "/docs/components/stack/" },
-                { label: "SplitLayout", link: "/docs/components/split-layout/" },
-                { label: "DockLayout", link: "/docs/components/dock-layout/" },
-                { label: "ScrollView", link: "/docs/components/scroll-view/" },
-                { label: "RefreshBox", link: "/docs/components/refresh-box/" },
-                { label: "TreeView", link: "/docs/components/tree-view/" },
-                { label: "VirtualList", link: "/docs/components/virtual-list/" },
-                { label: "VirtualGrid", link: "/docs/components/virtual-grid/" },
-              ],
-            },
-            {
-              label: "Navigation",
-              translations: { "zh-CN": "导航组件" },
-              collapsed: true,
-              items: [
-                { label: "Tabs", link: "/docs/components/tabs/" },
-                { label: "Breadcrumb", link: "/docs/components/breadcrumb/" },
-                { label: "IndexedPages", link: "/docs/components/indexed-pages/" },
-                { label: "Pager", link: "/docs/components/pager/" },
-                { label: "TopAppBar", link: "/docs/components/top-app-bar/" },
-                { label: "NavigationBar", link: "/docs/components/navigation-bar/" },
-                { label: "NavigationPane", link: "/docs/components/navigation-pane/" },
-                { label: "NavigationStack", link: "/docs/components/navigation-stack/" },
-                { label: "DrawerLayout", link: "/docs/components/drawer-layout/" },
-                { label: "StartDrawer", link: "/docs/components/start-drawer/" },
-                { label: "EndDrawer", link: "/docs/components/end-drawer/" },
-              ],
-            },
-            {
-              label: "Presentation",
-              translations: { "zh-CN": "浮层与弹窗" },
-              collapsed: true,
-              items: [
-                { label: "Toast", link: "/docs/components/toast/" },
-                { label: "SnackBar", link: "/docs/components/snack-bar/" },
-                { label: "Dialog", link: "/docs/components/dialog/" },
-                { label: "BottomSheet", link: "/docs/components/bottom-sheet/" },
-                { label: "Menu", link: "/docs/components/menu/" },
-                { label: "MenuBar", link: "/docs/components/menu-bar/" },
-                { label: "Popup", link: "/docs/components/popup/" },
-              ],
-            },
-            {
-              label: "Platform integration",
-              translations: { "zh-CN": "平台集成" },
-              collapsed: true,
-              items: [
-                { label: "PlatformView", link: "/docs/components/platform-view/" },
-                { label: "WindowTitleBar", link: "/docs/components/window-title-bar/" },
-              ],
-            },
+              items: group.items
+                .filter(({ name }) => name !== "Scope")
+                .map(({ name, slug }) => ({ label: name, link: `/docs/components/${slug}/` })),
+            })),
           ],
         },
         { label: "Official libraries", translations: { "zh-CN": "官方库" }, link: "/docs/libraries/" },
